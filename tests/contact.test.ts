@@ -7,6 +7,7 @@ import {
   normalizeEmail,
   normalizePhone,
   parseCsv,
+  suggestEmailFix,
 } from "@/lib/contact";
 
 describe("normalizePhone (to E.164)", () => {
@@ -93,4 +94,23 @@ describe("phone field with a fixed 05", () => {
     expect(isMobileOrEmpty("+12025550123")).toBe(false);
     expect(isMobileOrEmpty("054-6336735")).toBe(true);
   });
+});
+
+describe("suggestEmailFix", () => {
+  it.each([
+    ["player1@ail.com", "player1@gmail.com"],
+    ["a@gmial.com", "a@gmail.com"],
+    ["a@gmail.co", "a@gmail.com"],
+    ["a@gmail.con", "a@gmail.com"],
+    ["a@gmal.com", "a@gmail.com"],
+    ["A@Gnail.com ", "a@gmail.com"],
+    ["a@hotmial.com", "a@hotmail.com"],
+    ["a@yaho.com", "a@yahoo.com"],
+    ["a@wala.co.il", "a@walla.co.il"],
+  ])("%s -> %s", (raw, fixed) => expect(suggestEmailFix(raw)).toBe(fixed));
+
+  it.each(["a@gmail.com", "a@mail.com", "a@gmx.com", "a@walla.com", "a@me.com", "a@yahoo.co.il", "a@company.co.il", "a@chole.club", "nope", "a@"])(
+    "leaves %s alone",
+    (raw) => expect(suggestEmailFix(raw)).toBeNull(),
+  );
 });

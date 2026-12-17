@@ -104,3 +104,46 @@ export function fromMobileRest(typed: string): string {
   if (!d) return "";
   return MOBILE_PREFIX + (d.length > 1 ? `${d[0]}-${d.slice(1)}` : d);
 }
+
+// ------------------------------------------------------------------ email domain typo hint
+
+/** Domains players actually use, most likely first (a tie goes to the earlier one). */
+const COMMON_DOMAINS = ["gmail.com", "walla.co.il", "hotmail.com", "yahoo.com", "outlook.com", "icloud.com", "live.com"];
+/** Real domains near a common one: never "correct" these. */
+const KNOWN_DOMAINS = new Set([
+  ...COMMON_DOMAINS,
+  "mail.com", "gmx.com", "gmx.net", "aol.com", "me.com", "mac.com", "msn.com", "ymail.com",
+  "walla.com", "yahoo.co.il", "hotmail.co.il", "live.co.il", "zahav.net.il", "bezeqint.net", "googlemail.com",
+]);
+
+/** Edit distance with adjacent swaps ("gmial" -> "gmail" is 1). */
+function distance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+
+/**
+ * "name@ail.com" -> "name@gmail.com", or null when the domain looks fine.
+ * For the login form: a mistyped domain means the code never arrives.
+ */
+export function suggestEmailFix(raw: string): string | null {
+  const email = normalizeEmail(raw);
+  const at = email.lastIndexOf("@");
+  if (at < 1) return null;
+  const domain = email.slice(at + 1);
+  if (!domain || KNOWN_DOMAINS.has(domain)) return null;
+  let best: string | null = null;
+  let bestD = 3; // suggest at distance 1 or 2 only
+  for (const c of COMMON_DOMAINS) {
+    const dd = distance(domain, c);
+    if (dd < bestD) [best, bestD] = [c, dd];
+  }
+  return best ? `${email.slice(0, at)}@${best}` : null;
+}

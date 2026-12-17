@@ -80,6 +80,8 @@ export const en = {
     resend: "Resend code",
     resendIn: (s: number) => `Resend in ${s}s`,
     invalidEmail: "Enter a valid email address.",
+    didYouMean: "Did you mean",
+    useAsTyped: "No, send to what I typed",
     invalidCode: "That code is wrong or expired.",
     rateLimited: "Please wait a minute before asking for another code.",
     deactivated: "This account was deactivated. Talk to a club admin.",

@@ -79,6 +79,8 @@ export const he: Dict = {
     resend: "שליחה חוזרת",
     resendIn: (s: number) => `שליחה חוזרת בעוד ${s} שנ׳`,
     invalidEmail: "נא להזין כתובת אימייל תקינה.",
+    didYouMean: "האם הכוונה היא",
+    useAsTyped: "לא, לשלוח לכתובת שהקלדתי",
     invalidCode: "הקוד שגוי או שפג תוקפו.",
     rateLimited: "נא להמתין דקה לפני בקשת קוד נוסף.",
     deactivated: "החשבון הזה הושבת. פנו למנהל/ת המועדון.",

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
+import { suggestEmailFix } from "@/lib/contact";
 import { sendCode, verifyCode } from "@/server/actions/auth";
 import { ButtonLoading } from "@/components/ping-pong-loader";
 
@@ -21,6 +22,11 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
   const [error, setError] = useState<string | undefined>(initialError);
   const [cooldown, setCooldown] = useState(0);
   const [pending, start] = useTransition();
+  // A likely domain typo ("@ail.com"): shown on blur or on the first Send, which it then holds back.
+  const [checked, setChecked] = useState(false);
+  const [asTyped, setAsTyped] = useState<string | null>(null);
+  const fix = suggestEmailFix(email);
+  const showFix = checked && fix !== null && asTyped !== email;
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -68,6 +74,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
+          if (fix && asTyped !== email) return setChecked(true);
           send();
         }}
       >
@@ -82,10 +89,36 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
             required
             autoFocus
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setChecked(false);
+            }}
+            onBlur={() => setChecked(true)}
             className="h-12 text-base"
           />
         </div>
+        {showFix && (
+          <div className="space-y-1 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+            <p>
+              {t.login.didYouMean}{" "}
+              <button
+                type="button"
+                dir="ltr"
+                className="font-semibold underline underline-offset-2"
+                onClick={() => {
+                  setEmail(fix);
+                  setChecked(false);
+                }}
+              >
+                {fix}
+              </button>
+              ?
+            </p>
+            <button type="button" className="text-muted-foreground underline underline-offset-2" onClick={() => setAsTyped(email)}>
+              {t.login.useAsTyped}
+            </button>
+          </div>
+        )}
         {message(error) && <p className="text-sm text-destructive">{message(error)}</p>}
         <Button type="submit" className="h-12 w-full text-base" disabled={pending || !email}>
           {pending ? <ButtonLoading /> : t.login.sendCode}
