@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { HighlightsStrip } from "@/components/highlights";
 import { LadderList } from "@/components/ladder";
 import { RankMoved } from "@/components/rank-moved";
+import { PageLoader } from "@/components/ping-pong-loader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { monthOf } from "@/lib/dates";
 import { monthHighlights } from "@/lib/rating/awards";
@@ -56,7 +57,7 @@ function LadderSkeleton() {
           <Skeleton key={i} className="h-28 rounded-xl" />
         ))}
       </div>
-      <Skeleton className="h-[480px] rounded-xl" />
+      <PageLoader className="h-[480px]" />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageLoader } from "@/components/ping-pong-loader";
 import { glickoAsOf } from "@/lib/rating/replay";
 import { requirePlayerPage } from "@/server/auth";
 import { getT } from "@/server/i18n";
@@ -14,7 +14,7 @@ export default async function LogPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{t.log.title}</h1>
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Suspense fallback={<PageLoader className="h-96" />}>
         <Logger />
       </Suspense>
     </div>

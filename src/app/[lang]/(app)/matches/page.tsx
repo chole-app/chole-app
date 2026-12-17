@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MatchRow } from "@/components/match-row";
 import { RankMoved } from "@/components/rank-moved";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageLoader } from "@/components/ping-pong-loader";
 import { compareMatches } from "@/lib/rating/replay";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
@@ -21,7 +21,7 @@ export default async function MatchesPage() {
       <Suspense fallback={null}>
         <RankMoved />
       </Suspense>
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Suspense fallback={<PageLoader className="h-96" />}>
         <Feed />
       </Suspense>
     </div>

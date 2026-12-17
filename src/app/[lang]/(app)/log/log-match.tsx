@@ -20,6 +20,7 @@ import { useUrlString, writeUrlParams } from "@/lib/url-state";
 import { localizedPath } from "@/lib/site";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { confirmMatch, logMatch } from "@/server/actions/match";
+import { ButtonLoading } from "@/components/ping-pong-loader";
 
 export interface Opponent {
   id: string;
@@ -216,7 +217,7 @@ export function LogMatch({
 
       {error && <p className="text-sm text-destructive">{error}</p>}
       <Button className="h-12 w-full text-base" disabled={!value.score || pending} onClick={() => submit(false)}>
-        {pending ? t.common.loading : t.log.submit}
+        {pending ? <ButtonLoading /> : t.log.submit}
       </Button>
 
       <Dialog open={!!dup} onOpenChange={(o) => !o && setDup(null)}>

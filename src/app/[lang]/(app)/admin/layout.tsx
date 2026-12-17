@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageLoader } from "@/components/ping-pong-loader";
 import { adminCounts } from "@/server/admin-queries";
 import { getMe, requireAdminPage } from "@/server/auth";
 import { getT } from "@/server/i18n";
@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[lang]/adm
       <Suspense fallback={<AdminTabs tabs={tabs} />}>
         <TabsWithCounts tabs={tabs} />
       </Suspense>
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Suspense fallback={<PageLoader className="h-96" />}>
         <Gate>{children}</Gate>
       </Suspense>
     </div>

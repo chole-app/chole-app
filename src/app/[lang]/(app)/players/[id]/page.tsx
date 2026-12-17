@@ -8,7 +8,7 @@ import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { RatingChartLazy } from "@/components/rating-chart-lazy";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageLoader } from "@/components/ping-pong-loader";
 import { nameIn } from "@/lib/i18n";
 import { isHotStreak, pastAwards } from "@/lib/rating/awards";
 import { compareMatches, preview, withNow } from "@/lib/rating/replay";
@@ -25,7 +25,7 @@ const BADGE_ICONS = { mostImproved: TrendingUp, mostActive: Rocket, giantKiller:
 
 export default function PlayerPage({ params }: PageProps<"/[lang]/players/[id]">) {
   return (
-    <Suspense fallback={<Skeleton className="h-[600px] rounded-xl" />}>
+    <Suspense fallback={<PageLoader className="h-[600px]" />}>
       <Profile params={params} />
     </Suspense>
   );

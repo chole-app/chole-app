@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { sendCode, verifyCode } from "@/server/actions/auth";
+import { ButtonLoading } from "@/components/ping-pong-loader";
 
 const COOLDOWN = 60;
 
@@ -87,7 +88,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
         </div>
         {message(error) && <p className="text-sm text-destructive">{message(error)}</p>}
         <Button type="submit" className="h-12 w-full text-base" disabled={pending || !email}>
-          {pending ? t.common.loading : t.login.sendCode}
+          {pending ? <ButtonLoading /> : t.login.sendCode}
         </Button>
       </form>
     );
@@ -122,7 +123,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
       </div>
       {message(error) && <p className="text-center text-sm text-destructive">{message(error)}</p>}
       <Button className="h-12 w-full text-base" disabled={pending || code.length !== 6} onClick={() => verify(code)}>
-        {pending ? t.common.loading : t.login.verify}
+        {pending ? <ButtonLoading /> : t.login.verify}
       </Button>
       <div className="flex items-center justify-between text-sm">
         <Button

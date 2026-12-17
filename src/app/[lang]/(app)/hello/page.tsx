@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageLoader } from "@/components/ping-pong-loader";
 import { nameIn } from "@/lib/i18n";
 import { safeNext } from "@/lib/next-param";
 import { requirePlayerPage } from "@/server/auth";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Welcome" };
 // First login of an imported player (verifyCode sends them here once): the history that's already theirs.
 export default function HelloPage({ searchParams }: PageProps<"/[lang]/hello">) {
   return (
-    <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+    <Suspense fallback={<PageLoader className="h-96" />}>
       <Hello searchParams={searchParams} />
     </Suspense>
   );

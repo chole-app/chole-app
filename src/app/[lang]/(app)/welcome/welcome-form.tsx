@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createProfile, type WelcomeState } from "@/server/actions/auth";
+import { ButtonLoading } from "@/components/ping-pong-loader";
 
 export function WelcomeForm({ next }: { next: string }) {
   const { t, locale } = useT();
@@ -77,7 +78,7 @@ export function WelcomeForm({ next }: { next: string }) {
         className="h-12 w-full text-base"
         disabled={pending}
       >
-        {pending ? t.common.loading : t.welcome.submit}
+        {pending ? <ButtonLoading /> : t.welcome.submit}
       </Button>
       <Alert>
         <AlertDescription>{t.welcome.importedHistoryHint}</AlertDescription>

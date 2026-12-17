@@ -10,7 +10,7 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { RankMoved } from "@/components/rank-moved";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageLoader } from "@/components/ping-pong-loader";
 import { nameIn } from "@/lib/i18n";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Match" };
 
 export default function MatchPage({ params, searchParams }: PageProps<"/[lang]/matches/[id]">) {
   return (
-    <Suspense fallback={<Skeleton className="h-80 rounded-xl" />}>
+    <Suspense fallback={<PageLoader className="h-80" />}>
       <MatchView params={params} searchParams={searchParams} />
     </Suspense>
   );

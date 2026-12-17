@@ -139,3 +139,59 @@
     @apply font-sans;
   }
 }
+/* Table tennis loader (components/ping-pong-loader.tsx). One rally (there and back) = 1.2s. */
+.pp-ball-x {
+  animation: pp-x 0.6s linear infinite alternate;
+}
+.pp-ball-y {
+  animation: pp-y 0.6s infinite;
+}
+.pp-paddle {
+  transform-box: view-box;
+  animation: pp-swing-l 1.2s ease-in-out infinite;
+}
+.pp-paddle-l {
+  transform-origin: 8px 45px;
+}
+.pp-paddle-r {
+  transform-origin: 112px 45px;
+  animation-name: pp-swing-r;
+  animation-delay: -0.6s;
+}
+@keyframes pp-x {
+  from { transform: translateX(18px); }
+  to { transform: translateX(102px); }
+}
+/* Off the paddle, up over the net, bounce on the far half (70% of the way), up to the other paddle. */
+@keyframes pp-y {
+  0% { transform: translateY(28px); animation-timing-function: ease-out; }
+  32% { transform: translateY(14px); animation-timing-function: ease-in; }
+  70% { transform: translateY(45px); animation-timing-function: ease-out; }
+  100% { transform: translateY(28px); }
+}
+@keyframes pp-swing-l {
+  0% { transform: rotate(8deg); }
+  15% { transform: rotate(0deg); }
+  80% { transform: rotate(-14deg); }
+  100% { transform: rotate(8deg); }
+}
+@keyframes pp-swing-r {
+  0% { transform: rotate(-8deg); }
+  15% { transform: rotate(0deg); }
+  80% { transform: rotate(14deg); }
+  100% { transform: rotate(-8deg); }
+}
+/* On a coloured button: draw the table and paddles in the button's text colour, keep the orange ball. */
+.pp-mono rect, .pp-mono ellipse {
+  fill: currentColor;
+}
+.pp-mono rect[height="7"] {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-ball-x, .pp-ball-y, .pp-paddle {
+    animation: none;
+  }
+  .pp-ball-x { transform: translateX(60px); }
+  .pp-ball-y { transform: translateY(20px); }
+}
