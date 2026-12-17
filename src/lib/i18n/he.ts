@@ -136,6 +136,8 @@ export const he: Dict = {
     },
   },
   matches: {
+    confirmedTitle: "המשחק אושר ✓",
+    confirmedBody: "הוא נכלל עכשיו בדירוג.",
     title: "משחקים",
     actionRequired: "דורש פעולה",
     waiting: "ממתין ליריב",

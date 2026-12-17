@@ -29,22 +29,30 @@ self.addEventListener("push", (event) => {
   );
 });
 
-/** Confirm straight from the notification; if that fails (logged out, already handled), open the match. */
+/**
+ * Confirm straight from the notification, then open that match's page with a "confirmed" banner.
+ * If confirming fails (logged out, already handled, network), open the match page as it stands.
+ */
 async function confirmFromNotification(c, url) {
+  let ok = false;
   try {
     const res = await fetch(`/api/matches/${c.matchId}/confirm`, { method: "POST", credentials: "same-origin" });
-    if (res.ok) {
+    ok = res.ok;
+  } catch {}
+  const target = ok ? `${url}${url.includes("?") ? "&" : "?"}confirmed=1` : url;
+  try {
+    await openOrFocus(target);
+  } catch {
+    // The browser may refuse to open a window this late: at least say it worked.
+    if (ok) {
       await self.registration.showNotification(c.doneTitle, {
         icon: "/icon-192.png",
         badge: "/badge-96.png",
         tag: `match-${c.matchId}`,
-        silent: true,
-        data: { url },
+        data: { url: target },
       });
-      return;
     }
-  } catch {}
-  await openOrFocus(url);
+  }
 }
 
 async function openOrFocus(url) {

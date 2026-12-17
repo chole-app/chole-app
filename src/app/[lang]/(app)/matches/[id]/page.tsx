@@ -1,3 +1,4 @@
+import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,16 +19,22 @@ import { AdminMatchActions, Countdown, PlayerMatchActions } from "./match-action
 
 export const metadata: Metadata = { title: "Match" };
 
-export default function MatchPage({ params }: PageProps<"/[lang]/matches/[id]">) {
+export default function MatchPage({ params, searchParams }: PageProps<"/[lang]/matches/[id]">) {
   return (
     <Suspense fallback={<Skeleton className="h-80 rounded-xl" />}>
-      <MatchView params={params} />
+      <MatchView params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function MatchView({ params }: { params: PageProps<"/[lang]/matches/[id]">["params"] }) {
-  const { id } = await params;
+async function MatchView({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/[lang]/matches/[id]">["params"];
+  searchParams: PageProps<"/[lang]/matches/[id]">["searchParams"];
+}) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const [{ t, locale }, m, r, me] = await Promise.all([getT(), getMatch(id), getRatings(), getMe()]);
   if (!m) notFound();
   const A = r.byId[m.a];
@@ -53,6 +60,16 @@ async function MatchView({ params }: { params: PageProps<"/[lang]/matches/[id]">
   return (
     <div className="space-y-5">
       <BackButton fallback={isAdmin ? "/admin" : "/matches"} />
+      {/* Arrived from the Confirm button on a notification (public/sw.js). */}
+      {sp.confirmed === "1" && m.status === "confirmed" && (
+        <div className="flex items-center gap-3 rounded-xl border border-win/40 bg-win/10 p-4">
+          <CircleCheck className="size-10 shrink-0 text-win" aria-hidden />
+          <div>
+            <p className="text-lg font-bold">{t.matches.confirmedTitle}</p>
+            <p className="text-sm text-muted-foreground">{t.matches.confirmedBody}</p>
+          </div>
+        </div>
+      )}
       {isPlayer && counted && (
         <Suspense fallback={null}>
           <RankMoved />

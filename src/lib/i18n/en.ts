@@ -138,6 +138,8 @@ export const en = {
     },
   },
   matches: {
+    confirmedTitle: "Match confirmed ✓",
+    confirmedBody: "It now counts in the ratings.",
     title: "Matches",
     actionRequired: "Action required",
     waiting: "Waiting for opponent",
