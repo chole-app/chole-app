@@ -19,6 +19,8 @@ function urlBase64ToUint8Array(base64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 export async function currentSubscription(): Promise<PushSubscription | null> {
   if (!("serviceWorker" in navigator)) return null;
   const reg = await navigator.serviceWorker.getRegistration("/");
@@ -29,11 +31,20 @@ export async function subscribePush(): Promise<{ endpoint: string; p256dh: strin
   const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   if (!key) return null;
   if ((await Notification.requestPermission()) !== "granted") return null;
+  const serverKey = urlBase64ToUint8Array(key);
+  // An uncompressed P-256 public key is 65 bytes; anything else is a broken env value and the push service
+  // would reject it with an unhelpful error.
+  if (serverKey.length !== 65) throw new Error(`VAPID public key is ${serverKey.length} bytes, expected 65`);
   const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   await navigator.serviceWorker.ready;
-  const sub =
-    (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) }));
+  let sub = await reg.pushManager.getSubscription();
+  // A subscription made with another key (keys rotated) can't receive our pushes: replace it.
+  const oldKey = sub?.options.applicationServerKey;
+  if (sub && oldKey && !sameBytes(new Uint8Array(oldKey), serverKey)) {
+    await sub.unsubscribe();
+    sub = null;
+  }
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: serverKey });
   const json = sub.toJSON();
   return { endpoint: sub.endpoint, p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" };
 }

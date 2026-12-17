@@ -127,7 +127,8 @@ export function InstallPrompt({ signedIn }: { signedIn: boolean }) {
         if (!r.ok) return void toast.error(t.common.error);
         toast.success(t.install.pushOn);
         setState((s) => s && { ...s, push: "done" });
-      } catch {
+      } catch (e) {
+        console.error("push subscribe failed", e);
         toast.error(t.common.error);
       }
     });
