@@ -1,0 +1,71 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { MatchRow } from "@/components/match-row";
+import { Skeleton } from "@/components/ui/skeleton";
+import { compareMatches } from "@/lib/rating/replay";
+import { getMe } from "@/server/auth";
+import { getT } from "@/server/i18n";
+import { getOpenMatchesFor, getRatings, toRated } from "@/server/queries";
+import { Countdown } from "./[id]/match-actions";
+
+export const metadata: Metadata = { title: "Matches" };
+
+const FEED_SIZE = 60;
+
+export default async function MatchesPage() {
+  const { t } = await getT();
+  return (
+    <div className="space-y-5">
+      <h1 className="text-xl font-bold">{t.matches.title}</h1>
+      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+        <Feed />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Feed() {
+  const [{ t, locale }, r, me] = await Promise.all([getT(), getRatings(), getMe()]);
+  const open = me ? await getOpenMatchesFor(me.id) : [];
+  const counted = new Set(r.rated.map((m) => m.id));
+  const action = open.filter((m) => m.status === "pending" && m.submittedBy !== me?.id && !counted.has(m.id));
+  const waiting = open.filter((m) => (m.status === "pending" && m.submittedBy === me?.id && !counted.has(m.id)) || m.status === "disputed");
+  const feed = [...r.rated].sort((x, y) => compareMatches(toRated(y), toRated(x))).slice(0, FEED_SIZE);
+
+  const list = (items: typeof feed, withCountdown = false) => (
+    <div className="divide-y rounded-xl border bg-card">
+      {items.map((m) => (
+        <MatchRow
+          key={m.id}
+          m={m}
+          byId={r.byId}
+          delta={r.result.deltas[m.id]}
+          t={t}
+          locale={locale}
+          extra={withCountdown && m.status === "pending" && m.autoConfirmAt ? <Countdown at={m.autoConfirmAt} /> : undefined}
+        />
+      ))}
+    </div>
+  );
+
+  return (
+    <>
+      {action.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-destructive">{t.matches.actionRequired}</h2>
+          {list(action, true)}
+        </section>
+      )}
+      {waiting.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">{t.matches.waiting}</h2>
+          {list(waiting, true)}
+        </section>
+      )}
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold text-muted-foreground">{t.matches.feed}</h2>
+        {feed.length ? list(feed) : <p className="text-muted-foreground">{t.matches.noMatches}</p>}
+      </section>
+    </>
+  );
+}

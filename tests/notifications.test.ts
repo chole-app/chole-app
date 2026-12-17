@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { renderEmail } from "@/lib/email-template";
+import { dictFor, formatDay } from "@/lib/i18n";
+import { inWarningWindow } from "@/server/inactivity";
+import { checkUnsubscribeToken, unsubscribeToken } from "@/server/email";
+
+const base = {
+  url: "https://chole.club/he/matches/1",
+  cta: "x",
+  footer: "f",
+  unsubscribeLabel: "u",
+  unsubscribeUrl: "https://chole.club/he/unsubscribe?p=1&t=2",
+  siteUrl: "https://chole.club",
+};
+
+describe("notification email", () => {
+  it("is right-to-left in Hebrew and left-to-right in English", () => {
+    const he = renderEmail({ ...base, lang: "he", title: "שלום" });
+    expect(he.html).toContain('<html lang="he" dir="rtl">');
+    expect(he.html).toContain("text-align:right");
+    const en = renderEmail({ ...base, lang: "en", title: "Hi" });
+    expect(en.html).toContain('<html lang="en" dir="ltr">');
+    expect(en.html).toContain("text-align:left");
+  });
+
+  it("escapes player-written text and keeps the subject plain", () => {
+    const r = renderEmail({ ...base, lang: "en", title: "Tom <b>&</b>", body: 'say "hi"' });
+    expect(r.subject).toBe("Tom <b>&</b>");
+    expect(r.html).toContain("Tom &lt;b&gt;&amp;&lt;/b&gt;");
+    expect(r.html).toContain("say &quot;hi&quot;");
+    expect(r.html).toContain("&amp;t=2");
+    expect(r.text).toContain("https://chole.club/he/unsubscribe?p=1&t=2");
+  });
+});
+
+describe("dates in notifications", () => {
+  it("formats a day in each language", () => {
+    expect(formatDay(dictFor("en"), "2027-02-03")).toBe("3 February");
+    expect(formatDay(dictFor("he"), "2027-02-03")).toBe("3 בפברואר");
+  });
+});
+
+describe("inactivity warning window", () => {
+  it("covers the last week before day 60 only", () => {
+    expect(inWarningWindow(52)).toBe(false);
+    expect(inWarningWindow(53)).toBe(true);
+    expect(inWarningWindow(60)).toBe(true);
+    expect(inWarningWindow(61)).toBe(false);
+  });
+});
+
+describe("unsubscribe token", () => {
+  it("accepts only the token for that player", () => {
+    process.env.EMAIL_TOKEN_SECRET ??= "test-secret";
+    const a = "11111111-1111-1111-1111-111111111111";
+    const b = "22222222-2222-2222-2222-222222222222";
+    expect(checkUnsubscribeToken(a, unsubscribeToken(a))).toBe(true);
+    expect(checkUnsubscribeToken(b, unsubscribeToken(a))).toBe(false);
+    expect(checkUnsubscribeToken(a, "")).toBe(false);
+  });
+});

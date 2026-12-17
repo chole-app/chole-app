@@ -1,0 +1,145 @@
+"use client";
+
+import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { ArrowRight } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { useT } from "@/components/i18n-provider";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { Label } from "@/components/ui/label";
+import { sendCode, verifyCode } from "@/server/actions/auth";
+
+const COOLDOWN = 60;
+
+export function LoginForm({ next, initialError }: { next: string; initialError?: string }) {
+  const { t } = useT();
+  const [email, setEmail] = useState("");
+  const [step, setStep] = useState<"email" | "code">("email");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | undefined>(initialError);
+  const [cooldown, setCooldown] = useState(0);
+  const [pending, start] = useTransition();
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown]);
+
+  const message = (e?: string) =>
+    e === "invalid_email"
+      ? t.login.invalidEmail
+      : e === "invalid_code"
+        ? t.login.invalidCode
+        : e === "rate_limited"
+          ? t.login.rateLimited
+          : e === "deactivated"
+            ? t.login.deactivated
+            : e
+              ? t.common.error
+              : null;
+
+  const send = () =>
+    start(async () => {
+      setError(undefined);
+      const r = await sendCode(email);
+      if (r.error && r.error !== "rate_limited") return setError(r.error);
+      if (r.error) setError(r.error);
+      setStep("code");
+      setCode("");
+      setCooldown(COOLDOWN);
+    });
+
+  const verify = (value: string) =>
+    start(async () => {
+      setError(undefined);
+      const r = await verifyCode(email, value, next);
+      if (r?.error) {
+        setError(r.error);
+        setCode("");
+      }
+    });
+
+  if (step === "email") {
+    return (
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="email">{t.login.email}</Label>
+          <Input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            dir="ltr"
+            required
+            autoFocus
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="h-12 text-base"
+          />
+        </div>
+        {message(error) && <p className="text-sm text-destructive">{message(error)}</p>}
+        <Button type="submit" className="h-12 w-full text-base" disabled={pending || !email}>
+          {pending ? t.common.loading : t.login.sendCode}
+        </Button>
+      </form>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-muted-foreground">
+        {t.login.codeSent("")}
+        <span dir="ltr" className="font-medium text-foreground">
+          {email}
+        </span>
+      </p>
+      <div dir="ltr" className="flex justify-center">
+        <InputOTP
+          maxLength={6}
+          pattern={REGEXP_ONLY_DIGITS}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          autoFocus
+          value={code}
+          disabled={pending}
+          onChange={setCode}
+          onComplete={verify}
+        >
+          <InputOTPGroup>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <InputOTPSlot key={i} index={i} className="size-12 text-xl" />
+            ))}
+          </InputOTPGroup>
+        </InputOTP>
+      </div>
+      {message(error) && <p className="text-center text-sm text-destructive">{message(error)}</p>}
+      <Button className="h-12 w-full text-base" disabled={pending || code.length !== 6} onClick={() => verify(code)}>
+        {pending ? t.common.loading : t.login.verify}
+      </Button>
+      <div className="flex items-center justify-between text-sm">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setStep("email");
+            setError(undefined);
+          }}
+        >
+          <ArrowRight className="size-4 ltr:rotate-180" aria-hidden />
+          {t.login.changeEmail}
+        </Button>
+        <Button variant="ghost" size="sm" disabled={pending || cooldown > 0} onClick={send}>
+          {cooldown > 0 ? t.login.resendIn(cooldown) : t.login.resend}
+        </Button>
+      </div>
+    </div>
+  );
+}

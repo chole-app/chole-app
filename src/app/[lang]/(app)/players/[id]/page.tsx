@@ -1,0 +1,201 @@
+import { Flame, Rocket, Swords, TrendingUp } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { formatDate, MatchRow } from "@/components/match-row";
+import { Delta, Num } from "@/components/num";
+import { PlayerAvatar } from "@/components/player-avatar";
+import { RatingChart } from "@/components/rating-chart";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { nameIn } from "@/lib/i18n";
+import { isHotStreak, pastAwards } from "@/lib/rating/awards";
+import { compareMatches, preview, withNow } from "@/lib/rating/replay";
+import { monthOf } from "@/lib/dates";
+import { getMe } from "@/server/auth";
+import { getT } from "@/server/i18n";
+import { getExternalResults, getRatings, replayPlayers, toRated } from "@/server/queries";
+import { SettingsSheet } from "./settings-sheet";
+
+export const metadata: Metadata = { title: "Player" };
+
+const BADGE_ICONS = { mostImproved: TrendingUp, mostActive: Rocket, giantKiller: Swords };
+
+export default function PlayerPage({ params }: PageProps<"/[lang]/players/[id]">) {
+  return (
+    <Suspense fallback={<Skeleton className="h-[600px] rounded-xl" />}>
+      <Profile params={params} />
+    </Suspense>
+  );
+}
+
+async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["params"] }) {
+  const { id } = await params;
+  const [{ t, locale }, r, me] = await Promise.all([getT(), getRatings(), getMe()]);
+  const p = r.byId[id];
+  if (!p) notFound();
+  if (p.mergedInto) redirect(`/players/${p.mergedInto}`);
+
+  const s = r.result.players[id];
+  const ladder = withNow(r.result, replayPlayers(r.players), r.today);
+  const entry = ladder.find((e) => e.id === id);
+  const isMe = me?.id === id;
+  const name = nameIn(p, locale);
+  const otherName = locale === "he" ? (p.displayNameHe ? p.displayName : null) : p.displayNameHe;
+
+  const games = s.gamesWon + s.gamesLost;
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+  const mine = r.rated
+    .filter((m) => m.a === id || m.b === id)
+    .sort((x, y) => compareMatches(toRated(y), toRated(x)));
+  const awards = pastAwards(r.result, replayPlayers(r.players), monthOf(r.today)).filter((a) => a.playerId === id);
+  const external = await getExternalResults(id);
+
+  const points = s.history.map((h) => ({
+    matchId: h.matchId,
+    date: h.playedOn,
+    rating: h.ratingAfter,
+    won: h.won,
+    opponent: nameIn(r.byId[h.opponentId], locale),
+  }));
+
+  // Head to head vs the viewer.
+  const showH2h = me && !isMe && r.byId[me.id] && me.status === "active";
+  const h2h = showH2h ? mine.filter((m) => m.a === me.id || m.b === me.id) : [];
+  const h2hWins = h2h.filter((m) => (m.a === me?.id ? m.setsA > m.setsB : m.setsB > m.setsA)).length;
+  const whatIf = showH2h && p.status === "active" ? preview(r.result, me.id, id, r.today) : null;
+
+  const stat = (label: string, value: React.ReactNode) => (
+    <div className="rounded-xl border bg-card p-3 text-center">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-lg font-semibold">{value}</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <header className="flex items-center gap-4">
+        <PlayerAvatar id={p.id} name={name} url={p.avatarUrl} size={80} />
+        <div className="min-w-0 flex-1 space-y-1">
+          <h1 className="truncate text-xl font-bold">{name}</h1>
+          {otherName && <p className="truncate text-sm text-muted-foreground">{otherName}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <Num className="text-2xl font-bold">{s.rated ? Math.round(entry?.rating ?? 1500) : "—"}</Num>
+            {entry?.rank && <Badge variant="secondary">#{entry.rank}</Badge>}
+            {entry?.section === "provisional" && <Badge variant="outline">{t.profile.provisional}</Badge>}
+            {entry?.section === "inactive" && <Badge variant="outline">{t.profile.inactive}</Badge>}
+            {p.status === "deactivated" && <Badge variant="outline">{t.admin.deactivated}</Badge>}
+            {isHotStreak(s.streak) && (
+              <Badge className="border-0 bg-accent/15 text-accent">
+                <Flame className="size-3.5" aria-hidden />
+                {t.badges.hotStreak(s.streak)}
+              </Badge>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {isMe && (
+        <SettingsSheet
+          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, email: me.email, emailNotifications: me.emailNotifications }}
+        />
+      )}
+
+      {s.rated > 0 ? (
+        <div className="grid grid-cols-3 gap-2">
+          {stat(t.profile.peak, <Num>{s.peak !== null ? Math.round(s.peak) : "—"}</Num>)}
+          {stat(t.profile.record, <Num>{`${s.wins}-${s.losses}`}</Num>)}
+          {stat(t.profile.winRate, <Num>{pct(s.wins, s.rated)}</Num>)}
+          {stat(t.profile.matches, <Num>{s.rated}</Num>)}
+          {stat(t.profile.gameWinRate, <Num>{pct(s.gamesWon, games)}</Num>)}
+          {stat(t.profile.streak, <Num>{s.streak > 0 ? `W${s.streak}` : s.streak < 0 ? `L${-s.streak}` : "—"}</Num>)}
+        </div>
+      ) : (
+        <p className="text-muted-foreground">{t.profile.noMatches}</p>
+      )}
+
+      {points.length > 1 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">{t.profile.history}</h2>
+          <div className="rounded-xl border bg-card p-2">
+            <RatingChart points={points} />
+          </div>
+        </section>
+      )}
+
+      {awards.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">{t.profile.badges}</h2>
+          <div className="flex flex-wrap gap-2">
+            {awards.map((a) => {
+              const Icon = BADGE_ICONS[a.kind];
+              const [y, m] = a.month.split("-").map(Number);
+              return (
+                <Badge key={`${a.kind}-${a.month}`} variant="outline" className="gap-1 py-1">
+                  <Icon className="size-3.5 text-accent" aria-hidden />
+                  {t.badges[a.kind]} · {t.months[m - 1]} {y}
+                </Badge>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {showH2h && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">
+            {t.profile.h2h}: {t.profile.h2hVsYou} {name}
+          </h2>
+          <div className="rounded-xl border bg-card p-3 space-y-3">
+            {h2h.length ? (
+              <p className="text-center text-2xl font-bold">
+                <Num>{`${h2hWins}-${h2h.length - h2hWins}`}</Num>
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t.profile.noH2h}</p>
+            )}
+            {whatIf && (
+              <div className="grid grid-cols-2 gap-2 text-center text-sm">
+                <div className="rounded-lg bg-muted p-2">
+                  <p className="text-muted-foreground">{t.log.ifWin}</p>
+                  <Delta value={whatIf.win.self} className="text-lg font-semibold" />
+                </div>
+                <div className="rounded-lg bg-muted p-2">
+                  <p className="text-muted-foreground">{t.log.ifLose}</p>
+                  <Delta value={whatIf.loss.self} className="text-lg font-semibold" />
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {mine.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">{t.profile.recentMatches}</h2>
+          <div className="divide-y rounded-xl border bg-card">
+            {mine.slice(0, 30).map((m) => (
+              <MatchRow key={m.id} m={m} byId={r.byId} delta={r.result.deltas[m.id]} t={t} locale={locale} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {external.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">{t.profile.external}</h2>
+          <ul className="divide-y rounded-xl border bg-card text-sm">
+            {external.map((x) => (
+              <li key={x.id} className="flex items-center gap-2 px-3 py-2">
+                <span className={`w-4 font-bold ${x.won ? "text-win" : "text-loss"}`}>{x.won ? "W" : "L"}</span>
+                <span className="min-w-0 flex-1 truncate">{x.opponentName}</span>
+                <Num className="text-muted-foreground">{`${x.setsFor}-${x.setsAgainst}`}</Num>
+                <span className="w-16 text-end text-xs text-muted-foreground">{formatDate(x.playedOn, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

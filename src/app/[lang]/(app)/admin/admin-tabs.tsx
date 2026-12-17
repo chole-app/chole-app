@@ -1,0 +1,48 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+export interface AdminTab {
+  href: string;
+  label: string;
+  /** Shown after the label; `alert` makes it red (e.g. open disputes). */
+  count?: number;
+  alert?: boolean;
+}
+
+/** The admin section tabs, with the current page highlighted. */
+export function AdminTabs({ tabs }: { tabs: AdminTab[] }) {
+  const path = usePathname().replace(/^\/(he|en)(?=\/|$)/, "") || "/";
+  return (
+    <nav className="flex gap-1 rounded-lg bg-muted p-1 text-sm lg:max-w-md">
+      {tabs.map((tab) => {
+        const active = tab.href === "/admin" ? path === "/admin" : path.startsWith(tab.href);
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 transition-colors",
+              active ? "bg-card font-medium text-foreground shadow-sm" : "text-muted-foreground hover:bg-card/60",
+            )}
+          >
+            {tab.label}
+            {tab.count ? (
+              <span
+                className={cn(
+                  "min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 tabular-nums",
+                  tab.alert ? "bg-destructive text-white" : "bg-muted-foreground/15",
+                )}
+              >
+                {tab.count}
+              </span>
+            ) : null}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

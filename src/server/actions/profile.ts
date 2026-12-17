@@ -1,0 +1,104 @@
+"use server";
+
+import { updateTag } from "next/cache";
+import { normalizePhone } from "@/lib/contact";
+import { type ActionResult, ActionError, requirePlayer, run } from "../auth";
+import { db } from "../db";
+
+// Own-profile settings (PLAN.md §8, §11.4). Only the player can change or remove their own photo.
+
+export async function updateMyProfile(input: {
+  displayName: string;
+  displayNameHe: string;
+  phone: string;
+}): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requirePlayer();
+    const displayName = input.displayName.trim().replace(/\s+/g, " ");
+    const displayNameHe = input.displayNameHe.trim().replace(/\s+/g, " ") || null;
+    if (!displayName || displayName.length > 60 || (displayNameHe?.length ?? 0) > 60) throw new ActionError("name_required");
+    const phone = input.phone.trim() ? normalizePhone(input.phone) : null;
+    if (input.phone.trim() && !phone) throw new ActionError("invalid_phone");
+    const { error } = await db()
+      .from("players")
+      .update({ display_name: displayName, display_name_he: displayNameHe, phone })
+      .eq("id", me.id);
+    if (error) throw new Error(error.message);
+    updateTag("ratings");
+    return undefined;
+  });
+}
+
+const ownPath = (id: string) => `players/${id}.webp`;
+
+/** Step 2: a signed upload URL for the caller's own file only. */
+export async function avatarUploadUrl(): Promise<ActionResult<{ signedUrl: string }>> {
+  return run(async () => {
+    const me = await requirePlayer();
+    const { data, error } = await db().storage.from("avatars").createSignedUploadUrl(ownPath(me.id), { upsert: true });
+    if (error || !data) throw new Error(error?.message ?? "no signed url");
+    return { signedUrl: data.signedUrl };
+  });
+}
+
+/** Step 3: point the profile at the uploaded file; delete an inherited file it replaced. */
+export async function avatarCommit(): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requirePlayer();
+    const path = ownPath(me.id);
+    // The bucket enforces size/type; make sure the upload actually landed.
+    const { data: list } = await db().storage.from("avatars").list("players", { search: `${me.id}.webp` });
+    if (!list?.some((f) => f.name === `${me.id}.webp`)) throw new ActionError("upload_missing");
+    if (me.avatarPath && me.avatarPath !== path) await db().storage.from("avatars").remove([me.avatarPath]);
+    const { error } = await db()
+      .from("players")
+      .update({ avatar_path: path, avatar_version: me.avatarVersion + 1 })
+      .eq("id", me.id);
+    if (error) throw new Error(error.message);
+    updateTag("ratings");
+    return undefined;
+  });
+}
+
+export async function avatarRemove(): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requirePlayer();
+    if (me.avatarPath) await db().storage.from("avatars").remove([me.avatarPath]);
+    const { error } = await db()
+      .from("players")
+      .update({ avatar_path: null, avatar_version: me.avatarVersion + 1 })
+      .eq("id", me.id);
+    if (error) throw new Error(error.message);
+    updateTag("ratings");
+    return undefined;
+  });
+}
+
+export async function savePushSubscription(sub: { endpoint: string; p256dh: string; auth: string }): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requirePlayer();
+    if (!/^https:\/\//.test(sub.endpoint) || !sub.p256dh || !sub.auth) throw new ActionError("not_allowed");
+    const { error } = await db()
+      .from("push_subscriptions")
+      .upsert({ player_id: me.id, endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth }, { onConflict: "endpoint" });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+export async function deletePushSubscription(endpoint: string): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requirePlayer();
+    await db().from("push_subscriptions").delete().eq("endpoint", endpoint).eq("player_id", me.id);
+    return undefined;
+  });
+}
+
+export async function setEmailNotifications(on: boolean): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requirePlayer();
+    const { error } = await db().from("players").update({ email_notifications: !!on }).eq("id", me.id);
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}

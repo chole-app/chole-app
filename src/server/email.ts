@@ -1,0 +1,134 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { renderEmail } from "@/lib/email-template";
+import { dictFor, nameIn, type Locale } from "@/lib/i18n";
+import { SITE_URL } from "@/lib/site";
+import { db } from "./db";
+import { type BuildMessage, pushTo } from "./push";
+
+// Notification email (PLAN.md §10) through Resend's HTTP API.
+// Production: RESEND_API_KEY (a sending-only key for chole.club). Without it, development sends to the
+// local Supabase Mailpit so emails can be looked at; production without a key sends nothing.
+
+const FROM = process.env.EMAIL_FROM ?? "Chole Rank <notify@chole.club>";
+
+interface Outgoing {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  /** For the List-Unsubscribe header. */
+  oneClickUrl: string;
+}
+
+async function deliver(mails: Outgoing[]): Promise<void> {
+  if (mails.length === 0) return;
+  const key = process.env.RESEND_API_KEY;
+  if (key) {
+    // Batch endpoint: up to 100 per request, so the free plan's 2 requests/second limit is never hit.
+    for (let i = 0; i < mails.length; i += 100) {
+      const res = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify(
+          mails.slice(i, i + 100).map((m) => ({
+            from: FROM,
+            to: [m.to],
+            subject: m.subject,
+            html: m.html,
+            text: m.text,
+            headers: {
+              "List-Unsubscribe": `<${m.oneClickUrl}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            },
+          })),
+        ),
+      });
+      if (!res.ok) console.warn("email failed", res.status, await res.text().catch(() => ""));
+    }
+    return;
+  }
+  if (process.env.NODE_ENV === "production") return;
+  const mailpit = process.env.MAILPIT_URL ?? "http://127.0.0.1:55324";
+  for (const m of mails) {
+    await fetch(`${mailpit}/api/v1/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ From: { Email: "notify@chole.club", Name: "Chole Rank" }, To: [{ Email: m.to }], Subject: m.subject, HTML: m.html, Text: m.text }),
+    }).catch(() => console.info(`[email] ${m.to}: ${m.subject}`));
+  }
+}
+
+// ------------------------------------------------------------------ unsubscribe links
+
+function secret(): string {
+  const s = process.env.EMAIL_TOKEN_SECRET ?? process.env.CRON_SECRET ?? process.env.SUPABASE_SECRET_KEY;
+  if (!s) throw new Error("No secret for unsubscribe tokens");
+  return s;
+}
+
+export const unsubscribeToken = (playerId: string) =>
+  createHmac("sha256", secret()).update(`unsubscribe:${playerId}`).digest("base64url").slice(0, 32);
+
+export function checkUnsubscribeToken(playerId: string, token: string): boolean {
+  const want = Buffer.from(unsubscribeToken(playerId));
+  const got = Buffer.from(token);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+const unsubscribeQuery = (playerId: string) => `p=${playerId}&t=${unsubscribeToken(playerId)}`;
+
+/** The page in the email's footer (asks before turning emails off). */
+export const unsubscribeUrl = (playerId: string, lang: Locale) =>
+  `${SITE_URL}/${lang}/unsubscribe?${unsubscribeQuery(playerId)}`;
+
+/** The one-click endpoint in the List-Unsubscribe header (mail apps POST to it). */
+const oneClickUrl = (playerId: string) => `${SITE_URL}/api/unsubscribe?${unsubscribeQuery(playerId)}`;
+
+// ------------------------------------------------------------------ notify
+
+/**
+ * Push to every device of each player; players with no device reached get the same message by email
+ * instead (unless they turned email off, or have no email). Each in their own language.
+ * `email: false` for "nice to know" events that only go out as push.
+ */
+export async function notify(playerIds: string[], build: BuildMessage, opts: { email?: boolean } = {}) {
+  const ids = [...new Set(playerIds)];
+  if (ids.length === 0) return;
+  const reached = await pushTo(ids, build);
+  if (opts.email === false) return;
+  const rest = ids.filter((id) => !reached.has(id));
+  if (rest.length === 0) return;
+  const { data } = await db()
+    .from("players")
+    .select("id, email, preferred_lang, email_notifications, status, auth_user_id")
+    .in("id", rest);
+  const mails: Outgoing[] = [];
+  for (const p of data ?? []) {
+    if (!p.email || !p.email_notifications || p.status !== "active" || !p.auth_user_id) continue;
+    const lang: Locale = p.preferred_lang === "en" ? "en" : "he";
+    const t = dictFor(lang);
+    const msg = build(t, (x) => nameIn(x, lang));
+    const unsub = unsubscribeUrl(p.id, lang);
+    mails.push({
+      to: p.email,
+      oneClickUrl: oneClickUrl(p.id),
+      ...renderEmail({
+        lang,
+        title: msg.title,
+        body: msg.body,
+        url: `${SITE_URL}/${lang}${msg.url === "/" ? "" : msg.url}`,
+        cta: t.email.open,
+        footer: t.email.footer,
+        unsubscribeLabel: t.email.unsubscribe,
+        unsubscribeUrl: unsub,
+        siteUrl: SITE_URL,
+      }),
+    });
+  }
+  try {
+    await deliver(mails);
+  } catch (e) {
+    console.warn("email failed", e);
+  }
+}

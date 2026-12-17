@@ -1,0 +1,175 @@
+import { describe, expect, it } from "vitest";
+import { toRating } from "@/lib/rating/glicko2";
+import {
+  countsNow,
+  preview,
+  replay,
+  withNow,
+  type ReplayPlayer,
+} from "@/lib/rating/replay";
+import { hasLegacyData, loadLegacy, loadSimulated, mk } from "./helpers";
+
+const TODAY = "2026-12-16";
+
+describe.skipIf(!hasLegacyData)("replay vs the Python simulation (Day-1 ladder)", () => {
+  const { roster, rated } = loadLegacy();
+  const result = replay([...roster], rated);
+  const players: ReplayPlayer[] = [...roster].map((id) => ({ id, name: id, status: "active" }));
+  const ladder = withNow(result, players, TODAY);
+  const byId = Object.fromEntries(ladder.map((e) => [e.id, e]));
+
+  it("uses the same 35 players and 159 rated matches", () => {
+    expect(roster.size).toBe(35);
+    expect(rated.length).toBe(159);
+  });
+
+  it.each(loadSimulated())("$id matches the Python simulation", (sim) => {
+    const e = byId[sim.id];
+    expect(Math.round(e.rating)).toBe(sim.rating);
+    expect(Math.round(e.rd)).toBe(sim.rd);
+    expect(e.rated).toBe(sim.rated);
+    expect(`${e.wins}-${e.losses}`).toBe(sim.record);
+    const section = { established: "established", provisional: "provisional", inactive: "inactive", unplayed: "no matches" }[e.section];
+    expect(section).toBe(sim.status);
+  });
+
+  it("puts Hillel, Ben and Dan at the top of the established section", () => {
+    const top = ladder.filter((e) => e.section === "established").slice(0, 3).map((e) => e.id);
+    expect(top).toEqual(["M14293", "M14323", "M14277"]);
+  });
+});
+
+describe("replay determinism and history edits", () => {
+  const ids = ["a", "b", "c", "d"];
+  const ms = [
+    mk("m1", "a", "b", "2026-01-01"),
+    mk("m2", "b", "c", "2026-01-02"),
+    mk("m3", "c", "d", "2026-01-03", false),
+    mk("m4", "a", "c", "2026-01-04"),
+    mk("m5", "d", "b", "2026-01-05"),
+  ];
+
+  it("gives the same result regardless of input order", () => {
+    const x = replay(ids, ms);
+    const y = replay(ids, [...ms].reverse());
+    expect(y).toEqual(x);
+  });
+
+  it("voiding a match equals replaying without it (no drift)", () => {
+    const voided = replay(ids, ms.filter((m) => m.id !== "m2"));
+    const fresh = replay(ids, [ms[0], ms[2], ms[3], ms[4]]);
+    expect(voided).toEqual(fresh);
+  });
+
+  it("orders same-day matches by created_at, then id", () => {
+    const early = mk("z", "a", "b", "2026-01-01", true, "2026-01-01T10:00:00Z");
+    const late = mk("y", "a", "b", "2026-01-01", false, "2026-01-01T11:00:00Z");
+    const r = replay(["a", "b"], [late, early]);
+    expect(r.players.a.history.map((h) => h.matchId)).toEqual(["z", "y"]);
+  });
+
+  it("records per-match deltas and W-L, games and streaks", () => {
+    const r = replay(ids, ms);
+    expect(r.deltas.m1.aAfter).toBeGreaterThan(r.deltas.m1.aBefore);
+    expect(r.players.a).toMatchObject({ wins: 2, losses: 0, rated: 2, gamesWon: 6, gamesLost: 2, streak: 2 });
+    expect(r.players.c.streak).toBe(-3); // lost m2, m3, m4
+  });
+});
+
+describe("peak only counts once established", () => {
+  it("is null for the first 4 matches and tracks from the 5th", () => {
+    const ms = [1, 2, 3, 4, 5, 6].map((i) => mk(`m${i}`, "a", "b", `2026-01-0${i}`));
+    const after4 = replay(["a", "b"], ms.slice(0, 4));
+    expect(after4.players.a.peak).toBeNull();
+    const after6 = replay(["a", "b"], ms);
+    const ratings = after6.players.a.history.map((h) => h.ratingAfter);
+    expect(after6.players.a.peak).toBe(Math.max(...ratings.slice(4)));
+    // the early +250-style jumps can't set the peak
+    expect(after6.players.a.peak).toBeLessThanOrEqual(Math.max(...ratings));
+  });
+});
+
+describe("withNow", () => {
+  const players: ReplayPlayer[] = [
+    { id: "a", name: "Alpha", status: "active" },
+    { id: "b", name: "Bravo", status: "active" },
+    { id: "c", name: "Charlie", status: "deactivated" },
+    { id: "n", name: "Newbie", status: "active" },
+  ];
+  const ms = [1, 2, 3, 4, 5].map((i) => mk(`m${i}`, "a", "b", `2026-03-0${i}`, i % 2 === 1));
+
+  it("flips players to inactive after 60 days with no DB write", () => {
+    const r = replay(["a", "b", "c", "n"], ms);
+    expect(withNow(r, players, "2026-05-04").find((e) => e.id === "a")?.section).toBe("established");
+    expect(withNow(r, players, "2026-05-05").find((e) => e.id === "a")?.section).toBe("inactive");
+  });
+
+  it("grows RD with idle days but never changes the rating", () => {
+    const r = replay(["a", "b", "c", "n"], ms);
+    const soon = withNow(r, players, "2026-03-06").find((e) => e.id === "a")!;
+    const later = withNow(r, players, "2026-09-06").find((e) => e.id === "a")!;
+    expect(later.rd).toBeGreaterThan(soon.rd);
+    expect(later.rating).toBe(soon.rating);
+  });
+
+  it("hides deactivated players without changing anyone else's ratings", () => {
+    const withC = [...ms, mk("mc", "c", "a", "2026-03-06")];
+    const r = replay(["a", "b", "c", "n"], withC);
+    const ladder = withNow(r, players, "2026-03-07");
+    expect(ladder.map((e) => e.id)).not.toContain("c");
+    const allActive = withNow(r, players.map((p) => ({ ...p, status: "active" as const })), "2026-03-07");
+    const a1 = ladder.find((e) => e.id === "a")!.rating;
+    const a2 = allActive.find((e) => e.id === "a")!.rating;
+    expect(a1).toBe(a2);
+  });
+
+  it("orders sections established, provisional, inactive, unplayed and ranks only established", () => {
+    const r = replay(["a", "b", "c", "n"], ms);
+    const ladder = withNow(r, players, "2026-03-10");
+    expect(ladder.map((e) => [e.id, e.section, e.rank])).toEqual([
+      ["a", "established", 1],
+      ["b", "established", 2],
+      ["n", "unplayed", null],
+    ]);
+  });
+
+  it("breaks rating ties by matches played, then name", () => {
+    const r = replay(["x", "y"], []);
+    const ladder = withNow(
+      r,
+      [
+        { id: "y", name: "Yael", status: "active" },
+        { id: "x", name: "Avi", status: "active" },
+      ],
+      TODAY,
+    );
+    expect(ladder.map((e) => e.name)).toEqual(["Avi", "Yael"]);
+  });
+});
+
+describe("preview (What-If)", () => {
+  it("shows a bigger gain for beating a stronger player than a weaker one", () => {
+    const ms = [1, 2, 3, 4, 5, 6].map((i) => mk(`m${i}`, "strong", "weak", `2026-01-0${i}`));
+    const r = replay(["strong", "weak", "mid"], [...ms, mk("x", "mid", "weak", "2026-01-07")]);
+    const vsStrong = preview(r, "mid", "strong", "2026-01-08");
+    const vsWeak = preview(r, "mid", "weak", "2026-01-08");
+    expect(vsStrong.win.self).toBeGreaterThan(vsWeak.win.self);
+    expect(vsStrong.loss.self).toBeLessThan(0);
+    expect(vsStrong.win.opponent).toBeLessThan(0);
+  });
+});
+
+describe("countsNow (overdue pending counts immediately)", () => {
+  const now = new Date("2026-12-16T12:00:00Z");
+  it("counts confirmed and overdue pending, not future pending or other statuses", () => {
+    expect(countsNow({ status: "confirmed", autoConfirmAt: null }, now)).toBe(true);
+    expect(countsNow({ status: "pending", autoConfirmAt: "2026-12-16T11:59:59Z" }, now)).toBe(true);
+    expect(countsNow({ status: "pending", autoConfirmAt: "2026-12-16T12:00:01Z" }, now)).toBe(false);
+    for (const status of ["disputed", "voided", "cancelled"])
+      expect(countsNow({ status, autoConfirmAt: "2026-01-01T00:00:00Z" }, now)).toBe(false);
+  });
+});
+
+it("toRating of the initial state is 1500", () => {
+  expect(toRating({ mu: 0, phi: 2, sigma: 0.06 })).toBe(1500);
+});

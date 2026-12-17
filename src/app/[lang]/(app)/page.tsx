@@ -1,0 +1,58 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { HighlightsStrip } from "@/components/highlights";
+import { LadderList } from "@/components/ladder";
+import { Skeleton } from "@/components/ui/skeleton";
+import { monthOf } from "@/lib/dates";
+import { monthHighlights } from "@/lib/rating/awards";
+import { getMe } from "@/server/auth";
+import { getT } from "@/server/i18n";
+import { getLadder, replayPlayers } from "@/server/queries";
+
+export default async function LadderPage() {
+  const { t } = await getT();
+  return (
+    <div className="space-y-5">
+      <div className="flex items-baseline justify-between gap-2">
+        <h1 className="text-xl font-bold">{t.ladder.title}</h1>
+        <Link href="/how-it-works" className="text-xs text-muted-foreground underline underline-offset-4">
+          {t.ladder.howItWorks}
+        </Link>
+      </div>
+      <Suspense fallback={<LadderSkeleton />}>
+        <Ladder />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Ladder() {
+  const [{ t, locale }, data, me] = await Promise.all([getT(), getLadder(), getMe()]);
+  const month = monthOf(data.today);
+  const hl = monthHighlights(data.result, replayPlayers(data.players), month, { excludeDeactivated: true });
+  const [y, m] = month.split("-").map(Number);
+  return (
+    <>
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold text-muted-foreground">
+          {t.highlights.title} · {t.months[m - 1]} {y}
+        </h2>
+        <HighlightsStrip hl={hl} byId={data.byId} t={t} locale={locale} />
+      </section>
+      <LadderList ladder={data.ladder} byId={data.byId} t={t} locale={locale} meId={me?.id} />
+    </>
+  );
+}
+
+function LadderSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-2">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-28 rounded-xl" />
+        ))}
+      </div>
+      <Skeleton className="h-[480px] rounded-xl" />
+    </div>
+  );
+}

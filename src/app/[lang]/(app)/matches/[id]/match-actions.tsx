@@ -1,0 +1,337 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore, useTransition } from "react";
+import { toast } from "sonner";
+import { useT } from "@/components/i18n-provider";
+import { gamesFrom, ScoreFields, type ScoreValue } from "@/components/score-fields";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import type { Dict } from "@/lib/i18n";
+import type { BestOf, GameScore } from "@/lib/validation/match";
+import { adminEditMatch, adminMatchTransition } from "@/server/actions/admin";
+import { cancelMatch, confirmMatch, disputeMatch, editMatch } from "@/server/actions/match";
+
+export function errorText(t: Dict, code: string) {
+  if (code === "already_updated") return t.common.alreadyUpdated;
+  if (code === "not_allowed" || code === "not_admin") return t.common.notAllowed;
+  if (code === "last_admin") return t.admin.lastAdmin;
+  if (code === "email_taken") return t.admin.emailTaken;
+  if (code === "both_logins") return t.admin.bothLogins;
+  if (code === "email_locked") return t.admin.emailLocked;
+  if (code === "invalid_phone") return t.welcome.invalidPhone;
+  if (code === "invalid_email") return t.login.invalidEmail;
+  if (code === "name_required") return t.welcome.nameRequired;
+  return (t.log.errors as Record<string, string>)[code] ?? t.common.error;
+}
+
+/** Current time on the client, re-read every `ms`; null during server render (no clock in the shell). */
+function useNow(ms: number): number | null {
+  return useSyncExternalStore(
+    (cb) => {
+      const id = setInterval(cb, ms);
+      return () => clearInterval(id);
+    },
+    () => Math.floor(Date.now() / ms) * ms,
+    () => null,
+  );
+}
+
+/** Live "Auto-confirms in 5h 12m". */
+export function Countdown({ at }: { at: string }) {
+  const { t } = useT();
+  const now = useNow(30_000);
+  if (now === null) return null;
+  const ms = new Date(at).getTime() - now;
+  if (ms <= 0) return <p className="text-sm text-muted-foreground">{t.matches.autoConfirmSoon}</p>;
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  return <p className="text-sm text-muted-foreground">{t.matches.autoConfirmIn(h, m)}</p>;
+}
+
+interface MatchFields {
+  bestOf: BestOf;
+  setsA: number;
+  setsB: number;
+  games: GameScore[] | null;
+  playedOn: string;
+}
+
+interface Side {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+function toScoreValue(m: MatchFields): ScoreValue {
+  return {
+    bestOf: m.bestOf,
+    score: [m.setsA, m.setsB],
+    games: (m.games ?? []).map((g) => ({ me: String(g.a), opp: String(g.b) })),
+    showGames: !!m.games?.length,
+    playedOn: m.playedOn,
+  };
+}
+
+function EditDialog({
+  open,
+  onOpenChange,
+  match,
+  a,
+  b,
+  today,
+  minDate,
+  onSave,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  match: MatchFields;
+  a: Side;
+  b: Side;
+  today: string;
+  minDate?: string;
+  onSave: (v: ScoreValue) => Promise<string | null>;
+}) {
+  const thirdPerson = minDate !== undefined;
+  const { t } = useT();
+  const [value, setValue] = useState<ScoreValue>(() => toScoreValue(match));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{t.matches.edit}</DialogTitle>
+        </DialogHeader>
+        <ScoreFields value={value} onChange={setValue} me={a} opponent={b} today={today} minDate={minDate} thirdPerson={thirdPerson} />
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <DialogFooter>
+          <Button
+            disabled={!value.score || pending}
+            onClick={() =>
+              start(async () => {
+                const err = await onSave(value);
+                if (err) setError(err);
+                else onOpenChange(false);
+              })
+            }
+          >
+            {t.common.save}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function PlayerMatchActions({
+  matchId,
+  role,
+  match,
+  me,
+  opponent,
+  today,
+}: {
+  matchId: string;
+  role: "submitter" | "opponent";
+  match: MatchFields;
+  me: Side;
+  opponent: Side;
+  today: string;
+}) {
+  const { t } = useT();
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [disputeOpen, setDisputeOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [reason, setReason] = useState("");
+
+  const act = (fn: () => Promise<{ ok: boolean; error?: string }>, success: string) =>
+    start(async () => {
+      const r = await fn();
+      if (!r.ok) toast.error(errorText(t, (r as { error: string }).error));
+      else toast.success(success);
+      router.refresh();
+    });
+
+  if (role === "opponent") {
+    return (
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <Button className="h-12 text-base" disabled={pending} onClick={() => act(() => confirmMatch(matchId), t.matches.confirmedToast)}>
+            {t.matches.confirm}
+          </Button>
+          <Button variant="outline" className="h-12 text-base" disabled={pending} onClick={() => setDisputeOpen(true)}>
+            {t.matches.dispute}
+          </Button>
+        </div>
+        <Dialog open={disputeOpen} onOpenChange={setDisputeOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t.matches.dispute}</DialogTitle>
+              <DialogDescription>{t.matches.disputeReason}</DialogDescription>
+            </DialogHeader>
+            <Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} />
+            <DialogFooter>
+              <Button
+                variant="destructive"
+                disabled={pending}
+                onClick={() => {
+                  setDisputeOpen(false);
+                  act(() => disputeMatch(matchId, reason), t.matches.disputedToast);
+                }}
+              >
+                {t.matches.sendDispute}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" className="h-11" disabled={pending} onClick={() => setEditOpen(true)}>
+          {t.matches.edit}
+        </Button>
+        <Button variant="outline" className="h-11 text-destructive" disabled={pending} onClick={() => setCancelOpen(true)}>
+          {t.matches.cancelMatch}
+        </Button>
+      </div>
+      <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t.matches.cancelConfirm}</DialogTitle>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setCancelOpen(false)}>
+              {t.common.back}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setCancelOpen(false);
+                act(() => cancelMatch(matchId), t.matches.cancelledToast);
+              }}
+            >
+              {t.matches.cancelMatch}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {editOpen && (
+        <EditDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          match={match}
+          a={me}
+          b={opponent}
+          today={today}
+          onSave={async (v) => {
+            if (!v.score) return null;
+            const r = await editMatch(matchId, {
+              bestOf: v.bestOf,
+              setsMe: v.score[0],
+              setsOpp: v.score[1],
+              games: gamesFrom(v),
+              playedOn: v.playedOn,
+            });
+            if (!r.ok) return errorText(t, r.error);
+            toast.success(t.admin.saved);
+            router.refresh();
+            return null;
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export function AdminMatchActions({
+  matchId,
+  status,
+  own,
+  match,
+  a,
+  b,
+  today,
+}: {
+  matchId: string;
+  status: string;
+  own: boolean;
+  match: MatchFields;
+  a: Side;
+  b: Side;
+  today: string;
+}) {
+  const { t } = useT();
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [editOpen, setEditOpen] = useState(false);
+  const go = (kind: Parameters<typeof adminMatchTransition>[1]) =>
+    start(async () => {
+      const r = await adminMatchTransition(matchId, kind);
+      if (!r.ok) toast.error(errorText(t, r.error));
+      else toast.success(t.admin.saved);
+      router.refresh();
+    });
+
+  const buttons: [string, () => void, ("default" | "outline" | "destructive")?][] = [];
+  if (status === "pending") buttons.push([t.admin.forceConfirm, () => go("force_confirm")], [t.admin.void, () => go("void"), "destructive"]);
+  if (status === "disputed") buttons.push([t.admin.resolveConfirm, () => go("resolve_confirm")], [t.admin.resolveVoid, () => go("resolve_void"), "destructive"]);
+  if (status === "confirmed") buttons.push([t.admin.void, () => go("void"), "destructive"]);
+  if (status === "voided") buttons.push([t.admin.unvoid, () => go("unvoid")]);
+  if (status !== "cancelled") buttons.push([t.matches.edit, () => setEditOpen(true), "outline"]);
+
+  return (
+    <section className="space-y-2 rounded-xl border border-dashed p-3">
+      <p className="text-sm font-semibold">
+        {t.admin.title}
+        {own && <span className="ms-2 rounded bg-chart-4/30 px-1.5 py-0.5 text-xs font-normal">{t.admin.ownMatch}</span>}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {buttons.map(([label, onClick, variant]) => (
+          <Button key={label} size="sm" variant={variant ?? "default"} disabled={pending} onClick={onClick}>
+            {label}
+          </Button>
+        ))}
+      </div>
+      {editOpen && (
+        <EditDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          match={match}
+          a={a}
+          b={b}
+          today={today}
+          minDate="2000-01-01"
+          onSave={async (v) => {
+            if (!v.score) return null;
+            const r = await adminEditMatch(matchId, {
+              bestOf: v.bestOf,
+              setsA: v.score[0],
+              setsB: v.score[1],
+              games: gamesFrom(v),
+              playedOn: v.playedOn,
+            });
+            if (!r.ok) return errorText(t, r.error);
+            toast.success(t.admin.saved);
+            router.refresh();
+            return null;
+          }}
+        />
+      )}
+    </section>
+  );
+}

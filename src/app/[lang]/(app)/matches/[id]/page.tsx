@@ -1,0 +1,132 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { BackButton } from "@/components/back-button";
+import { formatDate, StatusBadge } from "@/components/match-row";
+import { Delta, Num } from "@/components/num";
+import { PlayerAvatar } from "@/components/player-avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { nameIn } from "@/lib/i18n";
+import { getMe } from "@/server/auth";
+import { getT } from "@/server/i18n";
+import { getMatch, getRatings } from "@/server/queries";
+import { AdminMatchActions, Countdown, PlayerMatchActions } from "./match-actions";
+
+export const metadata: Metadata = { title: "Match" };
+
+export default function MatchPage({ params }: PageProps<"/[lang]/matches/[id]">) {
+  return (
+    <Suspense fallback={<Skeleton className="h-80 rounded-xl" />}>
+      <MatchView params={params} />
+    </Suspense>
+  );
+}
+
+async function MatchView({ params }: { params: PageProps<"/[lang]/matches/[id]">["params"] }) {
+  const { id } = await params;
+  const [{ t, locale }, m, r, me] = await Promise.all([getT(), getMatch(id), getRatings(), getMe()]);
+  if (!m) notFound();
+  const A = r.byId[m.a];
+  const B = r.byId[m.b];
+  if (!A || !B) notFound();
+  const delta = r.result.deltas[m.id];
+  const isPlayer = me && (me.id === m.a || me.id === m.b);
+  const isAdmin = me?.role === "admin" && me.status === "active";
+  const isSubmitter = me && me.id === m.submittedBy;
+  const submitter = m.submittedBy ? r.byId[m.submittedBy] : null;
+
+  const side = (p: typeof A, sets: number, d: number | null, won: boolean) => (
+    <Link href={`/players/${p.id}`} className="flex flex-1 flex-col items-center gap-2 text-center">
+      <PlayerAvatar id={p.id} name={nameIn(p, locale)} url={p.avatarUrl} size={64} className={won ? "ring-2 ring-accent" : ""} />
+      <span className={`text-sm ${won ? "font-semibold" : "text-muted-foreground"}`}>{nameIn(p, locale)}</span>
+      <Num className={`text-4xl font-bold ${won ? "" : "text-muted-foreground"}`}>{sets}</Num>
+      {d !== null && <Delta value={d} className="text-sm" />}
+    </Link>
+  );
+
+  const counted = m.status === "confirmed" || (m.status === "pending" && delta);
+  const aWon = m.setsA > m.setsB;
+  return (
+    <div className="space-y-5">
+      <BackButton fallback={isAdmin ? "/admin" : "/matches"} />
+      <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <span>{formatDate(m.playedOn, locale)}</span>
+        <span className="flex items-center gap-2">
+          {m.confirmSource === "import" && <Badge variant="outline">{t.matches.imported}</Badge>}
+          <StatusBadge status={m.status} t={t} />
+        </span>
+      </div>
+
+      <div className="flex items-start gap-2 rounded-xl border bg-card p-4">
+        {side(A, m.setsA, counted && delta ? delta.aAfter - delta.aBefore : null, aWon)}
+        <span className="pt-24 text-2xl text-muted-foreground">:</span>
+        {side(B, m.setsB, counted && delta ? delta.bAfter - delta.bBefore : null, !aWon)}
+      </div>
+
+      {m.games && m.games.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-sm font-medium">{t.matches.games}</p>
+          <div className="flex flex-wrap gap-2">
+            {m.games.map((g, i) => (
+              <Num key={i} className="rounded-md border bg-card px-2 py-1 text-sm">
+                {g.a}-{g.b}
+              </Num>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {submitter && <p className="text-xs text-muted-foreground">{t.matches.loggedBy(nameIn(submitter, locale))}</p>}
+
+      {m.status === "pending" && m.autoConfirmAt && <Countdown at={m.autoConfirmAt} />}
+
+      {m.status === "disputed" && (
+        <div className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3">
+          <p className="font-medium">{t.matches.waitingAdmin}</p>
+          {(isPlayer || isAdmin) && m.disputeReason && (
+            <p className="text-sm">
+              <span className="text-muted-foreground">{t.matches.disputeReasonLabel}: </span>
+              {m.disputeReason}
+            </p>
+          )}
+        </div>
+      )}
+      {m.status === "cancelled" && (
+        <p className="rounded-xl border bg-muted p-3 text-sm">
+          {t.matches.cancelledBy(submitter ? nameIn(submitter, locale) : "—")}
+        </p>
+      )}
+      {m.status === "voided" && <p className="rounded-xl border bg-muted p-3 text-sm">{t.matches.voidedByAdmin}</p>}
+
+      {m.status === "pending" && !me && (
+        <Button asChild className="h-12 w-full text-base">
+          <Link href={`/login?next=${encodeURIComponent(`/matches/${m.id}`)}`}>{t.matches.loginToAct}</Link>
+        </Button>
+      )}
+      {m.status === "pending" && isPlayer && me.status === "active" && (
+        <PlayerMatchActions
+          matchId={m.id}
+          role={isSubmitter ? "submitter" : "opponent"}
+          today={r.today}
+          match={{ bestOf: m.bestOf, setsA: m.setsA, setsB: m.setsB, games: m.games, playedOn: m.playedOn }}
+          me={{ id: A.id, name: nameIn(A, locale), avatarUrl: A.avatarUrl }}
+          opponent={{ id: B.id, name: nameIn(B, locale), avatarUrl: B.avatarUrl }}
+        />
+      )}
+      {isAdmin && (
+        <AdminMatchActions
+          matchId={m.id}
+          status={m.status}
+          own={!!isPlayer}
+          today={r.today}
+          match={{ bestOf: m.bestOf, setsA: m.setsA, setsB: m.setsB, games: m.games, playedOn: m.playedOn }}
+          a={{ id: A.id, name: nameIn(A, locale), avatarUrl: A.avatarUrl }}
+          b={{ id: B.id, name: nameIn(B, locale), avatarUrl: B.avatarUrl }}
+        />
+      )}
+    </div>
+  );
+}

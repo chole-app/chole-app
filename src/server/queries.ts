@@ -1,0 +1,220 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
+import { after } from "next/server";
+import { cache } from "react";
+import { clubToday } from "@/lib/dates";
+import { type RatedMatch, type ReplayPlayer, type ReplayResult, replay, withNow } from "@/lib/rating/replay";
+import type { GameScore } from "@/lib/validation/match";
+import { avatarUrl, db } from "./db";
+
+// ------------------------------------------------------------------ public shapes (no email/phone/auth)
+
+export interface PublicPlayer {
+  id: string;
+  displayName: string;
+  displayNameHe: string | null;
+  avatarUrl: string | null;
+  status: "active" | "deactivated";
+  registered: boolean;
+  mergedInto: string | null;
+}
+
+export type MatchStatus = "pending" | "confirmed" | "disputed" | "voided" | "cancelled";
+
+export interface PublicMatch {
+  id: string;
+  a: string;
+  b: string;
+  bestOf: 3 | 5 | 7;
+  setsA: number;
+  setsB: number;
+  games: GameScore[] | null;
+  status: MatchStatus;
+  confirmSource: "opponent" | "auto_24h" | "admin" | "import" | null;
+  playedOn: string;
+  createdAt: string;
+  submittedBy: string | null;
+  autoConfirmAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+}
+
+export const PLAYER_COLUMNS =
+  "id, display_name, display_name_he, avatar_path, avatar_version, status, auth_user_id, merged_into";
+export const MATCH_COLUMNS =
+  "id, player_a_id, player_b_id, best_of, sets_a, sets_b, game_scores, status, confirm_source, played_on, created_at, submitted_by, auto_confirm_at, confirmed_at, cancelled_at";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export const toPublicPlayer = (r: any): PublicPlayer => ({
+  id: r.id,
+  displayName: r.display_name,
+  displayNameHe: r.display_name_he,
+  avatarUrl: avatarUrl(r.avatar_path, r.avatar_version),
+  status: r.status,
+  registered: r.auth_user_id !== null,
+  mergedInto: r.merged_into,
+});
+
+export const toPublicMatch = (r: any): PublicMatch => ({
+  id: r.id,
+  a: r.player_a_id,
+  b: r.player_b_id,
+  bestOf: r.best_of,
+  setsA: r.sets_a,
+  setsB: r.sets_b,
+  games: r.game_scores,
+  status: r.status,
+  confirmSource: r.confirm_source,
+  playedOn: r.played_on,
+  createdAt: r.created_at,
+  submittedBy: r.submitted_by,
+  autoConfirmAt: r.auto_confirm_at,
+  confirmedAt: r.confirmed_at,
+  cancelledAt: r.cancelled_at,
+});
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+export const toRated = (m: PublicMatch): RatedMatch => ({
+  id: m.id,
+  playerA: m.a,
+  playerB: m.b,
+  setsA: m.setsA,
+  setsB: m.setsB,
+  playedOn: m.playedOn,
+  createdAt: m.createdAt,
+});
+
+// ------------------------------------------------------------------ snapshot
+
+interface Snapshot {
+  version: string;
+  players: PublicPlayer[];
+  /** Matches that count for ratings: confirmed only (overdue pending are added per request). */
+  matches: PublicMatch[];
+}
+
+async function rateState(): Promise<{ version: string; overdue: string[] }> {
+  const { data, error } = await db().rpc("rating_state");
+  if (error) throw new Error(`rating_state: ${error.message}`);
+  return data as { version: string; overdue: string[] };
+}
+
+async function loadSnapshot(): Promise<Snapshot> {
+  const state = await rateState();
+  const [p, m] = await Promise.all([
+    db().from("players").select(PLAYER_COLUMNS).order("created_at"),
+    db().from("matches").select(MATCH_COLUMNS).eq("status", "confirmed"),
+  ]);
+  if (p.error) throw new Error(`players: ${p.error.message}`);
+  if (m.error) throw new Error(`matches: ${m.error.message}`);
+  return { version: state.version, players: p.data.map(toPublicPlayer), matches: m.data.map(toPublicMatch) };
+}
+
+/** Cached, clock-free snapshot (tag 'ratings'). Writes call updateTag('ratings'). */
+async function cachedSnapshot(): Promise<Snapshot> {
+  "use cache";
+  cacheTag("ratings");
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  return loadSnapshot();
+}
+
+export interface Ratings {
+  players: PublicPlayer[];
+  byId: Record<string, PublicPlayer>;
+  /** Matches counted in the ratings (confirmed + overdue pending). */
+  rated: PublicMatch[];
+  result: ReplayResult;
+  today: string;
+  now: Date;
+}
+
+/**
+ * The ladder state for this request. Always correct: if the cached snapshot is stale (version check) it
+ * reloads; overdue pending matches are counted immediately and finalized after the response.
+ */
+export const getRatings = cache(async (): Promise<Ratings> => {
+  await connection();
+  const [state, cached] = await Promise.all([rateState(), cachedSnapshot()]);
+  const snap = cached.version === state.version ? cached : await loadSnapshot();
+
+  let rated = snap.matches;
+  if (state.overdue.length) {
+    const { data } = await db().from("matches").select(MATCH_COLUMNS).in("id", state.overdue).eq("status", "pending");
+    rated = [...rated, ...(data ?? []).map(toPublicMatch)];
+    after(async () => {
+      const { finalizeOverdue } = await import("./finalize");
+      await finalizeOverdue();
+    });
+  }
+
+  const now = new Date();
+  const result = replay(
+    snap.players.map((p) => p.id),
+    rated.map(toRated),
+  );
+  return {
+    players: snap.players,
+    byId: Object.fromEntries(snap.players.map((p) => [p.id, p])),
+    rated,
+    result,
+    today: clubToday(now),
+    now,
+  };
+});
+
+export const replayPlayers = (players: PublicPlayer[]): ReplayPlayer[] =>
+  players
+    .filter((p) => !p.mergedInto)
+    .map((p) => ({ id: p.id, name: p.displayName, status: p.status }));
+
+export async function getLadder() {
+  const r = await getRatings();
+  return { ...r, ladder: withNow(r.result, replayPlayers(r.players), r.today) };
+}
+
+// ------------------------------------------------------------------ uncached per-page reads
+
+export async function getMatch(id: string): Promise<(PublicMatch & { disputeReason: string | null }) | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { data } = await db().from("matches").select(`${MATCH_COLUMNS}, dispute_reason`).eq("id", id).maybeSingle();
+  return data ? { ...toPublicMatch(data), disputeReason: data.dispute_reason } : null;
+}
+
+/** Pending/disputed matches involving a player (the "Action required" list). */
+export async function getOpenMatchesFor(playerId: string): Promise<PublicMatch[]> {
+  const { data } = await db()
+    .from("matches")
+    .select(MATCH_COLUMNS)
+    .in("status", ["pending", "disputed"])
+    .or(`player_a_id.eq.${playerId},player_b_id.eq.${playerId}`)
+    .order("created_at", { ascending: false });
+  return (data ?? []).map(toPublicMatch);
+}
+
+export interface ExternalResult {
+  id: string;
+  opponentName: string;
+  won: boolean;
+  setsFor: number;
+  setsAgainst: number;
+  eventName: string | null;
+  playedOn: string;
+}
+
+export async function getExternalResults(playerId: string): Promise<ExternalResult[]> {
+  const { data } = await db()
+    .from("external_results")
+    .select("id, opponent_name, won, sets_for, sets_against, event_name, played_on")
+    .eq("player_id", playerId)
+    .order("played_on", { ascending: false });
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    opponentName: r.opponent_name,
+    won: r.won,
+    setsFor: r.sets_for,
+    setsAgainst: r.sets_against,
+    eventName: r.event_name,
+    playedOn: r.played_on,
+  }));
+}
