@@ -24,6 +24,11 @@ export interface PushMessage {
   title: string;
   body?: string;
   url: string;
+  /**
+   * Adds Confirm / View buttons to the notification (Android and desktop; iPhone shows none and a tap
+   * opens `url`). Confirm calls /api/matches/[id]/confirm from the service worker.
+   */
+  confirm?: { matchId: string; confirmLabel: string; openLabel: string; doneTitle: string };
 }
 
 export type BuildMessage = (

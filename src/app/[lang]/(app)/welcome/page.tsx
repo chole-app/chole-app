@@ -26,7 +26,7 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/[lang]/welcome
   const user = await getAuthUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   const link = await linkOrCreatePlayer(user);
-  if (link.status === "ok") redirect(next);
+  if (link.status === "ok") redirect(link.firstLogin ? `/hello?next=${encodeURIComponent(next)}` : next);
   if (link.status === "deactivated") redirect("/login?error=deactivated");
   return <WelcomeForm next={next} />;
 }

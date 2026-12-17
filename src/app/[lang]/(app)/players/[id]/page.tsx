@@ -1,16 +1,18 @@
 import { Flame, Rocket, Swords, TrendingUp } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { formatDate, MatchRow } from "@/components/match-row";
 import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
-import { RatingChart } from "@/components/rating-chart";
+import { RatingChartLazy } from "@/components/rating-chart-lazy";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { nameIn } from "@/lib/i18n";
 import { isHotStreak, pastAwards } from "@/lib/rating/awards";
 import { compareMatches, preview, withNow } from "@/lib/rating/replay";
+import { type Rival, rivals } from "@/lib/rating/rivals";
 import { monthOf } from "@/lib/dates";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
@@ -65,6 +67,15 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
   const h2hWins = h2h.filter((m) => (m.a === me?.id ? m.setsA > m.setsB : m.setsB > m.setsA)).length;
   const whatIf = showH2h && p.status === "active" ? preview(r.result, me.id, id, r.today) : null;
 
+  const rv = rivals(s);
+  const rivalCards = (
+    [
+      ["nemesis", rv.nemesis],
+      ["favorite", rv.favorite],
+      ["mostPlayed", rv.mostPlayed],
+    ] as const
+  ).filter((x): x is readonly ["nemesis" | "favorite" | "mostPlayed", Rival] => x[1] !== null && !!r.byId[x[1].opponentId]);
+
   const stat = (label: string, value: React.ReactNode) => (
     <div className="rounded-xl border bg-card p-3 text-center">
       <p className="text-xs text-muted-foreground">{label}</p>
@@ -75,7 +86,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <PlayerAvatar id={p.id} name={name} url={p.avatarUrl} size={80} />
+        <PlayerAvatar id={p.id} name={name} url={p.avatarUrl} size={80} priority />
         <div className="min-w-0 flex-1 space-y-1">
           <h1 className="truncate text-xl font-bold">{name}</h1>
           {otherName && <p className="truncate text-sm text-muted-foreground">{otherName}</p>}
@@ -118,7 +129,30 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-muted-foreground">{t.profile.history}</h2>
           <div className="rounded-xl border bg-card p-2">
-            <RatingChart points={points} />
+            <RatingChartLazy points={points} />
+          </div>
+        </section>
+      )}
+
+      {rivalCards.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">{t.profile.rivals}</h2>
+          <div className="grid grid-cols-3 gap-2">
+            {rivalCards.map(([kind, x]) => {
+              const o = r.byId[x.opponentId];
+              return (
+                <Link
+                  key={kind}
+                  href={`/players/${o.id}`}
+                  className="flex flex-col items-center gap-1 rounded-xl border bg-card p-2 text-center"
+                >
+                  <span className="text-[11px] font-medium text-accent">{t.profile[kind]}</span>
+                  <PlayerAvatar id={o.id} name={nameIn(o, locale)} url={o.avatarUrl} size={36} />
+                  <span className="line-clamp-1 text-xs font-medium">{nameIn(o, locale)}</span>
+                  <Num className="text-[11px] text-muted-foreground">{`${x.wins}-${x.losses}`}</Num>
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}

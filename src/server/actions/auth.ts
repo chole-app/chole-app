@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { isEmail, normalizeEmail, normalizePhone } from "@/lib/contact";
 import { safeNext } from "@/lib/next-param";
 import { updateTag } from "next/cache";
@@ -41,6 +42,8 @@ export async function verifyCode(email: string, token: string, next: string): Pr
   }
   if (result.status === "needs_profile") redirect(`/welcome?next=${encodeURIComponent(target)}`);
   updateTag("ratings"); // "registered" changed for a linked player
+  // First login of an imported player: show them the history that's already here.
+  if (result.firstLogin) redirect(`/hello?next=${encodeURIComponent(target)}`);
   redirect(target);
 }
 
@@ -94,10 +97,12 @@ export async function createProfile(_: WelcomeState, form: FormData): Promise<We
   }
 
   updateTag("ratings");
-  const admins = (await adminIds()).filter((id) => id !== data.id);
-  await pushTo(admins, (t, name) => ({
-    title: t.push.newPlayer(name({ displayName: data.display_name, displayNameHe: data.display_name_he })),
-    url: "/admin/players",
-  }));
+  after(async () => {
+    const admins = (await adminIds()).filter((id) => id !== data.id);
+    await pushTo(admins, (t, name) => ({
+      title: t.push.newPlayer(name({ displayName: data.display_name, displayNameHe: data.display_name_he })),
+      url: "/admin/players",
+    }));
+  });
   redirect(next);
 }

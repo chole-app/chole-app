@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { after } from "next/server";
 import { renderEmail } from "@/lib/email-template";
 import { dictFor, nameIn, type Locale } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
@@ -131,4 +132,12 @@ export async function notify(playerIds: string[], build: BuildMessage, opts: { e
   } catch (e) {
     console.warn("email failed", e);
   }
+}
+
+/**
+ * notify() after the response is sent, so the player who acted doesn't wait for push and email
+ * delivery. For Server Actions and Route Handlers; the cron awaits notify() directly.
+ */
+export function notifyLater(...args: Parameters<typeof notify>) {
+  after(() => notify(...args));
 }

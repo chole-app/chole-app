@@ -181,6 +181,12 @@ export async function getMatch(id: string): Promise<(PublicMatch & { disputeReas
   return data ? { ...toPublicMatch(data), disputeReason: data.dispute_reason } : null;
 }
 
+/** Matches played on a day that are still waiting for confirmation (club TV's "today"). */
+export async function getPendingOn(day: string): Promise<PublicMatch[]> {
+  const { data } = await db().from("matches").select(MATCH_COLUMNS).eq("status", "pending").eq("played_on", day);
+  return (data ?? []).map(toPublicMatch);
+}
+
 /** Pending/disputed matches involving a player (the "Action required" list). */
 export async function getOpenMatchesFor(playerId: string): Promise<PublicMatch[]> {
   const { data } = await db()

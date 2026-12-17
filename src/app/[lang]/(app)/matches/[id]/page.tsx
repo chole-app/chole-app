@@ -6,6 +6,7 @@ import { BackButton } from "@/components/back-button";
 import { formatDate, StatusBadge } from "@/components/match-row";
 import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
+import { RankMoved } from "@/components/rank-moved";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,6 +53,11 @@ async function MatchView({ params }: { params: PageProps<"/[lang]/matches/[id]">
   return (
     <div className="space-y-5">
       <BackButton fallback={isAdmin ? "/admin" : "/matches"} />
+      {isPlayer && counted && (
+        <Suspense fallback={null}>
+          <RankMoved />
+        </Suspense>
+      )}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>{formatDate(m.playedOn, locale)}</span>
         <span className="flex items-center gap-2">

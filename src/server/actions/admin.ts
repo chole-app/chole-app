@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { isEmail, normalizeEmail, normalizePhone } from "@/lib/contact";
 import { clubToday } from "@/lib/dates";
 import { type GameScore, validateMatch } from "@/lib/validation/match";
@@ -41,7 +42,12 @@ interface MatchRow {
  * Tells both players (not the admin acting, if they played) that an admin changed their match:
  * each gets the opponent's name and the score from their own side.
  */
-async function notifyPlayers(actorId: string, m: MatchRow, title: (t: Dict, opponent: string) => string) {
+function notifyPlayers(actorId: string, m: MatchRow, title: (t: Dict, opponent: string) => string) {
+  // After the response: the admin doesn't wait for push and email delivery.
+  after(() => sendToPlayers(actorId, m, title));
+}
+
+async function sendToPlayers(actorId: string, m: MatchRow, title: (t: Dict, opponent: string) => string) {
   const names = await playerNames([m.player_a_id, m.player_b_id]);
   const sides = [
     { me: m.player_a_id, opp: m.player_b_id, score: `${m.sets_a}-${m.sets_b}` },
@@ -93,7 +99,7 @@ export async function adminMatchTransition(id: string, kind: Transition): Promis
     if (!data || data.length !== 1) throw new ActionError("already_updated");
     await audit(me, `match.${kind}`, "match", id, before, data[0]);
     updateTag("ratings");
-    await notifyPlayers(me.id, data[0], TRANSITION_TITLE[kind]);
+    notifyPlayers(me.id, data[0], TRANSITION_TITLE[kind]);
     return undefined;
   });
 }
@@ -148,7 +154,7 @@ export async function adminEnterMatch(input: AdminMatchInput): Promise<ActionRes
     if (error) throw new Error(error.message);
     await audit(me, "match.enter", "match", data.id, null, data);
     updateTag("ratings");
-    await notifyPlayers(me.id, data, (t, o) => t.push.adminAdded(o));
+    notifyPlayers(me.id, data, (t, o) => t.push.adminAdded(o));
     return { id: data.id as string };
   });
 }
@@ -173,7 +179,7 @@ export async function adminEditMatch(
     if (!data || data.length !== 1) throw new ActionError("already_updated");
     await audit(me, "match.edit", "match", id, before, data[0]);
     updateTag("ratings");
-    await notifyPlayers(me.id, data[0], (t, o) => t.push.adminEdited(o));
+    notifyPlayers(me.id, data[0], (t, o) => t.push.adminEdited(o));
     return undefined;
   });
 }

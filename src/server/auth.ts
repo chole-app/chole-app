@@ -77,7 +77,8 @@ export const getMe = cache(async (): Promise<Me | null> => {
 });
 
 export type LinkResult =
-  | { status: "ok"; player: Me }
+  /** firstLogin: an imported or admin-added player was just linked to this login. */
+  | { status: "ok"; player: Me; firstLogin?: boolean }
   | { status: "deactivated" }
   | { status: "needs_profile" };
 
@@ -104,7 +105,7 @@ export async function linkOrCreatePlayer(user: AuthUser): Promise<LinkResult> {
       .is("auth_user_id", null)
       .select(ME_COLUMNS)
       .maybeSingle();
-    if (linked.data) return { status: "ok", player: toMe(linked.data) };
+    if (linked.data) return { status: "ok", player: toMe(linked.data), firstLogin: true };
   }
   // A deactivated profile that already holds this email must never fall through to self-signup.
   const taken = await db().from("players").select("status").eq("email", user.email).maybeSingle();

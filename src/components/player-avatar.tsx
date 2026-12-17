@@ -26,12 +26,15 @@ export function PlayerAvatar({
   url,
   size = 40,
   className,
+  priority = false,
 }: {
   id: string;
   name: string;
   url: string | null;
   size?: number;
   className?: string;
+  /** The page's main image (a profile's photo): load it right away instead of lazily. */
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const style = { width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.38)) };
@@ -43,7 +46,8 @@ export function PlayerAvatar({
         alt=""
         width={size}
         height={size}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         onError={() => setFailed(true)}
         className={cn("shrink-0 rounded-full object-cover bg-muted", className)}
         style={style}

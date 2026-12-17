@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HighlightsStrip } from "@/components/highlights";
 import { LadderList } from "@/components/ladder";
+import { RankMoved } from "@/components/rank-moved";
 import { Skeleton } from "@/components/ui/skeleton";
 import { monthOf } from "@/lib/dates";
 import { monthHighlights } from "@/lib/rating/awards";
@@ -19,6 +20,9 @@ export default async function LadderPage() {
           {t.ladder.howItWorks}
         </Link>
       </div>
+      <Suspense fallback={null}>
+        <RankMoved />
+      </Suspense>
       <Suspense fallback={<LadderSkeleton />}>
         <Ladder />
       </Suspense>

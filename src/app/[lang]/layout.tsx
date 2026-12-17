@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Rubik } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Direction } from "radix-ui";
+import { preconnect } from "react-dom";
 import { dictFor, dirOf, isLocale, LOCALES } from "@/lib/i18n";
 import { previewMetadata, SITE_URL } from "@/lib/site";
 import { I18nProvider } from "@/components/i18n-provider";
@@ -49,6 +50,8 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const locale = await getLocale();
   if (!isLocale(locale)) notFound();
   const dir = dirOf(locale);
+  // Player photos come from Supabase Storage: open that connection early.
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL) preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL);
   return (
     <html lang={locale} dir={dir} className={`${rubik.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">

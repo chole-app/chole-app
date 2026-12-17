@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MatchRow } from "@/components/match-row";
+import { RankMoved } from "@/components/rank-moved";
 import { Skeleton } from "@/components/ui/skeleton";
 import { compareMatches } from "@/lib/rating/replay";
 import { getMe } from "@/server/auth";
@@ -17,6 +18,9 @@ export default async function MatchesPage() {
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-bold">{t.matches.title}</h1>
+      <Suspense fallback={null}>
+        <RankMoved />
+      </Suspense>
       <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
         <Feed />
       </Suspense>
