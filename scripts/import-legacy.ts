@@ -261,7 +261,7 @@ async function main() {
       .toBuffer();
     const up = await db.storage
       .from("avatars")
-      .upload(path, webp, { contentType: "image/webp", upsert: false });
+      .upload(path, webp, { contentType: "image/webp", upsert: false, cacheControl: "31536000" }); // a year: URLs carry ?v=
     if (up.error) {
       console.warn(
         `  ! ${p.legacyId}: avatar upload failed: ${up.error.message}`,

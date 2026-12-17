@@ -40,6 +40,9 @@ import {
 } from "@/server/actions/profile";
 import { errorText } from "../../matches/[id]/match-actions";
 
+/** Photo cache lifetime in seconds: a year, since the photo address carries ?v=<version>. */
+const AVATAR_MAX_AGE = 31_536_000;
+
 export interface MyProfile {
   id: string;
   displayName: string;
@@ -98,7 +101,8 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
         if (!url.ok) return void toast.error(errorText(t, url.error));
         const res = await fetch(url.data.signedUrl, {
           method: "PUT",
-          headers: { "content-type": blob.type, "x-upsert": "true" },
+          // A year: the photo's address carries ?v=<version>, so a new photo is a new address.
+          headers: { "content-type": blob.type, "x-upsert": "true", "cache-control": `max-age=${AVATAR_MAX_AGE}` },
           body: blob,
         });
         if (!res.ok) return void toast.error(t.common.error);
