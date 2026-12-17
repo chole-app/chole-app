@@ -11,7 +11,7 @@ import { nameIn } from "@/lib/i18n";
 import { isHotStreak, monthHighlights } from "@/lib/rating/awards";
 import { compareMatches } from "@/lib/rating/replay";
 import { getT } from "@/server/i18n";
-import { getLadder, getPendingOn, replayPlayers, toRated } from "@/server/queries";
+import { getDay, getLadder, replayPlayers, toRated } from "@/server/queries";
 import { TvRuntime } from "./tv-client";
 
 export const metadata: Metadata = { title: "TV" };
@@ -49,18 +49,10 @@ async function Board() {
   const latest = [...data.rated].sort((x, y) => compareMatches(toRated(y), toRated(x))).slice(0, 8);
 
   // Club night: on a day with matches, show today's (pending ones too) and the day's biggest gain.
-  const ratedToday = data.rated.filter((m) => m.playedOn === data.today);
-  const pendingToday = (await getPendingOn(data.today)).filter((m) => !ratedToday.some((r) => r.id === m.id));
-  const today = [...ratedToday, ...pendingToday].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
-  const gains = new Map<string, number>();
-  for (const m of ratedToday) {
-    const d = data.result.deltas[m.id];
-    if (!d) continue;
-    gains.set(m.a, (gains.get(m.a) ?? 0) + d.aAfter - d.aBefore);
-    gains.set(m.b, (gains.get(m.b) ?? 0) + d.bAfter - d.bBefore);
-  }
-  const [topId, topGain] = [...gains].sort((x, y) => y[1] - x[1])[0] ?? [null, 0];
-  const top = topId && Math.round(topGain) > 0 ? data.byId[topId] : null;
+  const day = await getDay(data.today);
+  const today = day.matches;
+  const top = day.summary.biggestGain ? data.byId[day.summary.biggestGain.playerId] : null;
+  const topGain = day.summary.biggestGain?.value ?? 0;
   return (
     <div className="grid grid-cols-[3fr_2fr] gap-8">
       <ol className="grid grid-flow-col grid-rows-10 gap-x-6 gap-y-2">

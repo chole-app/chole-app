@@ -35,3 +35,14 @@ export function formatDay(t: Dict, iso: string): string {
   const [, m, d] = iso.split("-").map(Number);
   return t.day(d, t.months[m - 1]);
 }
+
+/** "2026-12-17" → "Thursday, 17 December" / "יום חמישי, 17 בדצמבר". */
+export function longDay(day: string, locale: Locale): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat(locale === "he" ? "he-IL" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}

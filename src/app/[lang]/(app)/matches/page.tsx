@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { MatchRow } from "@/components/match-row";
 import { RankMoved } from "@/components/rank-moved";
@@ -17,7 +18,12 @@ export default async function MatchesPage() {
   const { t } = await getT();
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold">{t.matches.title}</h1>
+      <div className="flex items-baseline justify-between gap-2">
+        <h1 className="text-xl font-bold">{t.matches.title}</h1>
+        <Link href="/today" className="text-sm text-muted-foreground underline underline-offset-4">
+          {t.today.title}
+        </Link>
+      </div>
       <Suspense fallback={null}>
         <RankMoved />
       </Suspense>

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { after } from "next/server";
 import { cache } from "react";
 import { clubToday } from "@/lib/dates";
+import { daySummary } from "@/lib/rating/day";
 import { type RatedMatch, type ReplayPlayer, type ReplayResult, replay, withNow } from "@/lib/rating/replay";
 import type { GameScore } from "@/lib/validation/match";
 import { avatarUrl, db } from "./db";
@@ -223,4 +224,20 @@ export async function getExternalResults(playerId: string): Promise<ExternalResu
     eventName: r.event_name,
     playedOn: r.played_on,
   }));
+}
+
+// ------------------------------------------------------------------ one club day (/today, /tv/today)
+
+/** The day's results: counted matches plus those still pending (newest first), and its table and awards. */
+export async function getDay(day: string) {
+  const r = await getRatings();
+  const counted = r.rated.filter((m) => m.playedOn === day);
+  const countedIds = new Set(counted.map((m) => m.id));
+  const pending = (await getPendingOn(day)).filter((m) => !countedIds.has(m.id));
+  const matches = [...counted, ...pending].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+  const summary = daySummary(
+    matches.map((m) => ({ id: m.id, a: m.a, b: m.b, setsA: m.setsA, setsB: m.setsB, counted: countedIds.has(m.id) })),
+    r.result.deltas,
+  );
+  return { ...r, day, matches, countedIds, summary };
 }
