@@ -13,7 +13,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(msg.title, {
       body: msg.body || undefined,
       icon: "/icon-192.png",
-      badge: "/favicon-32x32.png",
+      badge: "/badge-96.png", // white C on transparent: Android shows only the alpha
       data: { url: msg.url },
     }),
   );
