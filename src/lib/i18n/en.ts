@@ -175,6 +175,7 @@ export const en = {
     imported: "Imported from previous matches",
   },
   profile: {
+    logVs: (name: string) => `Log a match vs ${name}`,
     rivals: "Rivalries",
     nemesis: "Nemesis",
     favorite: "Favorite opponent",

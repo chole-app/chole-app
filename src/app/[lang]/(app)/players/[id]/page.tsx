@@ -1,4 +1,4 @@
-import { Flame, Rocket, Swords, TrendingUp } from "lucide-react";
+import { Flame, PlusCircle, Rocket, Swords, TrendingUp } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -8,6 +8,7 @@ import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { RatingChartLazy } from "@/components/rating-chart-lazy";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { nameIn } from "@/lib/i18n";
 import { isHotStreak, pastAwards } from "@/lib/rating/awards";
@@ -66,6 +67,8 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
   const h2h = showH2h ? mine.filter((m) => m.a === me.id || m.b === me.id) : [];
   const h2hWins = h2h.filter((m) => (m.a === me?.id ? m.setsA > m.setsB : m.setsB > m.setsA)).length;
   const whatIf = showH2h && p.status === "active" ? preview(r.result, me.id, id, r.today) : null;
+  // Same rule as the log page's opponent list: active, registered, not merged.
+  const canLog = showH2h && p.status === "active" && p.registered;
 
   const rv = rivals(s);
   const rivalCards = (
@@ -201,6 +204,14 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
               </div>
             )}
           </div>
+          {canLog && (
+            <Button asChild className="h-12 w-full text-base">
+              <Link href={`/log?opp=${p.id}`}>
+                <PlusCircle className="size-5" aria-hidden />
+                {t.profile.logVs(name)}
+              </Link>
+            </Button>
+          )}
         </section>
       )}
 

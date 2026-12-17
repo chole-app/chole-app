@@ -173,6 +173,7 @@ export const he: Dict = {
     imported: "יובא ממשחקים קודמים",
   },
   profile: {
+    logVs: (name: string) => `רישום משחק מול ${name}`,
     rivals: "יריבויות",
     nemesis: "הנמסיס",
     favorite: "היריב/ה הנוח/ה",
