@@ -34,7 +34,7 @@ export default function PlayerPage({ params }: PageProps<"/[lang]/players/[id]">
 
 async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["params"] }) {
   const { id } = await params;
-  const [{ t, locale }, r, me] = await Promise.all([getT(), getRatings(), getMe()]);
+  const [{ t, locale }, r, me, external] = await Promise.all([getT(), getRatings(), getMe(), getExternalResults(id)]);
   const p = r.byId[id];
   if (!p) notFound();
   if (p.mergedInto) redirect(`/players/${p.mergedInto}`);
@@ -52,7 +52,6 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
     .filter((m) => m.a === id || m.b === id)
     .sort((x, y) => compareMatches(toRated(y), toRated(x)));
   const awards = pastAwards(r.result, replayPlayers(r.players), monthOf(r.today)).filter((a) => a.playerId === id);
-  const external = await getExternalResults(id);
 
   const points = s.history.map((h) => ({
     matchId: h.matchId,

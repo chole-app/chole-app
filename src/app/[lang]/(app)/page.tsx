@@ -32,8 +32,8 @@ export default async function LadderPage() {
 }
 
 async function Ladder() {
-  const [{ t, locale }, data, me] = await Promise.all([getT(), getLadder(), getMe()]);
-  const day = await getDay(data.today);
+  const ladderP = getLadder();
+  const [{ t, locale }, data, me, day] = await Promise.all([getT(), ladderP, getMe(), ladderP.then((d) => getDay(d.today))]);
   const month = monthOf(data.today);
   const hl = monthHighlights(data.result, replayPlayers(data.players), month, { excludeDeactivated: true });
   const [y, m] = month.split("-").map(Number);

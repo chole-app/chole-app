@@ -230,10 +230,10 @@ export async function getExternalResults(playerId: string): Promise<ExternalResu
 
 /** The day's results: counted matches plus those still pending (newest first), and its table and awards. */
 export async function getDay(day: string) {
-  const r = await getRatings();
+  const [r, pendingOn] = await Promise.all([getRatings(), getPendingOn(day)]);
   const counted = r.rated.filter((m) => m.playedOn === day);
   const countedIds = new Set(counted.map((m) => m.id));
-  const pending = (await getPendingOn(day)).filter((m) => !countedIds.has(m.id));
+  const pending = pendingOn.filter((m) => !countedIds.has(m.id));
   const matches = [...counted, ...pending].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
   const summary = daySummary(
     matches.map((m) => ({ id: m.id, a: m.a, b: m.b, setsA: m.setsA, setsB: m.setsB, counted: countedIds.has(m.id) })),

@@ -4,9 +4,8 @@ import { RankMovedCard } from "./rank-moved-card";
 
 /** "Your rank moved" (shown once per change, on this device). Wrap in <Suspense fallback={null}>. */
 export async function RankMoved() {
-  const me = await getMe();
+  const [me, { ladder, byId }] = await Promise.all([getMe(), getLadder()]);
   if (!me || me.status !== "active") return null;
-  const { ladder, byId } = await getLadder();
   const mine = ladder.find((e) => e.id === me.id);
   if (!mine) return null;
   const established = ladder.filter((e) => e.section === "established");

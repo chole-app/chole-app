@@ -43,13 +43,15 @@ export default async function TvPage() {
 }
 
 async function Board() {
-  const [{ t, locale }, data] = await Promise.all([getT(), getLadder()]);
+  const ladderP = getLadder();
+  const dayP = ladderP.then((d) => getDay(d.today));
+  const [{ t, locale }, data] = await Promise.all([getT(), ladderP]);
   const hl = monthHighlights(data.result, replayPlayers(data.players), monthOf(data.today), { excludeDeactivated: true });
   const ladder = data.ladder.filter((e) => e.section === "established" || e.section === "provisional").slice(0, 20);
   const latest = [...data.rated].sort((x, y) => compareMatches(toRated(y), toRated(x))).slice(0, 8);
 
   // Club night: on a day with matches, show today's (pending ones too) and the day's biggest gain.
-  const day = await getDay(data.today);
+  const day = await dayP;
   const today = day.matches;
   const top = day.summary.biggestGain ? data.byId[day.summary.biggestGain.playerId] : null;
   const topGain = day.summary.biggestGain?.value ?? 0;

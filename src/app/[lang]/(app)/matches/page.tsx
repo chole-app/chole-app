@@ -35,8 +35,14 @@ export default async function MatchesPage() {
 }
 
 async function Feed() {
-  const [{ t, locale }, r, me] = await Promise.all([getT(), getRatings(), getMe()]);
-  const open = me ? await getOpenMatchesFor(me.id) : [];
+  // My open matches load as soon as I'm known, alongside the ratings.
+  const meP = getMe();
+  const [{ t, locale }, r, me, open] = await Promise.all([
+    getT(),
+    getRatings(),
+    meP,
+    meP.then((m) => (m ? getOpenMatchesFor(m.id) : [])),
+  ]);
   const counted = new Set(r.rated.map((m) => m.id));
   const action = open.filter((m) => m.status === "pending" && m.submittedBy !== me?.id && !counted.has(m.id));
   const waiting = open.filter((m) => (m.status === "pending" && m.submittedBy === me?.id && !counted.has(m.id)) || m.status === "disputed");
