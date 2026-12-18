@@ -35,6 +35,7 @@ import {
   avatarUploadUrl,
   deletePushSubscription,
   savePushSubscription,
+  setAdminEmails,
   setEmailNotifications,
   updateMyProfile,
 } from "@/server/actions/profile";
@@ -51,6 +52,8 @@ export interface MyProfile {
   avatarUrl: string | null;
   email: string | null;
   emailNotifications: boolean;
+  /** Admins only (null for players): emails about sign-ups and first logins, and about logged matches. */
+  admin: { alerts: boolean; matches: boolean } | null;
 }
 
 export function SettingsSheet({ me }: { me: MyProfile }) {
@@ -66,6 +69,8 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [pushOn, setPushOn] = useState(false);
   const [emailOn, setEmailOn] = useState(me.emailNotifications);
+  const [adminOn, setAdminOn] = useState(me.admin?.alerts ?? false);
+  const [adminMatchesOn, setAdminMatchesOn] = useState(me.admin?.matches ?? false);
   useEffect(() => {
     if (!open) return;
     let alive = true;
@@ -147,6 +152,17 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
       const r = await setEmailNotifications(on);
       if (!r.ok) {
         setEmailOn(!on);
+        toast.error(t.common.error);
+      }
+    });
+
+  const toggleAdminEmails = (kind: "admin" | "matches", on: boolean) =>
+    start(async () => {
+      const set = kind === "matches" ? setAdminMatchesOn : setAdminOn;
+      set(on);
+      const r = await setAdminEmails(kind, on);
+      if (!r.ok) {
+        set(!on);
         toast.error(t.common.error);
       }
     });
@@ -302,6 +318,40 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
                   disabled={pending}
                   onCheckedChange={toggleEmail}
                   aria-label={t.settings.emailNotif}
+                />
+              </section>
+            </>
+          )}
+
+          {me.email && me.admin && (
+            <>
+              <Separator />
+              <section className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{t.settings.adminEmails}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t.settings.adminEmailsHint}
+                  </p>
+                </div>
+                <Switch
+                  checked={adminOn}
+                  disabled={pending}
+                  onCheckedChange={(on) => toggleAdminEmails("admin", on)}
+                  aria-label={t.settings.adminEmails}
+                />
+              </section>
+              <section className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{t.settings.adminMatchEmails}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t.settings.adminMatchEmailsHint}
+                  </p>
+                </div>
+                <Switch
+                  checked={adminMatchesOn}
+                  disabled={pending}
+                  onCheckedChange={(on) => toggleAdminEmails("matches", on)}
+                  aria-label={t.settings.adminMatchEmails}
                 />
               </section>
             </>

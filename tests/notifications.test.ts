@@ -58,4 +58,14 @@ describe("unsubscribe token", () => {
     expect(checkUnsubscribeToken(b, unsubscribeToken(a))).toBe(false);
     expect(checkUnsubscribeToken(a, "")).toBe(false);
   });
+
+  it("keeps admin-alert links and notification links apart", () => {
+    process.env.EMAIL_TOKEN_SECRET ??= "test-secret";
+    const a = "11111111-1111-1111-1111-111111111111";
+    expect(checkUnsubscribeToken(a, unsubscribeToken(a, "admin"), "admin")).toBe(true);
+    expect(checkUnsubscribeToken(a, unsubscribeToken(a, "admin"))).toBe(false);
+    expect(checkUnsubscribeToken(a, unsubscribeToken(a), "admin")).toBe(false);
+    expect(checkUnsubscribeToken(a, unsubscribeToken(a, "admin"), "matches")).toBe(false);
+    expect(checkUnsubscribeToken(a, unsubscribeToken(a, "matches"), "matches")).toBe(true);
+  });
 });

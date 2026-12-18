@@ -68,23 +68,36 @@ function secret(): string {
   return s;
 }
 
-export const unsubscribeToken = (playerId: string) =>
-  createHmac("sha256", secret()).update(`unsubscribe:${playerId}`).digest("base64url").slice(0, 32);
+/**
+ * Which emails a link turns off: match notifications, or (admins) the new-player alerts ("admin")
+ * or the logged-match alerts ("matches").
+ */
+export type UnsubscribeKind = "notify" | "admin" | "matches";
 
-export function checkUnsubscribeToken(playerId: string, token: string): boolean {
-  const want = Buffer.from(unsubscribeToken(playerId));
+export const isUnsubscribeKind = (k: unknown): k is UnsubscribeKind => k === "notify" || k === "admin" || k === "matches";
+
+export const unsubscribeToken = (playerId: string, kind: UnsubscribeKind = "notify") =>
+  createHmac("sha256", secret())
+    .update(kind === "notify" ? `unsubscribe:${playerId}` : `unsubscribe:${kind}:${playerId}`)
+    .digest("base64url")
+    .slice(0, 32);
+
+export function checkUnsubscribeToken(playerId: string, token: string, kind: UnsubscribeKind = "notify"): boolean {
+  const want = Buffer.from(unsubscribeToken(playerId, kind));
   const got = Buffer.from(token);
   return want.length === got.length && timingSafeEqual(want, got);
 }
 
-const unsubscribeQuery = (playerId: string) => `p=${playerId}&t=${unsubscribeToken(playerId)}`;
+const unsubscribeQuery = (playerId: string, kind: UnsubscribeKind) =>
+  `p=${playerId}&t=${unsubscribeToken(playerId, kind)}${kind === "notify" ? "" : `&k=${kind}`}`;
 
 /** The page in the email's footer (asks before turning emails off). */
-export const unsubscribeUrl = (playerId: string, lang: Locale) =>
-  `${SITE_URL}/${lang}/unsubscribe?${unsubscribeQuery(playerId)}`;
+export const unsubscribeUrl = (playerId: string, lang: Locale, kind: UnsubscribeKind = "notify") =>
+  `${SITE_URL}/${lang}/unsubscribe?${unsubscribeQuery(playerId, kind)}`;
 
 /** The one-click endpoint in the List-Unsubscribe header (mail apps POST to it). */
-const oneClickUrl = (playerId: string) => `${SITE_URL}/api/unsubscribe?${unsubscribeQuery(playerId)}`;
+const oneClickUrl = (playerId: string, kind: UnsubscribeKind = "notify") =>
+  `${SITE_URL}/api/unsubscribe?${unsubscribeQuery(playerId, kind)}`;
 
 // ------------------------------------------------------------------ notify
 
@@ -140,4 +153,47 @@ export async function notify(playerIds: string[], build: BuildMessage, opts: { e
  */
 export function notifyLater(...args: Parameters<typeof notify>) {
   after(() => notify(...args));
+}
+
+// ------------------------------------------------------------------ admin alerts
+
+/**
+ * Emails every active admin who has that kind of alert on (always by email, whether or not they have
+ * push), each in their own language. "admin": sign-ups and first logins; "matches": logged matches.
+ * `except`: players the alert is about, if they are admins themselves.
+ */
+export async function emailAdmins(kind: "admin" | "matches", build: BuildMessage, opts: { except?: string[] } = {}) {
+  const { data } = await db()
+    .from("players")
+    .select("id, email, preferred_lang, admin_alert_emails, admin_match_emails, auth_user_id")
+    .eq("role", "admin")
+    .eq("status", "active");
+  const mails: Outgoing[] = [];
+  for (const p of data ?? []) {
+    const on = kind === "admin" ? p.admin_alert_emails : p.admin_match_emails;
+    if (opts.except?.includes(p.id) || !p.email || !on || !p.auth_user_id) continue;
+    const lang: Locale = p.preferred_lang === "en" ? "en" : "he";
+    const t = dictFor(lang);
+    const msg = build(t, (x) => nameIn(x, lang));
+    mails.push({
+      to: p.email,
+      oneClickUrl: oneClickUrl(p.id, kind),
+      ...renderEmail({
+        lang,
+        title: msg.title,
+        body: msg.body,
+        url: `${SITE_URL}/${lang}${msg.url === "/" ? "" : msg.url}`,
+        cta: t.email.open,
+        footer: t.email.adminFooter,
+        unsubscribeLabel: t.email.unsubscribe,
+        unsubscribeUrl: unsubscribeUrl(p.id, lang, kind),
+        siteUrl: SITE_URL,
+      }),
+    });
+  }
+  try {
+    await deliver(mails);
+  } catch (e) {
+    console.warn("admin email failed", e);
+  }
 }

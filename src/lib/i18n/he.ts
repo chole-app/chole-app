@@ -223,6 +223,10 @@ export const he: Dict = {
     emailNotif: "התראות במייל",
     emailNotifHint: (email: string) =>
       `כשמשחק מחכה לך ואין התראות פוש באף מכשיר שלך, נשלח מייל ל-${email}.`,
+    adminEmails: "מיילים למנהלים: שחקנים חדשים",
+    adminEmailsHint: "מייל כשמישהו נרשם או נכנס לפרופיל שלו בפעם הראשונה.",
+    adminMatchEmails: "מיילים למנהלים: משחקים שנרשמו",
+    adminMatchEmailsHint: "מייל בכל פעם ששחקן רושם משחק.",
     saved: "נשמר",
     signOut: "יציאה",
   },
@@ -380,6 +384,11 @@ export const he: Dict = {
     disputeOpened: "הוגש ערעור על משחק",
     disputeResolved: "הערעור על המשחק שלך טופל",
     newPlayer: (name: string) => `שחקן חדש: ${name}`,
+    newPlayerBody: (email: string) => `נרשם/ה עם ${email}.`,
+    firstLogin: (name: string) => `${name} נכנס/ה בפעם הראשונה`,
+    firstLoginBody: (email: string) => `נכנס/ה עם ${email}.`,
+    adminMatchLogged: (by: string, opp: string, score: string) => `${by} רשם/ה ${score} נגד ${opp}`,
+    adminMatchLoggedBody: (date: string) => `שוחק ב-${date}. ממתין לאישור היריב/ה.`,
     matchCancelled: (name: string) => `${name} ביטל/ה את המשחק שרשם/ה נגדך`,
     adminAdded: (opp: string) => `מנהל/ת הוסיף/ה את המשחק שלך נגד ${opp}`,
     adminEdited: (opp: string) => `מנהל/ת ערך/ה את המשחק שלך נגד ${opp}`,
@@ -395,6 +404,7 @@ export const he: Dict = {
     open: "פתיחה ב-Chole Rank",
     footer: "המייל הזה נשלח כי אין לך התראות פוש פעילות באף מכשיר.",
     unsubscribe: "הפסקת המיילים האלה",
+    adminFooter: "המייל הזה נשלח כי את/ה מנהל/ת. אפשר לכבות אותם בהגדרות הפרופיל.",
   },
   unsubscribe: {
     title: "התראות במייל",
@@ -403,6 +413,16 @@ export const he: Dict = {
     done: "בוצע. לא יישלחו אליך יותר מיילים של התראות. קודי כניסה עדיין יגיעו.",
     turnBackOn: "אפשר להפעיל אותם מחדש בהגדרות הפרופיל.",
     invalid: "הקישור הזה לא תקין.",
+    admin: {
+      question: "להפסיק לקבל מיילים למנהלים על שחקנים חדשים וכניסות ראשונות?",
+      confirm: "הפסקת המיילים למנהלים",
+      done: "בוצע. לא יישלחו אליך יותר מיילים למנהלים על שחקנים חדשים.",
+    },
+    matches: {
+      question: "להפסיק לקבל מייל למנהלים על כל משחק שנרשם?",
+      confirm: "הפסקת מיילי המשחקים",
+      done: "בוצע. לא יישלחו אליך יותר מיילים למנהלים על משחקים שנרשמו.",
+    },
   },
   install: {
     title: "Chole Rank בטלפון שלך",

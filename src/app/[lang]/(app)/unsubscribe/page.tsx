@@ -25,5 +25,5 @@ async function Form({ searchParams }: { searchParams: PageProps<"/[lang]/unsubsc
   const sp = await searchParams;
   const p = typeof sp.p === "string" ? sp.p : "";
   const token = typeof sp.t === "string" ? sp.t : "";
-  return <UnsubscribeForm playerId={p} token={token} />;
+  return <UnsubscribeForm playerId={p} token={token} kind={sp.k === "admin" || sp.k === "matches" ? sp.k : "notify"} />;
 }

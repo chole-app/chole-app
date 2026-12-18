@@ -3,11 +3,11 @@
 import { updateTag } from "next/cache";
 import { after } from "next/server";
 import { clubToday } from "@/lib/dates";
-import type { Dict } from "@/lib/i18n";
+import { type Dict, formatDay } from "@/lib/i18n";
 import { type GameScore, validateMatch } from "@/lib/validation/match";
 import { ActionError, type ActionResult, requirePlayer, run } from "../auth";
 import { db } from "../db";
-import { notify, notifyLater } from "../email";
+import { emailAdmins, notify, notifyLater } from "../email";
 import { confirmAsOpponent, loadForPlayer, updatePending } from "../match-confirm";
 import { adminIds } from "../push";
 
@@ -38,7 +38,7 @@ export type LogResult =
 async function registeredOpponent(id: string) {
   const { data } = await db()
     .from("players")
-    .select("id, status, auth_user_id, merged_into, phone")
+    .select("id, status, auth_user_id, merged_into, phone, display_name, display_name_he")
     .eq("id", id)
     .maybeSingle();
   if (!data || data.status !== "active" || !data.auth_user_id || data.merged_into) throw new ActionError("not_registered");
@@ -109,6 +109,18 @@ export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>
       url: `/matches/${data.id}`,
       confirm: confirmButtons(t, data.id),
     }));
+    const oppName = { displayName: opp.display_name as string, displayNameHe: opp.display_name_he as string | null };
+    after(() =>
+      emailAdmins(
+        "matches",
+        (t, name) => ({
+          title: t.push.adminMatchLogged(name(me), name(oppName), `${input.setsMe}-${input.setsOpp}`),
+          body: t.push.adminMatchLoggedBody(formatDay(t, input.playedOn)),
+          url: `/matches/${data.id}`,
+        }),
+        { except: [me.id, opp.id] },
+      ),
+    );
     return { kind: "logged", id: data.id, opponentPhone: opp.phone } as const;
   });
 }

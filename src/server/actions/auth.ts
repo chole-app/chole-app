@@ -7,6 +7,7 @@ import { safeNext } from "@/lib/next-param";
 import { updateTag } from "next/cache";
 import { db } from "../db";
 import { getAuthUser, getMe, linkOrCreatePlayer } from "../auth";
+import { emailAdmins } from "../email";
 import { adminIds, pushTo } from "../push";
 import { authClient } from "../supabase-auth";
 import { getLocaleFromCookie } from "./locale";
@@ -42,8 +43,22 @@ export async function verifyCode(email: string, token: string, next: string): Pr
   }
   if (result.status === "needs_profile") redirect(`/welcome?next=${encodeURIComponent(target)}`);
   updateTag("ratings"); // "registered" changed for a linked player
-  // First login of an imported player: show them the history that's already here.
-  if (result.firstLogin) redirect(`/hello?next=${encodeURIComponent(target)}`);
+  // First login of an imported player: tell the admins, and show them the history that's already here.
+  if (result.firstLogin) {
+    const p = result.player;
+    after(() =>
+      emailAdmins(
+        "admin",
+        (t, name) => ({
+          title: t.push.firstLogin(name(p)),
+          body: p.email ? t.push.firstLoginBody(p.email) : undefined,
+          url: `/players/${p.id}`,
+        }),
+        { except: [p.id] },
+      ),
+    );
+    redirect(`/hello?next=${encodeURIComponent(target)}`);
+  }
   redirect(target);
 }
 
@@ -99,10 +114,19 @@ export async function createProfile(_: WelcomeState, form: FormData): Promise<We
   updateTag("ratings");
   after(async () => {
     const admins = (await adminIds()).filter((id) => id !== data.id);
-    await pushTo(admins, (t, name) => ({
-      title: t.push.newPlayer(name({ displayName: data.display_name, displayNameHe: data.display_name_he })),
-      url: "/admin/players",
-    }));
+    const who = { displayName: data.display_name, displayNameHe: data.display_name_he };
+    await Promise.all([
+      pushTo(admins, (t, name) => ({ title: t.push.newPlayer(name(who)), url: "/admin/players" })),
+      emailAdmins(
+        "admin",
+        (t, name) => ({
+          title: t.push.newPlayer(name(who)),
+          body: user.email ? t.push.newPlayerBody(user.email) : undefined,
+          url: `/players/${data.id}`,
+        }),
+        { except: [data.id] },
+      ),
+    ]);
   });
   redirect(next);
 }

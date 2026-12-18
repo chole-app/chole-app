@@ -1,13 +1,21 @@
 "use server";
 
 import { db } from "../db";
-import { checkUnsubscribeToken } from "../email";
+import { checkUnsubscribeToken, isUnsubscribeKind } from "../email";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Turns off notification emails for the player in a signed unsubscribe link (no login needed). */
-export async function unsubscribeEmail(playerId: string, token: string): Promise<{ ok: boolean }> {
-  if (!UUID.test(playerId) || typeof token !== "string" || !checkUnsubscribeToken(playerId, token)) return { ok: false };
-  const { error } = await db().from("players").update({ email_notifications: false }).eq("id", playerId);
+/**
+ * Turns off notification emails (or, kinds "admin" / "matches", an admin's alert emails) for the player in a signed
+ * unsubscribe link (no login needed).
+ */
+export async function unsubscribeEmail(playerId: string, token: string, kind?: string): Promise<{ ok: boolean }> {
+  const k = isUnsubscribeKind(kind) ? kind : "notify";
+  const column = { notify: "email_notifications", admin: "admin_alert_emails", matches: "admin_match_emails" }[k];
+  if (!UUID.test(playerId) || typeof token !== "string" || !checkUnsubscribeToken(playerId, token, k)) return { ok: false };
+  const { error } = await db()
+    .from("players")
+    .update({ [column]: false })
+    .eq("id", playerId);
   return { ok: !error };
 }

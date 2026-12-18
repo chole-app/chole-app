@@ -110,7 +110,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
 
       {isMe && (
         <SettingsSheet
-          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, email: me.email, emailNotifications: me.emailNotifications }}
+          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, email: me.email, emailNotifications: me.emailNotifications, admin: me.role === "admin" ? { alerts: me.adminAlertEmails, matches: me.adminMatchEmails } : null }}
         />
       )}
 

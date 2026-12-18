@@ -2,7 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { normalizePhone } from "@/lib/contact";
-import { type ActionResult, ActionError, requirePlayer, run } from "../auth";
+import { type ActionResult, ActionError, requireAdmin, requirePlayer, run } from "../auth";
 import { db } from "../db";
 
 // Own-profile settings (PLAN.md §8, §11.4). Only the player can change or remove their own photo.
@@ -90,6 +90,17 @@ export async function deletePushSubscription(endpoint: string): Promise<ActionRe
   return run(async () => {
     const me = await requirePlayer();
     await db().from("push_subscriptions").delete().eq("endpoint", endpoint).eq("player_id", me.id);
+    return undefined;
+  });
+}
+
+/** Admins only: the emails about sign-ups and first logins ("admin") or logged matches ("matches"). */
+export async function setAdminEmails(kind: "admin" | "matches", on: boolean): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requireAdmin();
+    const column = kind === "matches" ? "admin_match_emails" : "admin_alert_emails";
+    const { error } = await db().from("players").update({ [column]: !!on }).eq("id", me.id);
+    if (error) throw new Error(error.message);
     return undefined;
   });
 }

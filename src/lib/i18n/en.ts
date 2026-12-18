@@ -225,6 +225,10 @@ export const en = {
     emailNotif: "Email notifications",
     emailNotifHint: (email: string) =>
       `When a match needs you and none of your devices has push on, we'll email ${email}.`,
+    adminEmails: "Admin emails: new players",
+    adminEmailsHint: "Email me when someone signs up or logs in to their profile for the first time.",
+    adminMatchEmails: "Admin emails: logged matches",
+    adminMatchEmailsHint: "Email me each time a player logs a match.",
     saved: "Saved",
     signOut: "Sign out",
   },
@@ -382,6 +386,11 @@ export const en = {
     disputeOpened: "A match was disputed",
     disputeResolved: "Your disputed match was resolved",
     newPlayer: (name: string) => `New player: ${name}`,
+    newPlayerBody: (email: string) => `Signed up with ${email}.`,
+    firstLogin: (name: string) => `${name} logged in for the first time`,
+    firstLoginBody: (email: string) => `Logged in with ${email}.`,
+    adminMatchLogged: (by: string, opp: string, score: string) => `${by} logged ${score} against ${opp}`,
+    adminMatchLoggedBody: (date: string) => `Played on ${date}. Waiting for the opponent to confirm.`,
     matchCancelled: (name: string) => `${name} cancelled the match they logged against you`,
     adminAdded: (opp: string) => `An admin added your match against ${opp}`,
     adminEdited: (opp: string) => `An admin edited your match against ${opp}`,
@@ -397,6 +406,7 @@ export const en = {
     open: "Open in Chole Rank",
     footer: "You get this email because none of your devices has push notifications on.",
     unsubscribe: "Stop these emails",
+    adminFooter: "You get this email because you're an admin. You can turn these off in your profile settings.",
   },
   unsubscribe: {
     title: "Email notifications",
@@ -405,6 +415,16 @@ export const en = {
     done: "Done. You won't get notification emails anymore. Login codes still arrive.",
     turnBackOn: "You can turn them back on in your profile settings.",
     invalid: "This link isn't valid.",
+    admin: {
+      question: "Stop getting admin emails about new players and first logins?",
+      confirm: "Stop admin emails",
+      done: "Done. You won't get admin emails about new players anymore.",
+    },
+    matches: {
+      question: "Stop getting an admin email for every logged match?",
+      confirm: "Stop match emails",
+      done: "Done. You won't get admin emails about logged matches anymore.",
+    },
   },
   install: {
     title: "Get Chole Rank on your phone",
