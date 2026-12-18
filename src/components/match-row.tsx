@@ -4,9 +4,10 @@ import { nameIn } from "@/lib/i18n";
 import type { MatchDelta } from "@/lib/rating/replay";
 import { cn } from "@/lib/utils";
 import type { PublicMatch, PublicPlayer } from "@/server/queries";
-import { Delta, Num } from "./num";
+import { Delta } from "./num";
 import { PlayerAvatar } from "./player-avatar";
 import { Badge } from "./ui/badge";
+import { Score } from "@/components/score";
 
 export function formatDate(d: string, locale: Locale) {
   const [y, m, day] = d.split("-").map(Number);
@@ -56,9 +57,7 @@ export function MatchRow({
           <span className="truncate text-sm font-semibold">{nameIn(w, locale)}</span>
           <Delta value={wd} className="text-xs" />
         </span>
-        <Num className="rounded-md bg-muted px-2 py-0.5 text-sm font-bold">
-          {Math.max(m.setsA, m.setsB)}-{Math.min(m.setsA, m.setsB)}
-        </Num>
+        <Score className="rounded-md bg-muted px-2 py-0.5 text-sm font-bold" winner={Math.max(m.setsA, m.setsB)} loser={Math.min(m.setsA, m.setsB)} />
         <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
           <Delta value={ld} className="text-xs" />
           <span className="truncate text-sm text-muted-foreground">{nameIn(l, locale)}</span>

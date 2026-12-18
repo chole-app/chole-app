@@ -14,6 +14,7 @@ import { useUrlString } from "@/lib/url-state";
 import { adminMatchTransition } from "@/server/actions/admin";
 import type { MatchStatus, PublicMatch } from "@/server/queries";
 import { errorText } from "../matches/[id]/match-actions";
+import { Score } from "@/components/score";
 
 type Transition = Parameters<typeof adminMatchTransition>[1];
 
@@ -194,9 +195,7 @@ export function AdminMatchesTable({
                     </span>
                   </td>
                   <td className="px-3 py-2 text-center">
-                    <Num className="rounded-md bg-muted px-2 py-0.5 font-bold">
-                      {Math.max(m.setsA, m.setsB)}-{Math.min(m.setsA, m.setsB)}
-                    </Num>
+                    <Score className="rounded-md bg-muted px-2 py-0.5 font-bold" winner={Math.max(m.setsA, m.setsB)} loser={Math.min(m.setsA, m.setsB)} />
                   </td>
                   <td className="px-3 py-2">
                     <span className="flex items-center gap-2">
