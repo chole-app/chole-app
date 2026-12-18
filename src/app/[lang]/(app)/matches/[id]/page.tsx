@@ -11,13 +11,43 @@ import { RankMoved } from "@/components/rank-moved";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ping-pong-loader";
-import { nameIn } from "@/lib/i18n";
+import { dictFor, isLocale, type Locale, nameIn } from "@/lib/i18n";
+import { localizedPath, previewMetadata, SITE_URL } from "@/lib/site";
+import { whatsappUrl } from "@/lib/whatsapp";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
-import { getMatch, getRatings } from "@/server/queries";
+import { getMatch, getRatings, opponentPhone } from "@/server/queries";
 import { AdminMatchActions, Countdown, PlayerMatchActions } from "./match-actions";
 
-export const metadata: Metadata = { title: "Match" };
+// The link preview (WhatsApp etc.) names the players and the score, in the link's language (/he/ or /en/).
+// Preview bots get this in <head>: Next waits for generateMetadata for HTML-limited bots, WhatsApp included.
+export async function generateMetadata({ params }: PageProps<"/[lang]/matches/[id]">): Promise<Metadata> {
+  const { lang, id } = await params;
+  const locale: Locale = isLocale(lang) ? lang : "he";
+  const t = dictFor(locale);
+  const [m, r] = await Promise.all([getMatch(id), getRatings()]);
+  const A = m ? r.byId[m.a] : undefined;
+  const B = m ? r.byId[m.b] : undefined;
+  if (!m || !A || !B) return { title: t.matches.notFound };
+  const a = nameIn(A, locale);
+  const b = nameIn(B, locale);
+  // The one who still has to confirm is the player who didn't log it.
+  const confirmer = m.submittedBy === m.a ? b : m.submittedBy === m.b ? a : null;
+  const status =
+    m.status === "pending"
+      ? confirmer
+        ? t.meta.matchPending(confirmer)
+        : t.matches.pending
+      : m.status === "confirmed"
+        ? t.meta.matchConfirmed
+        : t.matches[m.status];
+  return previewMetadata(locale, {
+    // Spaces around the colon keep each player's sets next to their name in Hebrew too.
+    title: `${a} ${m.setsA} : ${m.setsB} ${b}`,
+    description: `${status} · ${formatDate(m.playedOn, locale)}`,
+    path: `/matches/${m.id}`,
+  });
+}
 
 export default function MatchPage({ params, searchParams }: PageProps<"/[lang]/matches/[id]">) {
   return (
@@ -45,6 +75,14 @@ async function MatchView({
   const isAdmin = me?.role === "admin" && me.status === "active";
   const isSubmitter = me && me.id === m.submittedBy;
   const submitter = m.submittedBy ? r.byId[m.submittedBy] : null;
+  // The submitter is always player A (actions/match.ts), so the one to remind is B.
+  const canRemind = m.status === "pending" && isSubmitter && me.status === "active" && m.a === me.id;
+  const remindUrl = canRemind
+    ? whatsappUrl(
+        t.log.whatsappText(nameIn(B, locale), `${m.setsA}-${m.setsB}`, `${SITE_URL}${localizedPath(locale, `/matches/${m.id}`)}`),
+        await opponentPhone(m.b),
+      )
+    : null;
 
   const side = (p: typeof A, sets: number, d: number | null, won: boolean) => (
     <Link href={`/players/${p.id}`} className="flex flex-1 flex-col items-center gap-2 text-center">
@@ -105,6 +143,14 @@ async function MatchView({
       {submitter && <p className="text-xs text-muted-foreground">{t.matches.loggedBy(nameIn(submitter, locale))}</p>}
 
       {m.status === "pending" && m.autoConfirmAt && <Countdown at={m.autoConfirmAt} />}
+
+      {remindUrl && (
+        <Button asChild className="h-12 w-full bg-[#25D366] text-base text-white hover:bg-[#1ebe5b]">
+          <a href={remindUrl} target="_blank" rel="noreferrer">
+            {t.matches.remindWhatsApp}
+          </a>
+        </Button>
+      )}
 
       {m.status === "disputed" && (
         <div className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3">

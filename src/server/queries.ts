@@ -176,10 +176,20 @@ export async function getLadder() {
 
 // ------------------------------------------------------------------ uncached per-page reads
 
-export async function getMatch(id: string): Promise<(PublicMatch & { disputeReason: string | null }) | null> {
+/** One match (per request: the page and its link-preview metadata share the read). */
+export const getMatch = cache(async (id: string): Promise<(PublicMatch & { disputeReason: string | null }) | null> => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data } = await db().from("matches").select(`${MATCH_COLUMNS}, dispute_reason`).eq("id", id).maybeSingle();
   return data ? { ...toPublicMatch(data), disputeReason: data.dispute_reason } : null;
+});
+
+/**
+ * Not a public shape: a player's phone, for the WhatsApp reminder the submitter of a pending match sends
+ * their opponent (the same number the "Match logged" dialog already links to). Call it only for that case.
+ */
+export async function opponentPhone(playerId: string): Promise<string | null> {
+  const { data } = await db().from("players").select("phone").eq("id", playerId).maybeSingle();
+  return data?.phone ?? null;
 }
 
 /** Matches played on a day that are still waiting for confirmation (club TV's "today"). */

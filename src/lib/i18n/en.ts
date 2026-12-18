@@ -17,6 +17,8 @@ export const en = {
     howItWorksTitle: "How the rating works",
     howItWorksDescription:
       "How Chole Rank calculates every player's rating (Glicko-2), which matches count, and which earlier matches were imported.",
+    matchPending: (name: string) => `Waiting for ${name} to confirm`,
+    matchConfirmed: "Confirmed · counts in the ladder",
   },
   share: {
     button: "Share",
@@ -175,6 +177,7 @@ export const en = {
     games: "Games",
     ratingChange: "Rating change",
     imported: "Imported from previous matches",
+    remindWhatsApp: "Remind on WhatsApp",
   },
   profile: {
     logVs: (name: string) => `Log a match vs ${name}`,

@@ -16,6 +16,8 @@ export const he: Dict = {
     description: "טבלת הדירוג של מועדון הטניס שולחן CHOLE: דירוגים, משחקים והישגי החודש.",
     howItWorksTitle: "איך מחושב הדירוג",
     howItWorksDescription: "איך Chole Rank מחשבת את הדירוג של כל שחקן (Glicko-2), אילו משחקים נספרים, ואילו משחקים קודמים יובאו.",
+    matchPending: (name: string) => `ממתין לאישור של ${name}`,
+    matchConfirmed: "אושר · נכלל בדירוג",
   },
   share: {
     button: "שיתוף",
@@ -173,6 +175,7 @@ export const he: Dict = {
     games: "מערכות",
     ratingChange: "שינוי בדירוג",
     imported: "יובא ממשחקים קודמים",
+    remindWhatsApp: "תזכורת בוואטסאפ",
   },
   profile: {
     logVs: (name: string) => `רישום משחק מול ${name}`,
