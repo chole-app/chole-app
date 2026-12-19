@@ -12,6 +12,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[lang]/adm
     { href: "/admin", label: t.admin.matches },
     { href: "/admin/players", label: t.admin.players },
     { href: "/admin/log", label: t.admin.log },
+    { href: "/admin/settings", label: t.admin.settings },
   ];
   return (
     // On desktop the admin pages break out of the app's phone-width column (max-w-lg) to a wide one.

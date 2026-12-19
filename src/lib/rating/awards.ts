@@ -2,7 +2,7 @@
 // calendar months; `playedOn` dates are already club-local.
 
 import { monthOf } from "../dates";
-import { PROVISIONAL_MATCHES, type ReplayPlayer, type ReplayResult } from "./replay";
+import { type ReplayPlayer, type ReplayResult } from "./replay";
 
 export const MOST_IMPROVED_MIN_MATCHES = 3;
 export const GIANT_KILLER_MIN_GAP = 100;
@@ -82,7 +82,7 @@ export function monthHighlights(
   const improved = rows
     .filter(
       (r) =>
-        r.ratedBeforeMonth >= PROVISIONAL_MATCHES &&
+        r.ratedBeforeMonth >= result.provisionalMatches &&
         r.matches >= MOST_IMPROVED_MIN_MATCHES &&
         r.delta > 0,
     )

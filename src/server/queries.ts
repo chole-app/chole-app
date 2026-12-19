@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { cache } from "react";
 import { clubToday } from "@/lib/dates";
 import { daySummary } from "@/lib/rating/day";
-import { type RatedMatch, type ReplayPlayer, type ReplayResult, replay, withNow } from "@/lib/rating/replay";
+import { PROVISIONAL_MATCHES, type RatedMatch, type ReplayPlayer, type ReplayResult, replay, withNow } from "@/lib/rating/replay";
 import type { GameScore } from "@/lib/validation/match";
 import { avatarUrl, db } from "./db";
 
@@ -93,6 +93,8 @@ interface Snapshot {
   players: PublicPlayer[];
   /** Matches that count for ratings: confirmed only (overdue pending are added per request). */
   matches: PublicMatch[];
+  /** club_settings.provisional_matches */
+  provisionalMatches: number;
 }
 
 async function rateState(): Promise<{ version: string; overdue: string[] }> {
@@ -103,13 +105,20 @@ async function rateState(): Promise<{ version: string; overdue: string[] }> {
 
 async function loadSnapshot(): Promise<Snapshot> {
   const state = await rateState();
-  const [p, m] = await Promise.all([
+  const [p, m, c] = await Promise.all([
     db().from("players").select(PLAYER_COLUMNS).order("created_at"),
     db().from("matches").select(MATCH_COLUMNS).eq("status", "confirmed"),
+    db().from("club_settings").select("provisional_matches").maybeSingle(),
   ]);
   if (p.error) throw new Error(`players: ${p.error.message}`);
   if (m.error) throw new Error(`matches: ${m.error.message}`);
-  return { version: state.version, players: p.data.map(toPublicPlayer), matches: m.data.map(toPublicMatch) };
+  if (c.error) throw new Error(`club_settings: ${c.error.message}`);
+  return {
+    version: state.version,
+    players: p.data.map(toPublicPlayer),
+    matches: m.data.map(toPublicMatch),
+    provisionalMatches: c.data?.provisional_matches ?? PROVISIONAL_MATCHES,
+  };
 }
 
 /** Cached, clock-free snapshot (tag 'ratings'). Writes call updateTag('ratings'). */
@@ -153,6 +162,7 @@ export const getRatings = cache(async (): Promise<Ratings> => {
   const result = replay(
     snap.players.map((p) => p.id),
     rated.map(toRated),
+    snap.provisionalMatches,
   );
   return {
     players: snap.players,

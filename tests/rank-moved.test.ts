@@ -27,8 +27,13 @@ describe("rankChange", () => {
     expect(rankChange("me", prev, now)).toMatchObject({ delta: -10, rank: 5, passed: [] });
   });
 
+  it("uses the default cutoff (3) when the snapshot doesn't say", () => {
+    const p1 = { rated: 0, rating: 1500, rank: null, order: [] };
+    expect(rankChange("me", p1, { ...p1, rated: 1 })).toMatchObject({ toRanked: 2 });
+  });
+
   it("provisional: counts matches left, then celebrates the first rank", () => {
-    const p1 = { rated: 2, rating: 1600, rank: null, order: ["a", "b"] };
+    const p1 = { rated: 2, rating: 1600, rank: null, order: ["a", "b"], provisionalMatches: 5 };
     expect(rankChange("me", p1, { ...p1, rated: 3, rating: 1650 })).toMatchObject({ toRanked: 2, newlyRanked: false, passed: [] });
     expect(rankChange("me", { ...p1, rated: 4 }, { rated: 5, rating: 1700, rank: 1, order: ["me", "a", "b"] })).toMatchObject({
       newlyRanked: true,

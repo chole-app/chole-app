@@ -305,3 +305,19 @@ export async function adminRefreshRatings(): Promise<ActionResult> {
     return undefined;
   });
 }
+
+// ------------------------------------------------------------------ club settings
+
+/** Rated matches a player needs before they're ranked (leave "Provisional"). Re-sorts the ladder for everyone. */
+export async function adminSetProvisionalMatches(n: number): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requireAdmin();
+    if (!Number.isInteger(n) || n < 1 || n > 20) throw new ActionError("invalid_number");
+    const { data: before } = await db().from("club_settings").select("provisional_matches").maybeSingle();
+    const { error } = await db().from("club_settings").update({ provisional_matches: n }).eq("id", true);
+    if (error) throw new Error(error.message);
+    await audit(me, "settings.provisional_matches", "system", null, before, { provisional_matches: n });
+    updateTag("ratings");
+    return undefined;
+  });
+}

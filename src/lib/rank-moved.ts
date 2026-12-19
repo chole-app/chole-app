@@ -10,6 +10,8 @@ export interface RankSnapshot {
   rank: number | null;
   /** Established ladder, best first (player ids). */
   order: string[];
+  /** Rated matches needed to be ranked (club setting). Optional: older saved snapshots lack it. */
+  provisionalMatches?: number;
 }
 
 export interface RankChange {
@@ -43,6 +45,6 @@ export function rankChange(me: string, prev: RankSnapshot | null, now: RankSnaps
     rank: now.rank,
     newlyRanked: prev.rank === null && now.rank !== null,
     passed,
-    toRanked: Math.max(0, PROVISIONAL_MATCHES - now.rated),
+    toRanked: Math.max(0, (now.provisionalMatches ?? PROVISIONAL_MATCHES) - now.rated),
   };
 }

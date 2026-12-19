@@ -30,6 +30,7 @@ export function errorText(t: Dict, code: string) {
   if (code === "invalid_phone") return t.welcome.invalidPhone;
   if (code === "invalid_email") return t.login.invalidEmail;
   if (code === "name_required") return t.welcome.nameRequired;
+  if (code === "invalid_number") return t.admin.invalidNumber;
   return (t.log.errors as Record<string, string>)[code] ?? t.common.error;
 }
 

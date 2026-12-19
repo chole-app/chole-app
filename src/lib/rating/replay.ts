@@ -14,7 +14,8 @@ import {
   update,
 } from "./glicko2";
 
-export const PROVISIONAL_MATCHES = 5;
+/** Default rated matches before a player is ranked; the club's value is in club_settings (admin). */
+export const PROVISIONAL_MATCHES = 3;
 export const INACTIVE_AFTER_DAYS = 60;
 
 export interface ReplayPlayer {
@@ -54,7 +55,7 @@ export interface PlayerState {
   losses: number;
   gamesWon: number;
   gamesLost: number;
-  /** Highest rating once established (from the 5th rated match on); null before that. */
+  /** Highest rating once established (from the provisionalMatches-th rated match on); null before that. */
   peak: number | null;
   /** Current run: +n consecutive wins, -n consecutive losses, 0 if no matches. */
   streak: number;
@@ -71,6 +72,8 @@ export interface MatchDelta {
 export interface ReplayResult {
   players: Record<string, PlayerState>;
   deltas: Record<string, MatchDelta>;
+  /** Rated matches a player needs to leave "Provisional" (club setting). */
+  provisionalMatches: number;
 }
 
 const newState = (id: string): PlayerState => ({
@@ -97,7 +100,11 @@ export const compareMatches = (x: RatedMatch, y: RatedMatch) =>
  * Callers pass only matches that count: confirmed (and overdue pending, via withNow).
  * Deactivated players stay in: deactivating someone never changes anyone else's history.
  */
-export function replay(playerIds: readonly string[], matches: readonly RatedMatch[]): ReplayResult {
+export function replay(
+  playerIds: readonly string[],
+  matches: readonly RatedMatch[],
+  provisionalMatches: number = PROVISIONAL_MATCHES,
+): ReplayResult {
   const players: Record<string, PlayerState> = {};
   for (const id of playerIds) players[id] = newState(id);
   const deltas: Record<string, MatchDelta> = {};
@@ -119,10 +126,10 @@ export function replay(playerIds: readonly string[], matches: readonly RatedMatc
       bBefore: toRating(gb),
       bAfter: toRating(nb),
     };
-    record(A, ga, na, m, B.id, aWon, m.setsA, m.setsB);
-    record(B, gb, nb, m, A.id, !aWon, m.setsB, m.setsA);
+    record(A, ga, na, m, B.id, aWon, m.setsA, m.setsB, provisionalMatches);
+    record(B, gb, nb, m, A.id, !aWon, m.setsB, m.setsA, provisionalMatches);
   }
-  return { players, deltas };
+  return { players, deltas, provisionalMatches };
 }
 
 function record(
@@ -134,6 +141,7 @@ function record(
   won: boolean,
   gamesFor: number,
   gamesAgainst: number,
+  provisionalMatches: number,
 ) {
   s.glicko = after;
   s.lastPlayed = m.playedOn;
@@ -144,7 +152,7 @@ function record(
   s.gamesLost += gamesAgainst;
   s.streak = won ? Math.max(s.streak, 0) + 1 : Math.min(s.streak, 0) - 1;
   const ratingAfter = toRating(after);
-  if (s.rated >= PROVISIONAL_MATCHES) s.peak = Math.max(s.peak ?? -Infinity, ratingAfter);
+  if (s.rated >= provisionalMatches) s.peak = Math.max(s.peak ?? -Infinity, ratingAfter);
   s.history.push({
     matchId: m.id,
     playedOn: m.playedOn,
@@ -185,10 +193,10 @@ export function glickoAsOf(s: PlayerState, today: string): Glicko {
   return s.lastPlayed ? applyIdleDays(s.glicko, daysBetween(s.lastPlayed, today)) : s.glicko;
 }
 
-export function sectionOf(s: PlayerState, today: string): LadderSection {
+export function sectionOf(s: PlayerState, today: string, provisionalMatches = PROVISIONAL_MATCHES): LadderSection {
   if (s.rated === 0) return "unplayed";
   if (s.lastPlayed && daysBetween(s.lastPlayed, today) > INACTIVE_AFTER_DAYS) return "inactive";
-  return s.rated < PROVISIONAL_MATCHES ? "provisional" : "established";
+  return s.rated < provisionalMatches ? "provisional" : "established";
 }
 
 const SECTION_ORDER: LadderSection[] = ["established", "provisional", "inactive", "unplayed"];
@@ -220,7 +228,7 @@ export function withNow(
       peak: s.peak,
       lastPlayed: s.lastPlayed,
       lastDelta: last ? last.ratingAfter - last.ratingBefore : null,
-      section: sectionOf(s, today),
+      section: sectionOf(s, today, result.provisionalMatches),
       rank: null,
     });
   }

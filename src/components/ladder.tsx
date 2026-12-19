@@ -15,8 +15,11 @@ export function LadderList({
   t,
   locale,
   meId,
+  provisionalMatches,
 }: {
   ladder: LadderEntry[];
+  /** Rated matches needed to be ranked (club setting). */
+  provisionalMatches: number;
   byId: Record<string, PublicPlayer>;
   t: Dict;
   locale: Locale;
@@ -42,7 +45,7 @@ export function LadderList({
       {established.length > 0 && rows(established)}
       {provisional.length > 0 && (
         <section className="space-y-2">
-          <SectionTitle title={t.ladder.provisional} hint={t.ladder.provisionalHint} />
+          <SectionTitle title={t.ladder.provisional} hint={t.ladder.provisionalHint(provisionalMatches)} />
           {rows(provisional, true)}
         </section>
       )}
