@@ -127,6 +127,43 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
         <p className="text-muted-foreground">{t.profile.noMatches}</p>
       )}
 
+      {showH2h && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">
+            {t.profile.h2h}: {t.profile.h2hVsYou} {name}
+          </h2>
+          <div className="rounded-xl border bg-card p-3 space-y-3">
+            {h2h.length ? (
+              <p className="text-center text-2xl font-bold">
+                <Num>{`${h2hWins}-${h2h.length - h2hWins}`}</Num>
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t.profile.noH2h}</p>
+            )}
+            {whatIf && (
+              <div className="grid grid-cols-2 gap-2 text-center text-sm">
+                <div className="rounded-lg bg-muted p-2">
+                  <p className="text-muted-foreground">{t.log.ifWin}</p>
+                  <Delta value={whatIf.win.self} className="text-lg font-semibold" />
+                </div>
+                <div className="rounded-lg bg-muted p-2">
+                  <p className="text-muted-foreground">{t.log.ifLose}</p>
+                  <Delta value={whatIf.loss.self} className="text-lg font-semibold" />
+                </div>
+              </div>
+            )}
+          </div>
+          {canLog && (
+            <Button asChild className="h-12 w-full text-base">
+              <Link href={`/log?opp=${p.id}`}>
+                <PlusCircle className="size-5" aria-hidden />
+                {t.profile.logVs(name)}
+              </Link>
+            </Button>
+          )}
+        </section>
+      )}
+
       {points.length > 1 && (
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-muted-foreground">{t.profile.history}</h2>
@@ -174,43 +211,6 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
               );
             })}
           </div>
-        </section>
-      )}
-
-      {showH2h && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">
-            {t.profile.h2h}: {t.profile.h2hVsYou} {name}
-          </h2>
-          <div className="rounded-xl border bg-card p-3 space-y-3">
-            {h2h.length ? (
-              <p className="text-center text-2xl font-bold">
-                <Num>{`${h2hWins}-${h2h.length - h2hWins}`}</Num>
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t.profile.noH2h}</p>
-            )}
-            {whatIf && (
-              <div className="grid grid-cols-2 gap-2 text-center text-sm">
-                <div className="rounded-lg bg-muted p-2">
-                  <p className="text-muted-foreground">{t.log.ifWin}</p>
-                  <Delta value={whatIf.win.self} className="text-lg font-semibold" />
-                </div>
-                <div className="rounded-lg bg-muted p-2">
-                  <p className="text-muted-foreground">{t.log.ifLose}</p>
-                  <Delta value={whatIf.loss.self} className="text-lg font-semibold" />
-                </div>
-              </div>
-            )}
-          </div>
-          {canLog && (
-            <Button asChild className="h-12 w-full text-base">
-              <Link href={`/log?opp=${p.id}`}>
-                <PlusCircle className="size-5" aria-hidden />
-                {t.profile.logVs(name)}
-              </Link>
-            </Button>
-          )}
         </section>
       )}
 
