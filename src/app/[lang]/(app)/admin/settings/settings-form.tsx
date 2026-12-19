@@ -6,25 +6,39 @@ import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { adminSetProvisionalMatches } from "@/server/actions/admin";
+import { adminSetClubSetting, type ClubSetting } from "@/server/actions/admin";
 import { errorText } from "../../matches/[id]/match-actions";
 
-export function ProvisionalMatchesForm({ value }: { value: number }) {
+export function ClubSettingForm({
+  settingKey,
+  value,
+  min,
+  max,
+  label,
+}: {
+  settingKey: ClubSetting;
+  value: number;
+  min: number;
+  max: number;
+  label: string;
+}) {
   const { t } = useT();
   const router = useRouter();
   const [n, setN] = useState(String(value));
   const [pending, start] = useTransition();
   const parsed = Number(n);
-  const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= 20;
+  const valid = n.trim() !== "" && Number.isInteger(parsed) && parsed >= min && parsed <= max;
   return (
     <form
       className="flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!valid) return void toast.error(t.admin.invalidNumber);
+        if (!valid) return void toast.error(t.admin.invalidNumber(min, max));
         start(async () => {
-          const r = await adminSetProvisionalMatches(parsed);
-          if (!r.ok) return void toast.error(errorText(t, r.error));
+          const r = await adminSetClubSetting(settingKey, parsed);
+          if (!r.ok) {
+            return void toast.error(r.error === "invalid_number" ? t.admin.invalidNumber(min, max) : errorText(t, r.error));
+          }
           toast.success(t.admin.saved);
           router.refresh();
         });
@@ -33,12 +47,12 @@ export function ProvisionalMatchesForm({ value }: { value: number }) {
       <Input
         type="number"
         inputMode="numeric"
-        min={1}
-        max={20}
+        min={min}
+        max={max}
         step={1}
         value={n}
         onChange={(e) => setN(e.target.value)}
-        aria-label={t.admin.provisionalMatches}
+        aria-label={label}
         className="w-24 text-center"
       />
       <Button type="submit" disabled={pending || !valid || parsed === value}>

@@ -16,7 +16,7 @@ import {
   toRd,
   update,
 } from "@/lib/rating/glicko2";
-import { INACTIVE_AFTER_DAYS, PROVISIONAL_MATCHES } from "@/lib/rating/replay";
+import { type ClubRules, DEFAULT_RULES } from "@/lib/rating/replay";
 import { previewMetadata } from "@/lib/site";
 import { MAX_BACKDATE_DAYS } from "@/lib/validation/match";
 import { getLocale } from "@/server/i18n";
@@ -80,18 +80,18 @@ export default async function HowItWorksPage() {
 
 // ------------------------------------------------------------------ building blocks
 
-/** The club's "matches to be ranked" setting (admin), streamed in; the static page shows the default meanwhile. */
-function Provisional() {
+/** A club setting (admin), streamed in; the static page shows the default meanwhile. */
+function Rule({ name }: { name: keyof ClubRules }) {
   return (
-    <Suspense fallback={<Num>{PROVISIONAL_MATCHES}</Num>}>
-      <ProvisionalLive />
+    <Suspense fallback={<Num>{DEFAULT_RULES[name]}</Num>}>
+      <RuleLive name={name} />
     </Suspense>
   );
 }
 
-async function ProvisionalLive() {
+async function RuleLive({ name }: { name: keyof ClubRules }) {
   const r = await getRatings();
-  return <Num>{r.result.provisionalMatches}</Num>;
+  return <Num>{r.result.rules[name]}</Num>;
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -387,15 +387,15 @@ function English() {
       <Section id="ladder" title="The ladder">
         <List>
           <li>
-            <b>Ladder</b>: players with at least <Provisional /> rated matches who played in the last{" "}
-            <Num>{INACTIVE_AFTER_DAYS}</Num> days, ranked by rating.
+            <b>Ladder</b>: players with at least <Rule name="provisionalMatches" /> rated matches who played in the last{" "}
+            <Rule name="inactiveAfterDays" /> days, ranked by rating.
           </li>
           <li>
-            <b>Provisional</b>: fewer than <Provisional /> rated matches. Listed below the ladder,
+            <b>Provisional</b>: fewer than <Rule name="provisionalMatches" /> rated matches. Listed below the ladder,
             without a rank, until the rating has settled a little.
           </li>
           <li>
-            <b>Inactive</b>: no match for more than <Num>{INACTIVE_AFTER_DAYS}</Num> days. Hidden under a toggle. The
+            <b>Inactive</b>: no match for more than <Rule name="inactiveAfterDays" /> days. Hidden under a toggle. The
             rating is kept, and the player returns with their next match.
           </li>
           <li>
@@ -406,7 +406,7 @@ function English() {
             then by name.
           </li>
           <li>
-            <b>Peak</b> is the highest rating from rated match <Provisional /> on, so a newcomer&apos;s big
+            <b>Peak</b> is the highest rating from rated match <Rule name="provisionalMatches" /> on, so a newcomer&apos;s big
             early jumps don&apos;t become a permanent peak. <b>Streak</b> is the current run of wins or losses.
           </li>
         </List>
@@ -622,15 +622,15 @@ function Hebrew() {
       <Section id="ladder" title="טבלת הדירוג">
         <List>
           <li>
-            <b>דירוג</b>: שחקנים עם לפחות <Provisional /> משחקים מדורגים ששיחקו ב-
-            <Num>{INACTIVE_AFTER_DAYS}</Num> הימים האחרונים, לפי הדירוג.
+            <b>דירוג</b>: שחקנים עם לפחות <Rule name="provisionalMatches" /> משחקים מדורגים ששיחקו ב-
+            <Rule name="inactiveAfterDays" /> הימים האחרונים, לפי הדירוג.
           </li>
           <li>
-            <b>דירוג זמני</b>: פחות מ-<Provisional /> משחקים מדורגים. מופיעים מתחת לטבלה, בלי מקום, עד
+            <b>דירוג זמני</b>: פחות מ-<Rule name="provisionalMatches" /> משחקים מדורגים. מופיעים מתחת לטבלה, בלי מקום, עד
             שהדירוג מתייצב קצת.
           </li>
           <li>
-            <b>לא פעילים</b>: בלי משחק יותר מ-<Num>{INACTIVE_AFTER_DAYS}</Num> יום. מוסתרים מאחורי כפתור. הדירוג נשמר,
+            <b>לא פעילים</b>: בלי משחק יותר מ-<Rule name="inactiveAfterDays" /> יום. מוסתרים מאחורי כפתור. הדירוג נשמר,
             והשחקן חוזר לטבלה במשחק הבא שלו.
           </li>
           <li>
@@ -638,7 +638,7 @@ function Hebrew() {
           </li>
           <li>הדירוג מוצג מעוגל, אבל הסדר נקבע לפי הערך המדויק. בתיקו מוחלט: קודם מי ששיחק יותר משחקים מדורגים, ואז לפי השם.</li>
           <li>
-            <b>שיא</b> הוא הדירוג הגבוה ביותר מהמשחק המדורג ה-<Provisional /> והלאה, כדי שהקפיצות
+            <b>שיא</b> הוא הדירוג הגבוה ביותר מהמשחק המדורג ה-<Rule name="provisionalMatches" /> והלאה, כדי שהקפיצות
             הגדולות של ההתחלה לא יהפכו לשיא קבוע. <b>רצף</b> הוא רצף הניצחונות או ההפסדים הנוכחי.
           </li>
         </List>

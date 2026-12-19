@@ -14,7 +14,7 @@ const TODAY = "2026-12-16";
 describe.skipIf(!hasLegacyData)("replay vs the Python simulation (Day-1 ladder)", () => {
   const { roster, rated } = loadLegacy();
   // The simulation used the original cutoff of 5 rated matches.
-  const result = replay([...roster], rated, 5);
+  const result = replay([...roster], rated, { provisionalMatches: 5 });
   const players: ReplayPlayer[] = [...roster].map((id) => ({ id, name: id, status: "active" }));
   const ladder = withNow(result, players, TODAY);
   const byId = Object.fromEntries(ladder.map((e) => [e.id, e]));
@@ -80,9 +80,9 @@ describe("replay determinism and history edits", () => {
 describe("peak only counts once established", () => {
   it("is null for the first 4 matches and tracks from the 5th", () => {
     const ms = [1, 2, 3, 4, 5, 6].map((i) => mk(`m${i}`, "a", "b", `2026-01-0${i}`));
-    const after4 = replay(["a", "b"], ms.slice(0, 4), 5);
+    const after4 = replay(["a", "b"], ms.slice(0, 4), { provisionalMatches: 5 });
     expect(after4.players.a.peak).toBeNull();
-    const after6 = replay(["a", "b"], ms, 5);
+    const after6 = replay(["a", "b"], ms, { provisionalMatches: 5 });
     const ratings = after6.players.a.history.map((h) => h.ratingAfter);
     expect(after6.players.a.peak).toBe(Math.max(...ratings.slice(4)));
     // the early +250-style jumps can't set the peak
@@ -95,13 +95,13 @@ describe("provisional cutoff is the club setting", () => {
   const players: ReplayPlayer[] = ["a", "b"].map((id) => ({ id, name: id, status: "active" }));
   it("defaults to 3: ranked and peak tracked from the 3rd rated match", () => {
     const r = replay(["a", "b"], ms);
-    expect(r.provisionalMatches).toBe(3);
+    expect(r.rules).toEqual({ provisionalMatches: 3, inactiveAfterDays: 60 });
     expect(r.players.a.peak).toBe(r.players.a.history[2].ratingAfter);
     expect(withNow(r, players, "2026-01-04").map((e) => e.section)).toEqual(["established", "established"]);
     expect(withNow(replay(["a", "b"], ms.slice(0, 2)), players, "2026-01-04").every((e) => e.section === "provisional")).toBe(true);
   });
   it("follows a different value", () => {
-    const r = replay(["a", "b"], ms, 4);
+    const r = replay(["a", "b"], ms, { provisionalMatches: 4 });
     expect(r.players.a.peak).toBeNull();
     expect(withNow(r, players, "2026-01-04").every((e) => e.section === "provisional")).toBe(true);
   });
@@ -120,6 +120,12 @@ describe("withNow", () => {
     const r = replay(["a", "b", "c", "n"], ms);
     expect(withNow(r, players, "2026-05-04").find((e) => e.id === "a")?.section).toBe("established");
     expect(withNow(r, players, "2026-05-05").find((e) => e.id === "a")?.section).toBe("inactive");
+  });
+
+  it("uses the club's inactive-after days", () => {
+    const r = replay(["a", "b", "c", "n"], ms, { inactiveAfterDays: 30 });
+    expect(withNow(r, players, "2026-04-04").find((e) => e.id === "a")?.section).toBe("established");
+    expect(withNow(r, players, "2026-04-05").find((e) => e.id === "a")?.section).toBe("inactive");
   });
 
   it("grows RD with idle days but never changes the rating", () => {

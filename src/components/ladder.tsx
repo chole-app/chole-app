@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Dict, Locale } from "@/lib/i18n";
 import { nameIn } from "@/lib/i18n";
 import { isHotStreak } from "@/lib/rating/awards";
-import type { LadderEntry } from "@/lib/rating/replay";
+import type { ClubRules, LadderEntry } from "@/lib/rating/replay";
 import type { PublicPlayer } from "@/server/queries";
 import { Delta, Num } from "./num";
 import { PlayerAvatar } from "./player-avatar";
@@ -15,11 +15,11 @@ export function LadderList({
   t,
   locale,
   meId,
-  provisionalMatches,
+  rules,
 }: {
   ladder: LadderEntry[];
-  /** Rated matches needed to be ranked (club setting). */
-  provisionalMatches: number;
+  /** Club settings, for the section hints. */
+  rules: ClubRules;
   byId: Record<string, PublicPlayer>;
   t: Dict;
   locale: Locale;
@@ -45,14 +45,14 @@ export function LadderList({
       {established.length > 0 && rows(established)}
       {provisional.length > 0 && (
         <section className="space-y-2">
-          <SectionTitle title={t.ladder.provisional} hint={t.ladder.provisionalHint(provisionalMatches)} />
+          <SectionTitle title={t.ladder.provisional} hint={t.ladder.provisionalHint(rules.provisionalMatches)} />
           {rows(provisional, true)}
         </section>
       )}
       {inactive.length > 0 && (
         <UrlDetails param="inactive" className="group space-y-2">
           <summary className="flex cursor-pointer list-none items-center gap-2">
-            <SectionTitle title={`${t.ladder.inactive} (${inactive.length})`} hint={t.ladder.inactiveHint} />
+            <SectionTitle title={`${t.ladder.inactive} (${inactive.length})`} hint={t.ladder.inactiveHint(rules.inactiveAfterDays)} />
             <ChevronDown className="size-4 text-muted-foreground transition group-open:rotate-180" />
           </summary>
           <div className="pt-2">{rows(inactive, true)}</div>

@@ -73,7 +73,7 @@ async function Hello({ searchParams }: { searchParams: PageProps<"/[lang]/hello"
                 {t.hello.bestWin(nameIn(bestOpp, locale))} <Num className="text-muted-foreground">({Math.round(best.rating)})</Num>
               </li>
             )}
-            {entry.section === "inactive" && <li className="text-muted-foreground">{t.hello.inactive}</li>}
+            {entry.section === "inactive" && <li className="text-muted-foreground">{t.hello.inactive(result.rules.inactiveAfterDays)}</li>}
           </ul>
         </>
       )}

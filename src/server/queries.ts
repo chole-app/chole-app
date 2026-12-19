@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { cache } from "react";
 import { clubToday } from "@/lib/dates";
 import { daySummary } from "@/lib/rating/day";
-import { PROVISIONAL_MATCHES, type RatedMatch, type ReplayPlayer, type ReplayResult, replay, withNow } from "@/lib/rating/replay";
+import { type ClubRules, DEFAULT_RULES, type RatedMatch, type ReplayPlayer, type ReplayResult, replay, withNow } from "@/lib/rating/replay";
 import type { GameScore } from "@/lib/validation/match";
 import { avatarUrl, db } from "./db";
 
@@ -93,8 +93,8 @@ interface Snapshot {
   players: PublicPlayer[];
   /** Matches that count for ratings: confirmed only (overdue pending are added per request). */
   matches: PublicMatch[];
-  /** club_settings.provisional_matches */
-  provisionalMatches: number;
+  /** club_settings */
+  rules: ClubRules;
 }
 
 async function rateState(): Promise<{ version: string; overdue: string[] }> {
@@ -108,7 +108,7 @@ async function loadSnapshot(): Promise<Snapshot> {
   const [p, m, c] = await Promise.all([
     db().from("players").select(PLAYER_COLUMNS).order("created_at"),
     db().from("matches").select(MATCH_COLUMNS).eq("status", "confirmed"),
-    db().from("club_settings").select("provisional_matches").maybeSingle(),
+    db().from("club_settings").select("provisional_matches, inactive_after_days").maybeSingle(),
   ]);
   if (p.error) throw new Error(`players: ${p.error.message}`);
   if (m.error) throw new Error(`matches: ${m.error.message}`);
@@ -117,7 +117,10 @@ async function loadSnapshot(): Promise<Snapshot> {
     version: state.version,
     players: p.data.map(toPublicPlayer),
     matches: m.data.map(toPublicMatch),
-    provisionalMatches: c.data?.provisional_matches ?? PROVISIONAL_MATCHES,
+    rules: {
+      provisionalMatches: c.data?.provisional_matches ?? DEFAULT_RULES.provisionalMatches,
+      inactiveAfterDays: c.data?.inactive_after_days ?? DEFAULT_RULES.inactiveAfterDays,
+    },
   };
 }
 
@@ -162,7 +165,7 @@ export const getRatings = cache(async (): Promise<Ratings> => {
   const result = replay(
     snap.players.map((p) => p.id),
     rated.map(toRated),
-    snap.provisionalMatches,
+    snap.rules,
   );
   return {
     players: snap.players,

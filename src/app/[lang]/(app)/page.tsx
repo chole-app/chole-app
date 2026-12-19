@@ -54,7 +54,7 @@ async function Ladder() {
         </h2>
         <HighlightsStrip hl={hl} byId={data.byId} t={t} locale={locale} />
       </section>
-      <LadderList ladder={data.ladder} byId={data.byId} t={t} locale={locale} meId={me?.id} provisionalMatches={data.result.provisionalMatches} />
+      <LadderList ladder={data.ladder} byId={data.byId} t={t} locale={locale} meId={me?.id} rules={data.result.rules} />
     </>
   );
 }

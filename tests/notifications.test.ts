@@ -46,6 +46,10 @@ describe("inactivity warning window", () => {
     expect(inWarningWindow(53)).toBe(true);
     expect(inWarningWindow(60)).toBe(true);
     expect(inWarningWindow(61)).toBe(false);
+    // the club's own setting
+    expect(inWarningWindow(22, 30)).toBe(false);
+    expect(inWarningWindow(23, 30)).toBe(true);
+    expect(inWarningWindow(31, 30)).toBe(false);
   });
 });
 

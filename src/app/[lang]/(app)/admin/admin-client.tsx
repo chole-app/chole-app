@@ -418,10 +418,12 @@ export function PlayersAdmin({
   players,
   activity,
   meId,
+  inactiveAfterDays,
 }: {
   players: AdminPlayer[];
   activity: Record<string, PlayerActivity>;
   meId: string;
+  inactiveAfterDays: number;
 }) {
   const { t, name, locale } = useT();
   const router = useRouter();
@@ -508,7 +510,7 @@ export function PlayersAdmin({
     login: { in: t.admin.showLoggedIn, never: t.admin.showNeverLoggedIn },
     missing: t.admin.missingField,
   };
-  const hint = activeSel === "active" ? t.admin.activeHint : activeSel === "inactive" ? t.admin.inactiveHint : null;
+  const hint = activeSel === "active" ? t.admin.activeHint(inactiveAfterDays) : activeSel === "inactive" ? t.admin.inactiveHint(inactiveAfterDays) : null;
 
   /** WhatsApp invite in the player's own language: a direct chat if we have their number. */
   const inviteUrl = (p: AdminPlayer) => {

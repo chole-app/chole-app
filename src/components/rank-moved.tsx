@@ -15,7 +15,7 @@ export async function RankMoved() {
   return (
     <RankMovedCard
       me={me.id}
-      now={{ rated: mine.rated, rating: mine.rating, rank: mine.rank, order: established.map((e) => e.id), provisionalMatches: result.provisionalMatches }}
+      now={{ rated: mine.rated, rating: mine.rating, rank: mine.rank, order: established.map((e) => e.id), provisionalMatches: result.rules.provisionalMatches }}
       names={names}
     />
   );

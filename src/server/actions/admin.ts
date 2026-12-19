@@ -308,15 +308,27 @@ export async function adminRefreshRatings(): Promise<ActionResult> {
 
 // ------------------------------------------------------------------ club settings
 
-/** Rated matches a player needs before they're ranked (leave "Provisional"). Re-sorts the ladder for everyone. */
-export async function adminSetProvisionalMatches(n: number): Promise<ActionResult> {
+/** Allowed range per setting; the database checks the same bounds. */
+export type ClubSetting = "provisional_matches" | "inactive_after_days";
+const SETTING_RANGE: Record<ClubSetting, [number, number]> = {
+  provisional_matches: [1, 20],
+  inactive_after_days: [7, 365],
+};
+
+/**
+ * provisional_matches: rated matches before a player is ranked. inactive_after_days: days without a match
+ * before they move to Inactive. Either re-sorts the ladder for everyone.
+ */
+export async function adminSetClubSetting(key: ClubSetting, n: number): Promise<ActionResult> {
   return run(async () => {
     const me = await requireAdmin();
-    if (!Number.isInteger(n) || n < 1 || n > 20) throw new ActionError("invalid_number");
-    const { data: before } = await db().from("club_settings").select("provisional_matches").maybeSingle();
-    const { error } = await db().from("club_settings").update({ provisional_matches: n }).eq("id", true);
+    const range = SETTING_RANGE[key];
+    if (!range) throw new ActionError("not_allowed");
+    if (!Number.isInteger(n) || n < range[0] || n > range[1]) throw new ActionError("invalid_number");
+    const { data: before } = await db().from("club_settings").select(key).maybeSingle();
+    const { error } = await db().from("club_settings").update({ [key]: n }).eq("id", true);
     if (error) throw new Error(error.message);
-    await audit(me, "settings.provisional_matches", "system", null, before, { provisional_matches: n });
+    await audit(me, `settings.${key}`, "system", null, before, { [key]: n });
     updateTag("ratings");
     return undefined;
   });

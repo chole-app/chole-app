@@ -10,16 +10,17 @@ import { getLadder } from "./queries";
 export const WARN_DAYS_BEFORE = 7;
 
 /** Days idle at which a player is warned: the last WARN_DAYS_BEFORE days they're still on the ladder. */
-export const inWarningWindow = (idleDays: number) =>
-  idleDays >= INACTIVE_AFTER_DAYS - WARN_DAYS_BEFORE && idleDays <= INACTIVE_AFTER_DAYS;
+export const inWarningWindow = (idleDays: number, inactiveAfterDays = INACTIVE_AFTER_DAYS) =>
+  idleDays >= inactiveAfterDays - WARN_DAYS_BEFORE && idleDays <= inactiveAfterDays;
 
 /**
  * Daily (cron): warns players who are about to move to the inactive list. Each idle stretch is warned
  * about once: the claim on inactivity_warned_for is an atomic UPDATE, so overlapping runs can't double-send.
  */
 export async function warnInactive(): Promise<number> {
-  const { ladder, today } = await getLadder();
-  const due = ladder.filter((e) => e.lastPlayed && inWarningWindow(daysBetween(e.lastPlayed, today)));
+  const { ladder, today, result } = await getLadder();
+  const days = result.rules.inactiveAfterDays;
+  const due = ladder.filter((e) => e.lastPlayed && inWarningWindow(daysBetween(e.lastPlayed, today), days));
   let sent = 0;
   for (const e of due) {
     const last = e.lastPlayed!;
@@ -32,7 +33,7 @@ export async function warnInactive(): Promise<number> {
       .or(`inactivity_warned_for.is.null,inactivity_warned_for.neq.${last}`)
       .select("id");
     if (!data?.length) continue;
-    const by = addDays(last, INACTIVE_AFTER_DAYS);
+    const by = addDays(last, days);
     await notify([e.id], (t) => ({
       title: t.push.inactivity,
       body: t.push.inactivityBody(formatDay(t, last), formatDay(t, by)),

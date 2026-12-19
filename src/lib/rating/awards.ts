@@ -82,7 +82,7 @@ export function monthHighlights(
   const improved = rows
     .filter(
       (r) =>
-        r.ratedBeforeMonth >= result.provisionalMatches &&
+        r.ratedBeforeMonth >= result.rules.provisionalMatches &&
         r.matches >= MOST_IMPROVED_MIN_MATCHES &&
         r.delta > 0,
     )
