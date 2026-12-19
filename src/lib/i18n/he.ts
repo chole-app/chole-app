@@ -242,6 +242,8 @@ export const he: Dict = {
     inactiveAfterDays: "ימים עד מעבר ללא פעילים",
     inactiveAfterDaysHint:
       "שחקנים בלי משחק יותר מזה עוברים לרשימת הלא פעילים (הדירוג נשמר). שבוע לפני הם מקבלים תזכורת.",
+    clearFilters: "ניקוי סינון",
+    clearSearch: "ניקוי חיפוש",
     invalidNumber: (min: number, max: number) => `צריך מספר שלם בין ${min} ל-${max}.`,
     disputes: "ערעורים",
     pendingQueue: "משחקים ממתינים",

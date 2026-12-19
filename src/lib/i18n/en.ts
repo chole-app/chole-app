@@ -244,6 +244,8 @@ export const en = {
     inactiveAfterDays: "Days until inactive",
     inactiveAfterDaysHint:
       "Players with no match for longer than this move to the Inactive list (their rating is kept). They get a reminder a week before.",
+    clearFilters: "Clear filters",
+    clearSearch: "Clear search",
     invalidNumber: (min: number, max: number) => `Enter a whole number from ${min} to ${max}.`,
     disputes: "Disputes",
     pendingQueue: "Pending matches",

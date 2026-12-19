@@ -7,6 +7,7 @@ import {
   Download,
   MessageCircle,
   RefreshCw,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -449,6 +450,11 @@ export function PlayersAdmin({
     if (g === "prof" && next === "complete") setMissing("");
   };
   const clearAll = () => GROUP_KEYS.forEach((g) => setters[g](""));
+  /** Search text and every filter chip. */
+  const clearFilters = () => {
+    setQ("");
+    clearAll();
+  };
   const sortKey: SortKey = sortParam.replace(/^-/, "") === "last"
     ? "last"
     : sortParam.replace(/^-/, "") === "missing"
@@ -667,12 +673,24 @@ export function PlayersAdmin({
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={t.admin.filter}
-          className="lg:max-w-sm"
-        />
+        <div className="relative flex-1 lg:max-w-sm">
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t.admin.filter}
+            className="pe-9"
+          />
+          {q && (
+            <button
+              type="button"
+              onClick={() => setQ("")}
+              aria-label={t.admin.clearSearch}
+              className="absolute inset-y-0 end-0 flex w-9 items-center justify-center rounded-e-md text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
         <Button
           variant="outline"
           className="hidden lg:ms-auto lg:inline-flex"
@@ -715,6 +733,12 @@ export function PlayersAdmin({
             ))}
           </div>
         ))}
+        {(anyFilter || q) && (
+          <Button size="sm" variant="ghost" className="rounded-full text-muted-foreground" onClick={clearFilters}>
+            <X className="size-3.5" aria-hidden />
+            {t.admin.clearFilters}
+          </Button>
+        )}
       </div>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
 
