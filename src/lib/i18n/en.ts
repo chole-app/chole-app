@@ -214,6 +214,7 @@ export const en = {
     textSizeHint: "Bigger text and buttons, on all your devices.",
     textNormal: "Normal",
     textLarge: "Large",
+    textXLarge: "Extra large",
     removePhoto: "Remove photo",
     photoUpdated: "Photo updated",
     photoRemoved: "Photo removed",

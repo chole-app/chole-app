@@ -31,7 +31,7 @@ async function HeaderAuth() {
   if (!me) {
     return (
       <>
-        <TextSizeSync large={false} />
+        <TextSizeSync size={0} />
         <Button asChild size="sm" variant="outline">
           <Link href="/login">{t.nav.login}</Link>
         </Button>
@@ -40,7 +40,7 @@ async function HeaderAuth() {
   }
   return (
     <>
-      <TextSizeSync large={me.largeText} />
+      <TextSizeSync size={me.textSize} />
       {me.role === "admin" && (
         <Button asChild size="sm" variant="ghost">
           <Link href="/admin">{t.nav.admin}</Link>

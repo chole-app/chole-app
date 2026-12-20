@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { AvatarCropDialog } from "@/components/avatar-crop-dialog";
-import { applyLargeText } from "@/lib/text-size";
+import { applyTextSize, TEXT_SIZES, type TextSize } from "@/lib/text-size";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ import {
   savePushSubscription,
   setAdminEmails,
   setEmailNotifications,
-  setLargeText,
+  setTextSize,
   updateMyProfile,
 } from "@/server/actions/profile";
 import { errorText } from "../../matches/[id]/match-actions";
@@ -60,7 +60,7 @@ export interface MyProfile {
   originalUrl: string | null;
   email: string | null;
   emailNotifications: boolean;
-  largeText: boolean;
+  textSize: TextSize;
   /** Admins only (null for players): emails about sign-ups and first logins, and about logged matches. */
   admin: { alerts: boolean; matches: boolean } | null;
 }
@@ -78,7 +78,7 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [pushOn, setPushOn] = useState(false);
   const [emailOn, setEmailOn] = useState(me.emailNotifications);
-  const [large, setLarge] = useState(me.largeText);
+  const [textSize, setSize] = useState<TextSize>(me.textSize);
   const [adminOn, setAdminOn] = useState(me.admin?.alerts ?? false);
   const [adminMatchesOn, setAdminMatchesOn] = useState(me.admin?.matches ?? false);
   useEffect(() => {
@@ -187,15 +187,16 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
     });
 
   /** Applies at once on this device; saved so it follows the player to their other devices. */
-  const pickTextSize = (on: boolean) => {
-    if (on === large) return;
-    setLarge(on);
-    applyLargeText(on);
+  const pickTextSize = (size: TextSize) => {
+    if (size === textSize) return;
+    const before = textSize;
+    setSize(size);
+    applyTextSize(size);
     start(async () => {
-      const r = await setLargeText(on);
+      const r = await setTextSize(size);
       if (!r.ok) {
-        setLarge(!on);
-        applyLargeText(!on);
+        setSize(before);
+        applyTextSize(before);
         toast.error(t.common.error);
       }
     });
@@ -321,23 +322,23 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
               <p className="font-medium">{t.settings.textSize}</p>
               <p className="text-xs text-muted-foreground">{t.settings.textSizeHint}</p>
             </div>
-            <div role="radiogroup" aria-label={t.settings.textSize} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-              {([false, true] as const).map((on) => (
+            <div role="radiogroup" aria-label={t.settings.textSize} className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+              {TEXT_SIZES.map((size) => (
                 <button
-                  key={String(on)}
+                  key={size}
                   type="button"
                   role="radio"
-                  aria-checked={large === on}
-                  onClick={() => pickTextSize(on)}
+                  aria-checked={textSize === size}
+                  onClick={() => pickTextSize(size)}
                   className={cn(
                     "flex flex-col items-center rounded-md py-1.5 transition-colors",
-                    large === on ? "bg-card font-medium text-foreground shadow-sm" : "text-muted-foreground hover:bg-card/60",
+                    textSize === size ? "bg-card font-medium text-foreground shadow-sm" : "text-muted-foreground hover:bg-card/60",
                   )}
                 >
-                  <span aria-hidden className={on ? "text-xl leading-7" : "text-base leading-7"}>
+                  <span aria-hidden className={["text-base", "text-xl", "text-2xl"][size] + " leading-8"}>
                     Aa
                   </span>
-                  <span className="text-xs">{on ? t.settings.textLarge : t.settings.textNormal}</span>
+                  <span className="text-xs">{[t.settings.textNormal, t.settings.textLarge, t.settings.textXLarge][size]}</span>
                 </button>
               ))}
             </div>

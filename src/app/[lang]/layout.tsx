@@ -8,7 +8,7 @@ import { dictFor, dirOf, isLocale, LOCALES } from "@/lib/i18n";
 import { previewMetadata, SITE_URL } from "@/lib/site";
 import { I18nProvider } from "@/components/i18n-provider";
 import { LocaleUrl } from "@/components/locale-url";
-import { LARGE_TEXT_SCRIPT } from "@/lib/text-size";
+import { TEXT_SIZE_SCRIPT } from "@/lib/text-size";
 import { getLocale } from "@/server/i18n";
 import "../globals.css";
 
@@ -56,8 +56,8 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   return (
     <html lang={locale} dir={dir} className={`${rubik.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        {/* Large text before first paint (players.large_text, mirrored in a cookie). */}
-        <script dangerouslySetInnerHTML={{ __html: LARGE_TEXT_SCRIPT }} />
+        {/* Text size before first paint (players.text_size, mirrored in a cookie). */}
+        <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <Direction.DirectionProvider dir={dir}>

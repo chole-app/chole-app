@@ -111,7 +111,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
 
       {isMe && (
         <SettingsSheet
-          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, originalUrl: me.avatarPath === avatarOwnPath(me.id) ? avatarUrl(avatarOriginalPath(me.id), me.avatarVersion) : null, email: me.email, emailNotifications: me.emailNotifications, largeText: me.largeText, admin: me.role === "admin" ? { alerts: me.adminAlertEmails, matches: me.adminMatchEmails } : null }}
+          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, originalUrl: me.avatarPath === avatarOwnPath(me.id) ? avatarUrl(avatarOriginalPath(me.id), me.avatarVersion) : null, email: me.email, emailNotifications: me.emailNotifications, textSize: me.textSize, admin: me.role === "admin" ? { alerts: me.adminAlertEmails, matches: me.adminMatchEmails } : null }}
         />
       )}
 

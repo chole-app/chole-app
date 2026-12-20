@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { applyLargeText, LARGE_TEXT_CLASS } from "@/lib/text-size";
+import { applyTextSize, currentTextSize, TEXT_SIZE_CLASS, type TextSize } from "@/lib/text-size";
 
 /** Keeps this device in step with the player's saved text size (and resets it when logged out). */
-export function TextSizeSync({ large }: { large: boolean }) {
+export function TextSizeSync({ size }: { size: TextSize }) {
   useEffect(() => {
-    if (document.documentElement.classList.contains(LARGE_TEXT_CLASS) !== large) applyLargeText(large);
-    else if (large !== document.cookie.split("; ").includes("large_text=1")) applyLargeText(large);
-  }, [large]);
+    const cls = TEXT_SIZE_CLASS[size];
+    const shown = cls ? document.documentElement.classList.contains(cls) : !document.documentElement.className.match(/text-x?large/);
+    if (!shown || currentTextSize() !== size || document.cookie.includes("large_text=")) applyTextSize(size);
+  }, [size]);
   return null;
 }

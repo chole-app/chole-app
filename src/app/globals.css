@@ -138,9 +138,12 @@
   html {
     @apply font-sans;
   }
-  /* Large text (Settings, lib/text-size.ts): every rem-based size grows, text, buttons and spacing alike. */
-  html.large-text {
+  /* Text size (Settings, lib/text-size.ts): every rem-based size grows, text, buttons and spacing alike. */
+  html.text-large {
     font-size: 115%;
+  }
+  html.text-xlarge {
+    font-size: 130%;
   }
 }
 /* Table tennis loader (components/ping-pong-loader.tsx). One rally (there and back) = 1.2s. */

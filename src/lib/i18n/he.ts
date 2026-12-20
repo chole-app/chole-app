@@ -212,6 +212,7 @@ export const he: Dict = {
     textSizeHint: "טקסט וכפתורים גדולים יותר, בכל המכשירים שלך.",
     textNormal: "רגיל",
     textLarge: "גדול",
+    textXLarge: "גדול מאוד",
     removePhoto: "הסרת תמונה",
     photoUpdated: "התמונה עודכנה",
     photoRemoved: "התמונה הוסרה",
