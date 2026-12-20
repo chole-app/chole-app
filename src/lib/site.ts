@@ -5,13 +5,19 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://chole.club"
 
 /**
  * The public URL of a page: English under /en, Hebrew (the default, which link-preview bots get)
- * without a prefix. This is what the address bar shows (LocaleUrl), so copied links keep their language.
+ * without a prefix. Internal English links carry /en directly (AppLink), and LocaleUrl keeps the
+ * address bar in sync after server redirects.
  */
-export const localizedPath = (locale: Locale, path: string) =>
-  locale === "en" ? `/en${path === "/" ? "" : path}` : path;
+export const stripLocale = (path: string) => {
+  const stripped = path.replace(/^\/(he|en)(?=\/|\?|#|$)/, "");
+  return !stripped || stripped.startsWith("?") || stripped.startsWith("#") ? `/${stripped}` : stripped;
+};
 
-/** The path without a /he or /en prefix. */
-export const stripLocale = (path: string) => path.replace(/^\/(he|en)(?=\/|$)/, "") || "/";
+export const localizedPath = (locale: Locale, path: string) => {
+  const clean = stripLocale(path);
+  if (locale !== "en") return clean;
+  return clean === "/" ? "/en" : clean.startsWith("/?") || clean.startsWith("/#") ? `/en${clean.slice(1)}` : `/en${clean}`;
+};
 
 /** Open Graph tags for link previews (WhatsApp, Telegram, iMessage…), in the page's language. */
 export function previewMetadata(

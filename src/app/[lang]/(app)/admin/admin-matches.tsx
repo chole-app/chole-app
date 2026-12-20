@@ -10,6 +10,7 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { matchesQuery } from "@/lib/i18n";
+import { localizedPath } from "@/lib/site";
 import { useUrlString } from "@/lib/url-state";
 import { adminMatchTransition } from "@/server/actions/admin";
 import type { MatchStatus, PublicMatch } from "@/server/queries";
@@ -176,7 +177,7 @@ export function AdminMatchesTable({
               if (!w || !l) return null;
               const submitter = m.submittedBy ? players[m.submittedBy] : null;
               const games = m.games?.map((g) => (aWon ? `${g.a}-${g.b}` : `${g.b}-${g.a}`)).join(", ");
-              const href = `/matches/${m.id}`;
+              const href = localizedPath(locale, `/matches/${m.id}`);
               return (
                 <tr
                   key={m.id}

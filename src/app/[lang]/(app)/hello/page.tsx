@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { Suspense } from "react";
 import { Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { Suspense } from "react";
 import { Delta, Num } from "@/components/num";
 import { ShareButton } from "@/components/share-button";

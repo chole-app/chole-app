@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { nameIn } from "@/lib/i18n";
 import { requireAdminPage } from "@/server/auth";
 import { auditLog } from "@/server/admin-queries";

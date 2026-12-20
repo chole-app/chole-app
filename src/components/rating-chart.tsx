@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { localizedPath } from "@/lib/site";
+import { AppLink } from "./app-link";
 import { useT } from "./i18n-provider";
 
 export interface ChartPoint {
@@ -57,6 +59,8 @@ export function RatingChart({ points }: { points: ChartPoint[] }) {
   const { t, locale } = useT();
   const router = useRouter();
   const [active, setActive] = useState<number | null>(null);
+  const gestureRef = useRef<{ x: number; y: number; idx: number; wasActive: boolean; moved: boolean; type: string } | null>(null);
+  const pointerDownRef = useRef(false);
   const label = (d: string) => fmtFor(locale).format(new Date(`${d}T00:00:00Z`));
 
   const data = points.map((p) => ({ ...p, rating: Math.round(p.rating) }));
@@ -64,6 +68,7 @@ export function RatingChart({ points }: { points: ChartPoint[] }) {
   const ratings = data.map((d) => d.rating);
   const lo = Math.floor((Math.min(...ratings) - 25) / 50) * 50;
   const hi = Math.ceil((Math.max(...ratings) + 25) / 50) * 50;
+  const ticks = yTicks(lo, hi);
   // Positions in percent of the plot area (the SVG stretches to it; strokes keep their width).
   const x = (i: number) => (n > 1 ? (i / (n - 1)) * 100 : 50);
   const y = (r: number) => ((hi - r) / (hi - lo)) * 100;
@@ -82,13 +87,13 @@ export function RatingChart({ points }: { points: ChartPoint[] }) {
   return (
     <div dir="ltr" className="relative h-56 w-full select-none text-[11px] text-muted-foreground" role="img" aria-label={t.profile.history}>
       {/* Y axis labels */}
-      {yTicks(lo, hi).map((v) => (
+      {ticks.map((v) => (
         <span key={v} className="absolute left-0 w-9 -translate-y-1/2 text-right tabular-nums" style={{ top: `calc(0.5rem + (100% - 2rem) * ${y(v) / 100})` }}>
           {v}
         </span>
       ))}
       {/* X axis labels */}
-      <div className="absolute inset-x-0 bottom-0 ms-11 me-2 h-5">
+      <div className="absolute bottom-0 left-11 right-2 h-5">
         {xTickIdx.map((i, k) => (
           <span
             key={i}
@@ -106,13 +111,38 @@ export function RatingChart({ points }: { points: ChartPoint[] }) {
       {/* Plot area */}
       <div
         className="absolute top-2 right-2 bottom-6 left-11 cursor-pointer touch-pan-y"
-        onPointerMove={(e) => setActive(indexAt(e))}
-        onPointerDown={(e) => setActive(indexAt(e))}
-        onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
-        onClick={(e) => router.push(`/matches/${data[indexAt(e)].matchId}`)}
+        onPointerDown={(e) => {
+          const idx = indexAt(e);
+          pointerDownRef.current = true;
+          gestureRef.current = { x: e.clientX, y: e.clientY, idx, wasActive: active === idx, moved: false, type: e.pointerType };
+          setActive(idx);
+        }}
+        onPointerMove={(e) => {
+          const g = gestureRef.current;
+          if (g && (Math.abs(e.clientX - g.x) > 8 || Math.abs(e.clientY - g.y) > 8)) g.moved = true;
+          if (e.pointerType === "mouse" || e.buttons > 0 || pointerDownRef.current) setActive(indexAt(e));
+        }}
+        onPointerUp={() => {
+          pointerDownRef.current = false;
+        }}
+        onPointerCancel={() => {
+          pointerDownRef.current = false;
+          gestureRef.current = null;
+        }}
+        onPointerLeave={(e) => {
+          pointerDownRef.current = false;
+          if (e.pointerType === "mouse") setActive(null);
+        }}
+        onClick={(e) => {
+          const g = gestureRef.current;
+          gestureRef.current = null;
+          if (g?.moved) return;
+          if (g && g.type !== "mouse" && !g.wasActive) return;
+          router.push(localizedPath(locale, `/matches/${data[indexAt(e)].matchId}`));
+        }}
       >
         <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          {yTicks(lo, hi).map((v) => (
+          {ticks.map((v) => (
             <line key={v} x1={0} x2={100} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
           ))}
           {a && (
@@ -135,8 +165,11 @@ export function RatingChart({ points }: { points: ChartPoint[] }) {
               className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-accent"
               style={{ left: `${x(active!)}%`, top: `${y(a.rating)}%` }}
             />
-            <div
-              className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow"
+            <AppLink
+              href={`/matches/${a.matchId}`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute z-10 max-w-[200px] whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow"
               dir={locale === "he" ? "rtl" : "ltr"}
               style={{
                 left: `${x(active!)}%`,
@@ -145,10 +178,10 @@ export function RatingChart({ points }: { points: ChartPoint[] }) {
               }}
             >
               <div className="font-semibold tabular-nums">{a.rating}</div>
-              <div className="text-muted-foreground">
+              <div className="truncate text-muted-foreground">
                 {label(a.date)} · {a.won ? "✓" : "✗"} {a.opponent}
               </div>
-            </div>
+            </AppLink>
           </>
         )}
       </div>

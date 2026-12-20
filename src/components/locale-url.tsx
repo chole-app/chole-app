@@ -7,9 +7,9 @@ import { useT } from "./i18n-provider";
 
 /**
  * Keeps the language in the address bar: /en/... on English pages, no prefix on Hebrew ones.
- * Internal links stay unprefixed (proxy.ts renders them by the cookie); after each navigation this
- * rewrites the URL in place with history.replaceState, which Next.js syncs with its router. A link
- * copied from the browser, a reload or a WhatsApp preview then all get the same language.
+ * Internal English links already carry /en/... (AppLink); this syncs the URL in place after server
+ * redirects (which don't know the client's prefix), so a copied link, reload or WhatsApp preview all
+ * get the same language.
  */
 export function LocaleUrl() {
   const { locale } = useT();

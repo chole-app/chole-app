@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { Suspense } from "react";
 import { HighlightsStrip } from "@/components/highlights";
 import { LadderList } from "@/components/ladder";

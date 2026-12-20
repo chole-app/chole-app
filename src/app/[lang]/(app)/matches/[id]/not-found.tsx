@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { getT } from "@/server/i18n";
 
 export default async function MatchNotFound() {

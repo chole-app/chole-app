@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, X } from "lucide-react";
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -112,7 +112,7 @@ export function LogMatch({
       const r = await confirmMatch(id);
       if (!r.ok) { toast.error(errText(r.error)); return; }
       toast.success(t.matches.confirmedToast);
-      router.push(`/matches/${id}`);
+      router.push(localizedPath(locale, `/matches/${id}`));
     });
 
   if (!opp) {
@@ -248,7 +248,7 @@ export function LogMatch({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!logged} onOpenChange={(o) => !o && logged && router.push(`/matches/${logged.id}`)}>
+      <Dialog open={!!logged} onOpenChange={(o) => !o && logged && router.push(localizedPath(locale, `/matches/${logged.id}`))}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t.log.logged}</DialogTitle>
@@ -269,7 +269,7 @@ export function LogMatch({
                 </a>
               </Button>
             )}
-            <Button variant="outline" onClick={() => logged && router.push(`/matches/${logged.id}`)}>
+            <Button variant="outline" onClick={() => logged && router.push(localizedPath(locale, `/matches/${logged.id}`))}>
               {t.log.done}
             </Button>
           </DialogFooter>

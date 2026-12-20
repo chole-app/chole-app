@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { Suspense } from "react";
 import { MatchRow } from "@/components/match-row";
 import { RankMoved } from "@/components/rank-moved";

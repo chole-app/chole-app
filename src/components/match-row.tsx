@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import type { Dict, Locale } from "@/lib/i18n";
 import { nameIn } from "@/lib/i18n";
 import type { MatchDelta } from "@/lib/rating/replay";

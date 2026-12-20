@@ -1,6 +1,6 @@
 import { Flame, PlusCircle, Rocket, Swords, TrendingUp } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { formatDate, MatchRow } from "@/components/match-row";

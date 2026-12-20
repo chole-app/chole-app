@@ -1,5 +1,5 @@
 import { ChevronDown, Flame } from "lucide-react";
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import type { Dict, Locale } from "@/lib/i18n";
 import { nameIn } from "@/lib/i18n";
 import { isHotStreak } from "@/lib/rating/awards";

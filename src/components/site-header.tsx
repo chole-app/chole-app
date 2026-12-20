@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { Suspense } from "react";
 import { getMe } from "@/server/auth";
 import { TextSizeSync } from "./text-size-sync";

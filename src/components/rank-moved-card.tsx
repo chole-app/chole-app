@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { useEffect, useState } from "react";
 import { type RankChange, rankChange, type RankSnapshot } from "@/lib/rank-moved";
 import { useT } from "./i18n-provider";

@@ -1,10 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
-// 1. Locale: English pages show /en/... in the address bar (LocaleUrl adds it after each navigation),
-//    Hebrew pages have no prefix. So a link copied from the browser carries its language, and link
-//    previews (WhatsApp etc., which send no cookie) come out in it. Internal links stay unprefixed:
-//    for those the `lang` cookie picks the hidden /[lang] root segment via a rewrite.
+// 1. Locale: English pages use /en/... (internal English links carry /en via AppLink, and LocaleUrl
+//    syncs the address bar after server redirects), Hebrew pages have no prefix. So a link copied from
+//    the browser carries its language, and link previews (WhatsApp etc., which send no cookie) come out
+//    in it. Unprefixed requests use the `lang` cookie to pick the hidden /[lang] root segment via rewrite.
 // 2. Auth: refreshes the Supabase session cookie (Server Components can't write cookies).
 
 const LOCALES = new Set(["he", "en"]);

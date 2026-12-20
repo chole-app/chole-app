@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AppLink as Link } from "@/components/app-link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { DayAwards, DayTable } from "@/components/day-board";

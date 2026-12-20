@@ -172,7 +172,7 @@ export function EnterMatch({
   players: Pickable[];
   today: string;
 }) {
-  const { t, name } = useT();
+  const { t, name, locale } = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [a, setA] = useState<string | null>(null);
@@ -241,7 +241,7 @@ export function EnterMatch({
                   if (!r.ok) return void setError(errorText(t, r.error));
                   toast.success(t.admin.saved);
                   setOpen(false);
-                  router.push(`/matches/${r.data.id}`);
+                  router.push(localizedPath(locale, `/matches/${r.data.id}`));
                 })
               }
             >
