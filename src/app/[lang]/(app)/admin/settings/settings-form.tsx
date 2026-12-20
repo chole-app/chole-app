@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
@@ -23,7 +22,6 @@ export function ClubSettingForm({
   label: string;
 }) {
   const { t } = useT();
-  const router = useRouter();
   const [n, setN] = useState(String(value));
   const [pending, start] = useTransition();
   const parsed = Number(n);
@@ -40,7 +38,6 @@ export function ClubSettingForm({
             return void toast.error(r.error === "invalid_number" ? t.admin.invalidNumber(min, max) : errorText(t, r.error));
           }
           toast.success(t.admin.saved);
-          router.refresh();
         });
       }}
     >

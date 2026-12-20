@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { after } from "next/server";
 import { clubToday } from "@/lib/dates";
 import { type Dict, formatDay } from "@/lib/i18n";
@@ -101,7 +101,12 @@ export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>
       .single();
     if (error) throw new Error(error.message);
 
-    if (me.lastBestOf !== input.bestOf) await db().from("players").update({ last_best_of: input.bestOf }).eq("id", me.id);
+    // Only pre-selects "best of" next time: not worth making the player wait for it.
+    if (me.lastBestOf !== input.bestOf) {
+      after(async () => {
+        await db().from("players").update({ last_best_of: input.bestOf }).eq("id", me.id);
+      });
+    }
 
     notifyLater([opp.id], (t, name) => ({
       title: t.push.matchLogged(name(me)),
@@ -139,6 +144,7 @@ export async function disputeMatch(id: string, reason: string): Promise<ActionRe
     if (isSubmitter) throw new ActionError("not_allowed");
     const why = reason.trim().slice(0, 500);
     await updatePending(id, { status: "disputed", dispute_reason: why || null });
+    refresh(); // pending matches aren't in the cached snapshot: re-render the page in this response
     notifyLater([opponentId], (t, name) => ({ title: t.push.matchDisputed(name(me)), url: `/matches/${id}` }));
     after(async () => {
       const admins = (await adminIds()).filter((a) => a !== me.id && a !== opponentId);
@@ -153,6 +159,7 @@ export async function cancelMatch(id: string): Promise<ActionResult> {
     const { me, isSubmitter, opponentId } = await loadForPlayer(id);
     if (!isSubmitter) throw new ActionError("not_allowed");
     await updatePending(id, { status: "cancelled", cancelled_at: new Date().toISOString() });
+    refresh();
     notifyLater([opponentId], (t, name) => ({ title: t.push.matchCancelled(name(me)), url: `/matches/${id}` }), {
       email: false,
     });
@@ -175,6 +182,7 @@ export async function editMatch(id: string, input: Omit<LogInput, "opponentId" |
       played_on: input.playedOn,
       auto_confirm_at: new Date(Date.now() + DAY_MS).toISOString(),
     });
+    refresh();
     notifyLater([opponentId], (t, name) => ({
       title: t.push.matchEdited(name(me)),
       body: t.push.matchEditedBody,

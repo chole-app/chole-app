@@ -53,8 +53,9 @@ export function QuickActions({ id, status, className }: { id: string; status: Ma
           onClick={() =>
             start(async () => {
               const r = await adminMatchTransition(id, kind);
-              if (!r.ok) toast.error(errorText(t, r.error));
-              else toast.success(t.admin.saved);
+              if (r.ok) return void toast.success(t.admin.saved);
+              // On success the action's response already carries the updated page.
+              toast.error(errorText(t, r.error));
               router.refresh();
             })
           }

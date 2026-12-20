@@ -32,16 +32,26 @@ export async function updateMyProfile(input: {
 const ownPath = avatarOwnPath;
 
 /**
- * Step 2: a signed upload URL for the caller's own file only: the cropped photo, or ("original") the full
- * photo it was cropped from, so the crop can be changed later.
+ * Step 2: signed upload URLs for the caller's own files only: the cropped photo and, with `original`, the
+ * full photo it was cropped from (so the crop can be changed later). One call, so the client can upload both
+ * at once.
  */
-export async function avatarUploadUrl(kind: "avatar" | "original" = "avatar"): Promise<ActionResult<{ signedUrl: string }>> {
+export async function avatarUploadUrls(
+  original: boolean,
+): Promise<ActionResult<{ avatar: string; original: string | null }>> {
   return run(async () => {
     const me = await requirePlayer();
-    const path = kind === "original" ? avatarOriginalPath(me.id) : ownPath(me.id);
-    const { data, error } = await db().storage.from("avatars").createSignedUploadUrl(path, { upsert: true });
-    if (error || !data) throw new Error(error?.message ?? "no signed url");
-    return { signedUrl: data.signedUrl };
+    const sign = async (path: string) => {
+      const { data, error } = await db().storage.from("avatars").createSignedUploadUrl(path, { upsert: true });
+      if (error || !data) throw new Error(error?.message ?? "no signed url");
+      return data.signedUrl;
+    };
+    const [avatar, orig] = await Promise.all([
+      sign(ownPath(me.id)),
+      // Best effort: without it, a later "Edit photo" just starts from the cropped photo.
+      original ? sign(avatarOriginalPath(me.id)).catch(() => null) : null,
+    ]);
+    return { avatar, original: orig };
   });
 }
 

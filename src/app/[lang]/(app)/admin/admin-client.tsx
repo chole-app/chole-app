@@ -62,7 +62,6 @@ import { errorText } from "../matches/[id]/match-actions";
 
 export function RefreshRatingsButton() {
   const { t } = useT();
-  const router = useRouter();
   const [pending, start] = useTransition();
   return (
     <Button
@@ -74,7 +73,6 @@ export function RefreshRatingsButton() {
           const r = await adminRefreshRatings();
           if (!r.ok) return void toast.error(errorText(t, r.error));
           toast.success(t.admin.refreshed);
-          router.refresh();
         })
       }
     >
@@ -427,7 +425,6 @@ export function PlayersAdmin({
   inactiveAfterDays: number;
 }) {
   const { t, name, locale } = useT();
-  const router = useRouter();
   const [q, setQ] = useUrlString("q");
   const [activeSel, setAct] = useUrlString("act");
   const [prof, setProf] = useUrlString("prof");
@@ -587,7 +584,6 @@ export function PlayersAdmin({
       const r = await fn();
       if (!r.ok) return void toast.error(errorText(t, r.error));
       toast.success(t.admin.saved);
-      router.refresh();
     });
 
   const actions = (p: AdminPlayer) => (
@@ -943,7 +939,6 @@ export function PlayersAdmin({
                 if (!r.ok) return errorText(t, r.error);
                 toast.success(t.admin.saved);
                 setEditing(null);
-                router.refresh();
                 return null;
               }}
             />

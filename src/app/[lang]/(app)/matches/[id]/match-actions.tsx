@@ -158,8 +158,10 @@ export function PlayerMatchActions({
   const act = (fn: () => Promise<{ ok: boolean; error?: string }>, success: string) =>
     start(async () => {
       const r = await fn();
-      if (!r.ok) toast.error(errorText(t, (r as { error: string }).error));
-      else toast.success(success);
+      if (r.ok) return void toast.success(success);
+      // On success the action's response already carries the updated page; on an error (e.g. the
+      // match changed meanwhile) refresh to show what happened.
+      toast.error(errorText(t, (r as { error: string }).error));
       router.refresh();
     });
 
@@ -249,7 +251,6 @@ export function PlayerMatchActions({
             });
             if (!r.ok) return errorText(t, r.error);
             toast.success(t.admin.saved);
-            router.refresh();
             return null;
           }}
         />
@@ -282,8 +283,8 @@ export function AdminMatchActions({
   const go = (kind: Parameters<typeof adminMatchTransition>[1]) =>
     start(async () => {
       const r = await adminMatchTransition(matchId, kind);
-      if (!r.ok) toast.error(errorText(t, r.error));
-      else toast.success(t.admin.saved);
+      if (r.ok) return void toast.success(t.admin.saved);
+      toast.error(errorText(t, r.error));
       router.refresh();
     });
 
@@ -327,7 +328,6 @@ export function AdminMatchActions({
             });
             if (!r.ok) return errorText(t, r.error);
             toast.success(t.admin.saved);
-            router.refresh();
             return null;
           }}
         />

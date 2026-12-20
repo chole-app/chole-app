@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { after } from "next/server";
 import { isEmail, normalizeEmail, normalizePhone } from "@/lib/contact";
 import { clubToday } from "@/lib/dates";
@@ -277,6 +277,7 @@ export async function adminSetRole(id: string, role: "player" | "admin"): Promis
     const { data, error } = await db().from("players").update({ role }).eq("id", id).select("*").single();
     if (error) throw new Error(error.message);
     await audit(me, role === "admin" ? "player.make_admin" : "player.remove_admin", "player", id, before, data);
+    refresh(); // role isn't in the cached snapshot: re-render the admin page in this response
     return undefined;
   });
 }

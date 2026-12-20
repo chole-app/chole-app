@@ -1,7 +1,6 @@
 "use client";
 
 import { Settings } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
@@ -37,7 +36,7 @@ import { signOut } from "@/server/actions/auth";
 import {
   avatarCommit,
   avatarRemove,
-  avatarUploadUrl,
+  avatarUploadUrls,
   deletePushSubscription,
   savePushSubscription,
   setAdminEmails,
@@ -67,7 +66,6 @@ export interface MyProfile {
 
 export function SettingsSheet({ me }: { me: MyProfile }) {
   const { t, locale, name } = useT();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [nameEn, setNameEn] = useState(me.displayName);
   const [nameHe, setNameHe] = useState(me.displayNameHe ?? "");
@@ -105,7 +103,6 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
       });
       if (!r.ok) return void toast.error(errorText(t, r.error));
       toast.success(t.settings.saved);
-      router.refresh();
     });
 
   /** A photo waiting in the crop dialog; `fresh` = newly picked (its full version gets kept too). */
@@ -140,21 +137,22 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
       const fresh = cropping?.fresh ?? true;
       setCropping(null);
       try {
-        if (fresh) {
-          // Best effort: without it, a later "Edit photo" just starts from the cropped photo.
-          const original = await toOriginalWebp(file).catch(() => null);
-          const ou = original && (await avatarUploadUrl("original"));
-          if (original && ou?.ok) await put(ou.data.signedUrl, original).catch(() => null);
-        }
-        const blob = await toAvatarWebp(file, crop);
-        const url = await avatarUploadUrl();
-        if (!url.ok) return void toast.error(errorText(t, url.error));
-        const res = await put(url.data.signedUrl, blob);
+        // Both encodes, the signed URLs and both uploads run at the same time. The full photo is best
+        // effort: without it, a later "Edit photo" just starts from the cropped photo.
+        const [blob, original, urls] = await Promise.all([
+          toAvatarWebp(file, crop),
+          fresh ? toOriginalWebp(file).catch(() => null) : null,
+          avatarUploadUrls(fresh),
+        ]);
+        if (!urls.ok) return void toast.error(errorText(t, urls.error));
+        const [res] = await Promise.all([
+          put(urls.data.avatar, blob),
+          original && urls.data.original ? put(urls.data.original, original).catch(() => null) : null,
+        ]);
         if (!res.ok) return void toast.error(t.common.error);
         const c = await avatarCommit();
         if (!c.ok) return void toast.error(errorText(t, c.error));
         toast.success(t.settings.photoUpdated);
-        router.refresh();
       } catch {
         toast.error(t.common.error);
       }
@@ -165,7 +163,6 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
       const r = await avatarRemove();
       if (!r.ok) return void toast.error(errorText(t, r.error));
       toast.success(t.settings.photoRemoved);
-      router.refresh();
     });
 
   const togglePush = (on: boolean) =>
