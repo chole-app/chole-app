@@ -22,8 +22,8 @@ export default async function LogPage() {
 }
 
 async function Logger() {
-  const me = await requirePlayerPage("/log");
-  const r = await getRatings();
+  // The ratings are public: read them while the login is checked.
+  const [me, r] = await Promise.all([requirePlayerPage("/log"), getRatings()]);
   const g = (id: string) => {
     const s = r.result.players[id];
     const x = glickoAsOf(s, r.today);

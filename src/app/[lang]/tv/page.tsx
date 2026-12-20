@@ -11,7 +11,7 @@ import { nameIn } from "@/lib/i18n";
 import { isHotStreak, monthHighlights } from "@/lib/rating/awards";
 import { compareMatches } from "@/lib/rating/replay";
 import { getT } from "@/server/i18n";
-import { getDay, getLadder, replayPlayers, toRated } from "@/server/queries";
+import { getToday, getLadder, replayPlayers, toRated } from "@/server/queries";
 import { TvRuntime } from "./tv-client";
 
 export const metadata: Metadata = { title: "TV" };
@@ -43,9 +43,8 @@ export default async function TvPage() {
 }
 
 async function Board() {
-  const ladderP = getLadder();
-  const dayP = ladderP.then((d) => getDay(d.today));
-  const [{ t, locale }, data] = await Promise.all([getT(), ladderP]);
+  const dayP = getToday();
+  const [{ t, locale }, data] = await Promise.all([getT(), getLadder()]);
   const hl = monthHighlights(data.result, replayPlayers(data.players), monthOf(data.today), { excludeDeactivated: true });
   const ladder = data.ladder.filter((e) => e.section === "established" || e.section === "provisional").slice(0, 20);
   const latest = [...data.rated].sort((x, y) => compareMatches(toRated(y), toRated(x))).slice(0, 8);

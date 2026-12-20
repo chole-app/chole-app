@@ -6,20 +6,21 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useT } from "./i18n-provider";
 
-export function BottomNav({ badge = 0 }: { badge?: number }) {
+export function BottomNav({ badge = 0, meId }: { badge?: number; meId?: string }) {
   const path = usePathname().replace(/^\/(he|en)(?=\/|$)/, "") || "/";
-  return <BottomNavView path={path} badge={badge} />;
+  return <BottomNavView path={path} badge={badge} meId={meId} />;
 }
 
 /** Hook-free view: also the static-shell fallback (no URL access while prerendering). */
-export function BottomNavView({ path, badge = 0 }: { path: string | null; badge?: number }) {
+export function BottomNavView({ path, badge = 0, meId }: { path: string | null; badge?: number; meId?: string }) {
   const { t } = useT();
   const p = path ?? "";
   const items = [
     { href: "/", label: t.nav.ladder, icon: ListOrdered, active: p === "/" },
     { href: "/log", label: t.nav.log, icon: PlusCircle, active: p === "/log" || p.startsWith("/log/") },
     { href: "/matches", label: t.nav.matches, icon: Swords, active: p.startsWith("/matches"), badge },
-    { href: "/me", label: t.nav.profile, icon: UserRound, active: p.startsWith("/players") || p === "/me" },
+    // Straight to my profile when known: /me is a redirect (an extra round trip). Logged out, /me asks to log in.
+    { href: meId ? `/players/${meId}` : "/me", label: t.nav.profile, icon: UserRound, active: p.startsWith("/players") || p === "/me" },
   ];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">

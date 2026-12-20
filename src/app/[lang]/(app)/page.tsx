@@ -9,7 +9,7 @@ import { monthOf } from "@/lib/dates";
 import { monthHighlights } from "@/lib/rating/awards";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
-import { getDay, getLadder, replayPlayers } from "@/server/queries";
+import { getToday, getLadder, replayPlayers } from "@/server/queries";
 
 export default async function LadderPage() {
   const { t } = await getT();
@@ -32,8 +32,7 @@ export default async function LadderPage() {
 }
 
 async function Ladder() {
-  const ladderP = getLadder();
-  const [{ t, locale }, data, me, day] = await Promise.all([getT(), ladderP, getMe(), ladderP.then((d) => getDay(d.today))]);
+  const [{ t, locale }, data, me, day] = await Promise.all([getT(), getLadder(), getMe(), getToday()]);
   const month = monthOf(data.today);
   const hl = monthHighlights(data.result, replayPlayers(data.players), month, { excludeDeactivated: true });
   const [y, m] = month.split("-").map(Number);

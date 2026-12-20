@@ -20,7 +20,7 @@ import { type ClubRules, DEFAULT_RULES } from "@/lib/rating/replay";
 import { previewMetadata } from "@/lib/site";
 import { MAX_BACKDATE_DAYS } from "@/lib/validation/match";
 import { getLocale } from "@/server/i18n";
-import { getRatings } from "@/server/queries";
+import { getClubRules } from "@/server/queries";
 
 // How the rating is calculated and what was imported from previous matches. The worked examples are computed
 // with the same Glicko-2 code the ladder uses, so they can't drift from the real numbers.
@@ -90,8 +90,8 @@ function Rule({ name }: { name: keyof ClubRules }) {
 }
 
 async function RuleLive({ name }: { name: keyof ClubRules }) {
-  const r = await getRatings();
-  return <Num>{r.result.rules[name]}</Num>;
+  const rules = await getClubRules();
+  return <Num>{rules[name]}</Num>;
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {

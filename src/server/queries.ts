@@ -103,12 +103,37 @@ async function rateState(): Promise<{ version: string; overdue: string[] }> {
   return data as { version: string; overdue: string[] };
 }
 
+const CLUB_SETTINGS_COLUMNS = "provisional_matches, inactive_after_days, bo5_weight_pct, bo7_weight_pct, starting_rating";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const toRules = (c: any): ClubRules => ({
+  provisionalMatches: c?.provisional_matches ?? DEFAULT_RULES.provisionalMatches,
+  inactiveAfterDays: c?.inactive_after_days ?? DEFAULT_RULES.inactiveAfterDays,
+  bo5WeightPct: c?.bo5_weight_pct ?? DEFAULT_RULES.bo5WeightPct,
+  bo7WeightPct: c?.bo7_weight_pct ?? DEFAULT_RULES.bo7WeightPct,
+  startingRating: c?.starting_rating ?? DEFAULT_RULES.startingRating,
+});
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+/**
+ * Just the club settings (How it works, admin settings), without the whole ladder. Cached with the ratings
+ * tag: adminSetClubSetting and the admin "Refresh ratings" button call updateTag('ratings').
+ */
+export async function getClubRules(): Promise<ClubRules> {
+  "use cache";
+  cacheTag("ratings");
+  cacheLife("hours");
+  const { data, error } = await db().from("club_settings").select(CLUB_SETTINGS_COLUMNS).maybeSingle();
+  if (error) throw new Error(`club_settings: ${error.message}`);
+  return toRules(data);
+}
+
 async function loadSnapshot(): Promise<Snapshot> {
   const state = await rateState();
   const [p, m, c] = await Promise.all([
     db().from("players").select(PLAYER_COLUMNS).order("created_at"),
     db().from("matches").select(MATCH_COLUMNS).eq("status", "confirmed"),
-    db().from("club_settings").select("provisional_matches, inactive_after_days, bo5_weight_pct, bo7_weight_pct, starting_rating").maybeSingle(),
+    db().from("club_settings").select(CLUB_SETTINGS_COLUMNS).maybeSingle(),
   ]);
   if (p.error) throw new Error(`players: ${p.error.message}`);
   if (m.error) throw new Error(`matches: ${m.error.message}`);
@@ -117,13 +142,7 @@ async function loadSnapshot(): Promise<Snapshot> {
     version: state.version,
     players: p.data.map(toPublicPlayer),
     matches: m.data.map(toPublicMatch),
-    rules: {
-      provisionalMatches: c.data?.provisional_matches ?? DEFAULT_RULES.provisionalMatches,
-      inactiveAfterDays: c.data?.inactive_after_days ?? DEFAULT_RULES.inactiveAfterDays,
-      bo5WeightPct: c.data?.bo5_weight_pct ?? DEFAULT_RULES.bo5WeightPct,
-      bo7WeightPct: c.data?.bo7_weight_pct ?? DEFAULT_RULES.bo7WeightPct,
-      startingRating: c.data?.starting_rating ?? DEFAULT_RULES.startingRating,
-    },
+    rules: toRules(c.data),
   };
 }
 
@@ -215,7 +234,7 @@ export async function getPendingOn(day: string): Promise<PublicMatch[]> {
 }
 
 /** Pending/disputed matches involving a player (the "Action required" list). */
-export async function getOpenMatchesFor(playerId: string): Promise<PublicMatch[]> {
+export const getOpenMatchesFor = cache(async (playerId: string): Promise<PublicMatch[]> => {
   const { data } = await db()
     .from("matches")
     .select(MATCH_COLUMNS)
@@ -223,7 +242,18 @@ export async function getOpenMatchesFor(playerId: string): Promise<PublicMatch[]
     .or(`player_a_id.eq.${playerId},player_b_id.eq.${playerId}`)
     .order("created_at", { ascending: false });
   return (data ?? []).map(toPublicMatch);
-}
+});
+
+/** The nav badge: pending matches the other player logged, waiting for this player's confirmation. A count only. */
+export const countAwaitingMe = cache(async (playerId: string): Promise<number> => {
+  const { count } = await db()
+    .from("matches")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending")
+    .neq("submitted_by", playerId)
+    .or(`player_a_id.eq.${playerId},player_b_id.eq.${playerId}`);
+  return count ?? 0;
+});
 
 export interface ExternalResult {
   id: string;
@@ -255,6 +285,12 @@ export async function getExternalResults(playerId: string): Promise<ExternalResu
 // ------------------------------------------------------------------ one club day (/today, /tv/today)
 
 /** The day's results: counted matches plus those still pending (newest first), and its table and awards. */
+/** Today's club-night data, started together with the ladder rather than after it (getRatings is shared per request). */
+export async function getToday() {
+  await connection(); // the clock: request time
+  return getDay(clubToday());
+}
+
 export async function getDay(day: string) {
   const [r, pendingOn] = await Promise.all([getRatings(), getPendingOn(day)]);
   const counted = r.rated.filter((m) => m.playedOn === day);

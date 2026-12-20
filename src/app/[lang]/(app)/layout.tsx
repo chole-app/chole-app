@@ -6,7 +6,7 @@ import { ScrollRestore } from "@/components/scroll-restore";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { getMe } from "@/server/auth";
-import { getOpenMatchesFor } from "@/server/queries";
+import { countAwaitingMe } from "@/server/queries";
 
 export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
   return (
@@ -34,9 +34,8 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
 async function NavWithBadge() {
   const me = await getMe();
   if (!me) return <BottomNav />;
-  const open = await getOpenMatchesFor(me.id);
-  const n = open.filter((m) => m.status === "pending" && m.submittedBy !== me.id).length;
-  return <BottomNav badge={n} />;
+  const n = await countAwaitingMe(me.id);
+  return <BottomNav badge={n} meId={me.id} />;
 }
 
 async function InstallPromptGate() {

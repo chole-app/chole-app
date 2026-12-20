@@ -1,17 +1,17 @@
 import { requireAdminPage } from "@/server/auth";
 import { getT } from "@/server/i18n";
-import { getRatings } from "@/server/queries";
+import { getClubRules } from "@/server/queries";
 import { ClubSettingForm } from "./settings-form";
 
 export default async function AdminSettingsPage() {
   await requireAdminPage("/admin/settings");
-  const [{ t }, r] = await Promise.all([getT(), getRatings()]);
+  const [{ t }, rules] = await Promise.all([getT(), getClubRules()]);
   const settings = [
     {
       key: "starting_rating" as const,
       title: t.admin.startingRating,
       hint: t.admin.startingRatingHint,
-      value: r.result.rules.startingRating,
+      value: rules.startingRating,
       min: 100,
       max: 3000,
     },
@@ -19,7 +19,7 @@ export default async function AdminSettingsPage() {
       key: "provisional_matches" as const,
       title: t.admin.provisionalMatches,
       hint: t.admin.provisionalMatchesHint,
-      value: r.result.rules.provisionalMatches,
+      value: rules.provisionalMatches,
       min: 1,
       max: 20,
     },
@@ -27,7 +27,7 @@ export default async function AdminSettingsPage() {
       key: "inactive_after_days" as const,
       title: t.admin.inactiveAfterDays,
       hint: t.admin.inactiveAfterDaysHint,
-      value: r.result.rules.inactiveAfterDays,
+      value: rules.inactiveAfterDays,
       min: 7,
       max: 365,
     },
@@ -35,7 +35,7 @@ export default async function AdminSettingsPage() {
       key: "bo5_weight_pct" as const,
       title: t.admin.bo5Weight,
       hint: t.admin.formatWeightHint(5),
-      value: r.result.rules.bo5WeightPct,
+      value: rules.bo5WeightPct,
       min: 100,
       max: 300,
     },
@@ -43,7 +43,7 @@ export default async function AdminSettingsPage() {
       key: "bo7_weight_pct" as const,
       title: t.admin.bo7Weight,
       hint: t.admin.formatWeightHint(7),
-      value: r.result.rules.bo7WeightPct,
+      value: rules.bo7WeightPct,
       min: 100,
       max: 300,
     },
