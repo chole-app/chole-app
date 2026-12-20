@@ -3,7 +3,7 @@
 import { Search, X } from "lucide-react";
 import { AppLink as Link } from "@/components/app-link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useLayoutEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { Delta } from "@/components/num";
@@ -30,6 +30,12 @@ export interface Opponent {
   g: Glicko;
 }
 
+type LogModal =
+  | { kind: "dup"; id: string; submittedByOpponent: boolean }
+  | { kind: "logged"; id: string; phone: string | null; opponentName: string; scoreText: string };
+
+const CLEAR_ALL = Object.fromEntries(["opp", "q", ...DRAFT_KEYS].map((k) => [k, null]));
+
 export function LogMatch({
   me,
   opponents,
@@ -51,23 +57,24 @@ export function LogMatch({
   // Opponent, search and the half-filled score live in the URL, so a reload lands on the same form.
   const sp = useSearchParams();
   const defaults = { bestOf: defaultBestOf, today };
+  const blankScore = (): ScoreValue => ({ bestOf: defaultBestOf, score: null, games: [], showGames: false, playedOn: today });
   const [oppParam, setOppParam] = useUrlString("opp");
   const [query, setQuery] = useUrlString("q");
   const [value, setValueState] = useState<ScoreValue>(() =>
-    sp.get("opp") ? decodeDraft((k) => sp.get(k), defaults) : { bestOf: defaultBestOf, score: null, games: [], showGames: false, playedOn: today },
+    sp.get("opp") ? decodeDraft((k) => sp.get(k), defaults) : blankScore(),
   );
   const [prevOppParam, setPrevOppParam] = useState(oppParam);
   const [error, setError] = useState<string | null>(null);
-  const [dup, setDup] = useState<{ id: string; submittedByOpponent: boolean } | null>(null);
+  const [modal, setModal] = useState<LogModal | null>(null);
+  // Next.js <Activity> keeps this page mounted when navigating away: close transient dialogs on hide
+  // so returning to /log (via Back or nav) never traps the player in a stale confirmation dialog.
+  useLayoutEffect(() => () => setModal(null), []);
   if (oppParam !== prevOppParam) {
     setPrevOppParam(oppParam);
-    setValueState(
-      oppParam
-        ? decodeDraft((k) => sp.get(k), defaults)
-        : { bestOf: defaultBestOf, score: null, games: [], showGames: false, playedOn: today },
-    );
+    setValueState(oppParam ? decodeDraft((k) => sp.get(k), defaults) : blankScore());
     setError(null);
-    setDup(null);
+    // Clearing ?opp= after logging must leave the "Match logged" confirmation dialog open.
+    setModal((m) => (m?.kind === "dup" ? null : m));
   }
   const setValue = (v: ScoreValue) => {
     setValueState(v);
@@ -77,11 +84,10 @@ export function LogMatch({
   const setOppId = (id: string | null) => {
     if (id) return setOppParam(id);
     // Back to the picker: drop the opponent and the score that went with them.
-    setValueState({ bestOf: defaultBestOf, score: null, games: [], showGames: false, playedOn: today });
+    setValueState(blankScore());
     writeUrlParams(Object.fromEntries(DRAFT_KEYS.map((k) => [k, null])));
     setOppParam("");
   };
-  const [logged, setLogged] = useState<{ id: string; phone: string | null } | null>(null);
   const [pending, start] = useTransition();
 
   const opp = opponents.find((o) => o.id === oppId) ?? null;
@@ -101,33 +107,63 @@ export function LogMatch({
       const local =
         validateSetScore(value.bestOf, value.score[0], value.score[1]) ?? validateGames(value.score[0], value.score[1], games);
       if (local) { setError(errText(local)); return; }
-      const r = await logMatch({
-        opponentId: opp.id,
-        bestOf: value.bestOf,
-        setsMe: value.score[0],
-        setsOpp: value.score[1],
-        games,
-        playedOn: value.playedOn,
-        force,
-      });
+      let r: Awaited<ReturnType<typeof logMatch>>;
+      try {
+        r = await logMatch({
+          opponentId: opp.id,
+          bestOf: value.bestOf,
+          setsMe: value.score[0],
+          setsOpp: value.score[1],
+          games,
+          playedOn: value.playedOn,
+          force,
+        });
+      } catch {
+        setError(t.common.error);
+        return;
+      }
       if (!r.ok) { setError(errText(r.error)); return; }
-      if (r.data.kind === "duplicate") { setDup({ id: r.data.id, submittedByOpponent: r.data.submittedByOpponent }); return; }
-      setDup(null);
-      // Logged: the draft is done, so Back or a reload doesn't bring it back.
-      writeUrlParams(Object.fromEntries(["opp", "q", ...DRAFT_KEYS].map((k) => [k, null])));
-      setLogged({ id: r.data.id, phone: r.data.opponentPhone });
+      if (r.data.kind === "duplicate") {
+        setModal({ kind: "dup", id: r.data.id, submittedByOpponent: r.data.submittedByOpponent });
+        return;
+      }
+      const loggedModal: LogModal = {
+        kind: "logged",
+        id: r.data.id,
+        phone: r.data.opponentPhone,
+        opponentName: name(opp),
+        scoreText: `${value.score[0]}-${value.score[1]}`,
+      };
+      // Logged: reset the form and URL immediately so Back or a reload lands on a fresh picker.
+      setValueState(blankScore());
+      writeUrlParams(CLEAR_ALL);
+      setOppParam("");
+      setQuery("");
+      setModal(loggedModal);
     });
 
   const confirmTheirs = (id: string) =>
     start(async () => {
-      const r = await confirmMatch(id);
+      let r: Awaited<ReturnType<typeof confirmMatch>>;
+      try {
+        r = await confirmMatch(id);
+      } catch {
+        toast.error(t.common.error);
+        return;
+      }
       if (!r.ok) { toast.error(errText(r.error)); return; }
+      setModal(null);
+      setValueState(blankScore());
+      writeUrlParams(CLEAR_ALL);
+      setOppParam("");
+      setQuery("");
       toast.success(t.matches.confirmedToast);
       router.push(localizedPath(locale, `/matches/${id}`));
     });
 
+  let content: React.ReactNode;
   if (!opp) {
-    return (
+    content = (
       <div className="space-y-4">
         <p className="font-medium">{t.log.pickOpponent}</p>
         {recent.length > 0 && (
@@ -191,101 +227,117 @@ export function LogMatch({
         <p className="text-xs text-muted-foreground">{t.log.onlyRegistered}</p>
       </div>
     );
-  }
+  } else {
+    const meSide = { id: me.id, name: name(me), avatarUrl: me.avatarUrl };
+    const oppSide = { id: opp.id, name: name(opp), avatarUrl: opp.avatarUrl };
+    const r0 = toRating(me.g);
+    const winDelta = toRating(update(me.g, opp.g, 1, weights[value.bestOf])) - r0;
+    const loseDelta = toRating(update(me.g, opp.g, 0, weights[value.bestOf])) - r0;
 
-  const meSide = { id: me.id, name: name(me), avatarUrl: me.avatarUrl };
-  const oppSide = { id: opp.id, name: name(opp), avatarUrl: opp.avatarUrl };
-  const r0 = toRating(me.g);
-  const winDelta = toRating(update(me.g, opp.g, 1, weights[value.bestOf])) - r0;
-  const loseDelta = toRating(update(me.g, opp.g, 0, weights[value.bestOf])) - r0;
-  const scoreText = value.score ? `${value.score[0]}-${value.score[1]}` : "";
-
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3 rounded-xl border bg-card p-3">
-        <PlayerAvatar id={opp.id} name={oppSide.name} url={opp.avatarUrl} size={40} />
-        <div className="flex-1">
-          <p className="text-xs text-muted-foreground">{t.log.opponent}</p>
-          <p className="font-medium">{oppSide.name}</p>
+    content = (
+      <div className="space-y-5">
+        <div className="flex items-center gap-3 rounded-xl border bg-card p-3">
+          <PlayerAvatar id={opp.id} name={oppSide.name} url={opp.avatarUrl} size={40} />
+          <div className="flex-1">
+            <p className="text-xs text-muted-foreground">{t.log.opponent}</p>
+            <p className="font-medium">{oppSide.name}</p>
+          </div>
+          <Button variant="ghost" size="icon" onClick={() => setOppId(null)} aria-label={t.common.back}>
+            <X className="size-4" />
+          </Button>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setOppId(null)} aria-label={t.common.back}>
-          <X className="size-4" />
+
+        <div className="rounded-xl border bg-card p-3">
+          <p className="mb-2 text-sm font-medium">
+            {t.log.whatIf} <span className="font-normal text-muted-foreground">· {t.log.bestOf(value.bestOf)}</span>
+          </p>
+          <div className="grid grid-cols-2 gap-2 text-center text-sm">
+            <div className="rounded-lg bg-muted p-2">
+              <p className="text-muted-foreground">{t.log.ifWin}</p>
+              <Delta value={winDelta} className="text-lg font-semibold" />
+            </div>
+            <div className="rounded-lg bg-muted p-2">
+              <p className="text-muted-foreground">{t.log.ifLose}</p>
+              <Delta value={loseDelta} className="text-lg font-semibold" />
+            </div>
+          </div>
+        </div>
+
+        <ScoreFields value={value} onChange={setValue} me={meSide} opponent={oppSide} today={today} />
+
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <Button className="h-12 w-full text-base" disabled={!value.score || pending} onClick={() => submit(false)}>
+          {pending ? <ButtonLoading /> : t.log.submit}
         </Button>
       </div>
+    );
+  }
 
-      <div className="rounded-xl border bg-card p-3">
-        <p className="mb-2 text-sm font-medium">
-          {t.log.whatIf} <span className="font-normal text-muted-foreground">· {t.log.bestOf(value.bestOf)}</span>
-        </p>
-        <div className="grid grid-cols-2 gap-2 text-center text-sm">
-          <div className="rounded-lg bg-muted p-2">
-            <p className="text-muted-foreground">{t.log.ifWin}</p>
-            <Delta value={winDelta} className="text-lg font-semibold" />
-          </div>
-          <div className="rounded-lg bg-muted p-2">
-            <p className="text-muted-foreground">{t.log.ifLose}</p>
-            <Delta value={loseDelta} className="text-lg font-semibold" />
-          </div>
-        </div>
-      </div>
-
-      <ScoreFields value={value} onChange={setValue} me={meSide} opponent={oppSide} today={today} />
-
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button className="h-12 w-full text-base" disabled={!value.score || pending} onClick={() => submit(false)}>
-        {pending ? <ButtonLoading /> : t.log.submit}
-      </Button>
-
-      <Dialog open={!!dup} onOpenChange={(o) => !o && setDup(null)}>
+  return (
+    <>
+      {content}
+      <Dialog open={modal !== null} onOpenChange={(o) => !o && setModal(null)}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t.log.duplicateTitle}</DialogTitle>
-            <DialogDescription>
-              <Link href={`/matches/${dup?.id}`} className="underline">
-                /matches/{dup?.id.slice(0, 8)}
-              </Link>
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:flex-col">
-            {dup?.submittedByOpponent && (
-              <Button onClick={() => confirmTheirs(dup.id)} disabled={pending}>
-                {t.log.confirmTheirs}
-              </Button>
-            )}
-            <Button variant="outline" onClick={() => submit(true)} disabled={pending}>
-              {t.log.logAnother}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!logged} onOpenChange={(o) => !o && logged && router.push(localizedPath(locale, `/matches/${logged.id}`))}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t.log.logged}</DialogTitle>
-            <DialogDescription>{t.log.loggedBody(oppSide.name)}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:flex-col">
-            {logged && (
-              <Button asChild className="bg-[#25D366] text-white hover:bg-[#1ebe5b]">
-                <a
-                  href={whatsappUrl(
-                    t.log.whatsappText(oppSide.name, scoreText, `${window.location.origin}${localizedPath(locale, `/matches/${logged.id}`)}`),
-                    logged.phone,
-                  )}
-                  target="_blank"
-                  rel="noreferrer"
+          {modal?.kind === "dup" && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{t.log.duplicateTitle}</DialogTitle>
+                <DialogDescription>
+                  <Link href={`/matches/${modal.id}`} onClick={() => setModal(null)} className="underline">
+                    /matches/{modal.id.slice(0, 8)}
+                  </Link>
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="gap-2 sm:flex-col">
+                {modal.submittedByOpponent && (
+                  <Button onClick={() => confirmTheirs(modal.id)} disabled={pending}>
+                    {pending ? <ButtonLoading /> : t.log.confirmTheirs}
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => submit(true)} disabled={pending}>
+                  {t.log.logAnother}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+          {modal?.kind === "logged" && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{t.log.logged}</DialogTitle>
+                <DialogDescription>{t.log.loggedBody(modal.opponentName)}</DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="gap-2 sm:flex-col">
+                <Button asChild className="bg-[#25D366] text-white hover:bg-[#1ebe5b]">
+                  <a
+                    href={whatsappUrl(
+                      t.log.whatsappText(
+                        modal.opponentName,
+                        modal.scoreText,
+                        `${window.location.origin}${localizedPath(locale, `/matches/${modal.id}`)}`,
+                      ),
+                      modal.phone,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t.log.sendWhatsApp}
+                  </a>
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const id = modal.id;
+                    setModal(null);
+                    router.push(localizedPath(locale, `/matches/${id}`));
+                  }}
                 >
-                  {t.log.sendWhatsApp}
-                </a>
-              </Button>
-            )}
-            <Button variant="outline" onClick={() => logged && router.push(localizedPath(locale, `/matches/${logged.id}`))}>
-              {t.log.done}
-            </Button>
-          </DialogFooter>
+                  {t.log.done}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

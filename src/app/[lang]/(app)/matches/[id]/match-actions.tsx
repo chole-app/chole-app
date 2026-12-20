@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
+import { ButtonLoading } from "@/components/ping-pong-loader";
 import { gamesFrom, ScoreFields, type ScoreValue } from "@/components/score-fields";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,22 +34,22 @@ export function errorText(t: Dict, code: string) {
   return (t.log.errors as Record<string, string>)[code] ?? t.common.error;
 }
 
-/** Current time on the client, re-read every `ms`; null during server render (no clock in the shell). */
-function useNow(ms: number): number | null {
-  return useSyncExternalStore(
-    (cb) => {
-      const id = setInterval(cb, ms);
-      return () => clearInterval(id);
-    },
-    () => Math.floor(Date.now() / ms) * ms,
-    () => null,
-  );
+const subscribe30s = (cb: () => void) => {
+  const id = setInterval(cb, 30_000);
+  return () => clearInterval(id);
+};
+const snapshot30s = () => Math.floor(Date.now() / 30_000) * 30_000;
+const serverSnapshot = () => null;
+
+/** Current time on the client, re-read every 30 s; null during server render (no clock in the shell). */
+function useNow(): number | null {
+  return useSyncExternalStore(subscribe30s, snapshot30s, serverSnapshot);
 }
 
 /** Live "Auto-confirms in 5h 12m". */
 export function Countdown({ at }: { at: string }) {
   const { t } = useT();
-  const now = useNow(30_000);
+  const now = useNow();
   if (now === null) return null;
   const ms = new Date(at).getTime() - now;
   if (ms <= 0) return <p className="text-sm text-muted-foreground">{t.matches.autoConfirmSoon}</p>;
@@ -154,10 +155,25 @@ export function PlayerMatchActions({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [reason, setReason] = useState("");
+  useLayoutEffect(
+    () => () => {
+      setDisputeOpen(false);
+      setCancelOpen(false);
+      setEditOpen(false);
+    },
+    [],
+  );
 
   const act = (fn: () => Promise<{ ok: boolean; error?: string }>, success: string) =>
     start(async () => {
-      const r = await fn();
+      let r: { ok: boolean; error?: string };
+      try {
+        r = await fn();
+      } catch {
+        toast.error(t.common.error);
+        router.refresh();
+        return;
+      }
       if (r.ok) return void toast.success(success);
       // On success the action's response already carries the updated page; on an error (e.g. the
       // match changed meanwhile) refresh to show what happened.
@@ -170,7 +186,7 @@ export function PlayerMatchActions({
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-2">
           <Button className="h-12 text-base" disabled={pending} onClick={() => act(() => confirmMatch(matchId), t.matches.confirmedToast)}>
-            {t.matches.confirm}
+            {pending ? <ButtonLoading /> : t.matches.confirm}
           </Button>
           <Button variant="outline" className="h-12 text-base" disabled={pending} onClick={() => setDisputeOpen(true)}>
             {t.matches.dispute}
@@ -282,9 +298,17 @@ export function AdminMatchActions({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [editOpen, setEditOpen] = useState(false);
+  useLayoutEffect(() => () => setEditOpen(false), []);
   const go = (kind: Parameters<typeof adminMatchTransition>[1]) =>
     start(async () => {
-      const r = await adminMatchTransition(matchId, kind);
+      let r: Awaited<ReturnType<typeof adminMatchTransition>>;
+      try {
+        r = await adminMatchTransition(matchId, kind);
+      } catch {
+        toast.error(t.common.error);
+        router.refresh();
+        return;
+      }
       if (r.ok) return void toast.success(t.admin.saved);
       toast.error(errorText(t, r.error));
       router.refresh();

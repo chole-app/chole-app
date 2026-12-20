@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useLayoutEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import {
@@ -175,6 +175,7 @@ export function EnterMatch({
   const { t, name, locale } = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  useLayoutEffect(() => () => setOpen(false), []);
   const [a, setA] = useState<string | null>(null);
   const [b, setB] = useState<string | null>(null);
   const [value, setValue] = useState<ScoreValue>({
@@ -485,6 +486,13 @@ export function PlayersAdmin({
   };
   const [editing, setEditing] = useState<AdminPlayer | "new" | null>(null);
   const [merging, setMerging] = useState<AdminPlayer | null>(null);
+  useLayoutEffect(
+    () => () => {
+      setEditing(null);
+      setMerging(null);
+    },
+    [],
+  );
   const [mergeTarget, setMergeTarget] = useState<string | null>(null);
   const [pending, start] = useTransition();
 

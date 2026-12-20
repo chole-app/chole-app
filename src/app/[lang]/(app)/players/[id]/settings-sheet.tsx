@@ -2,7 +2,7 @@
 
 import { Settings } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
@@ -110,6 +110,13 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
 
   /** A photo waiting in the crop dialog; `fresh` = newly picked (its full version gets kept too). */
   const [cropping, setCropping] = useState<{ file: File; fresh: boolean } | null>(null);
+  useLayoutEffect(
+    () => () => {
+      setOpen(false);
+      setCropping(null);
+    },
+    [],
+  );
 
   /** Change the crop of the current photo: from the kept full photo, or else the avatar itself. */
   const editPhoto = () =>
