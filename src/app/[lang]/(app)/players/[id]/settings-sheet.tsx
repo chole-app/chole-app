@@ -27,6 +27,7 @@ import {
   type PushSupport,
   subscribePush,
   toAvatarWebp,
+  toOriginalWebp,
   type CropRect,
   unsubscribePush,
 } from "@/lib/push-client";
@@ -52,6 +53,8 @@ export interface MyProfile {
   displayNameHe: string | null;
   phone: string | null;
   avatarUrl: string | null;
+  /** The full photo the avatar was cropped from, if kept (to change the crop). */
+  originalUrl: string | null;
   email: string | null;
   emailNotifications: boolean;
   /** Admins only (null for players): emails about sign-ups and first logins, and about logged matches. */
@@ -100,22 +103,48 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
       router.refresh();
     });
 
-  /** A picked photo waiting in the crop dialog. */
-  const [cropping, setCropping] = useState<File | null>(null);
+  /** A photo waiting in the crop dialog; `fresh` = newly picked (its full version gets kept too). */
+  const [cropping, setCropping] = useState<{ file: File; fresh: boolean } | null>(null);
+
+  /** Change the crop of the current photo: from the kept full photo, or else the avatar itself. */
+  const editPhoto = () =>
+    start(async () => {
+      for (const url of [me.originalUrl, me.avatarUrl]) {
+        if (!url) continue;
+        try {
+          const res = await fetch(url, { mode: "cors" });
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          return void setCropping({ file: new File([blob], "photo.webp", { type: blob.type }), fresh: false });
+        } catch {}
+      }
+      toast.error(t.common.error);
+    });
+
+  /** PUT a file to a signed upload URL. */
+  const put = async (signedUrl: string, blob: Blob) =>
+    fetch(signedUrl, {
+      method: "PUT",
+      // A year: the photo's address carries ?v=<version>, so a new photo is a new address.
+      headers: { "content-type": blob.type, "x-upsert": "true", "cache-control": `max-age=${AVATAR_MAX_AGE}` },
+      body: blob,
+    });
 
   const upload = (file: File, crop: CropRect) =>
     start(async () => {
+      const fresh = cropping?.fresh ?? true;
       setCropping(null);
       try {
+        if (fresh) {
+          // Best effort: without it, a later "Edit photo" just starts from the cropped photo.
+          const original = await toOriginalWebp(file).catch(() => null);
+          const ou = original && (await avatarUploadUrl("original"));
+          if (original && ou?.ok) await put(ou.data.signedUrl, original).catch(() => null);
+        }
         const blob = await toAvatarWebp(file, crop);
         const url = await avatarUploadUrl();
         if (!url.ok) return void toast.error(errorText(t, url.error));
-        const res = await fetch(url.data.signedUrl, {
-          method: "PUT",
-          // A year: the photo's address carries ?v=<version>, so a new photo is a new address.
-          headers: { "content-type": blob.type, "x-upsert": "true", "cache-control": `max-age=${AVATAR_MAX_AGE}` },
-          body: blob,
-        });
+        const res = await put(url.data.signedUrl, blob);
         if (!res.ok) return void toast.error(t.common.error);
         const c = await avatarCommit();
         if (!c.ok) return void toast.error(errorText(t, c.error));
@@ -233,7 +262,7 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) setCropping(f);
+                  if (f) setCropping({ file: f, fresh: true });
                   e.target.value = "";
                 }}
               />
@@ -246,6 +275,11 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
                 {t.settings.changePhoto}
               </Button>
               {me.avatarUrl && (
+                <Button size="sm" variant="outline" disabled={pending} onClick={editPhoto}>
+                  {t.settings.editPhoto}
+                </Button>
+              )}
+              {me.avatarUrl && (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -257,7 +291,7 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
                 </Button>
               )}
             </div>
-            <AvatarCropDialog file={cropping} onCancel={() => setCropping(null)} onCrop={upload} />
+            <AvatarCropDialog file={cropping?.file ?? null} onCancel={() => setCropping(null)} onCrop={upload} />
           </section>
 
           <Separator />

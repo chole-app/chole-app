@@ -209,6 +209,7 @@ export const en = {
     title: "Settings",
     photo: "Photo",
     changePhoto: "Change photo",
+    editPhoto: "Edit photo",
     removePhoto: "Remove photo",
     photoUpdated: "Photo updated",
     photoRemoved: "Photo removed",

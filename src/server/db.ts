@@ -14,5 +14,10 @@ export function db(): SupabaseClient {
   return client;
 }
 
+/** A player's own photo (256×256, what everyone sees). */
+export const avatarOwnPath = (id: string) => `players/${id}.webp`;
+/** The full photo it was cropped from (downscaled), kept so the crop can be changed later. */
+export const avatarOriginalPath = (id: string) => `players/${id}.orig.webp`;
+
 export const avatarUrl = (path: string | null, version: number) =>
   path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${path}?v=${version}` : null;

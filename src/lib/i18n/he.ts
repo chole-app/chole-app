@@ -207,6 +207,7 @@ export const he: Dict = {
     title: "הגדרות",
     photo: "תמונה",
     changePhoto: "החלפת תמונה",
+    editPhoto: "עריכת תמונה",
     removePhoto: "הסרת תמונה",
     photoUpdated: "התמונה עודכנה",
     photoRemoved: "התמונה הוסרה",

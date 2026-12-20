@@ -3,7 +3,7 @@
 import { updateTag } from "next/cache";
 import { normalizePhone } from "@/lib/contact";
 import { type ActionResult, ActionError, requireAdmin, requirePlayer, run } from "../auth";
-import { db } from "../db";
+import { avatarOriginalPath, avatarOwnPath, db } from "../db";
 
 // Own-profile settings (PLAN.md §8, §11.4). Only the player can change or remove their own photo.
 
@@ -29,13 +29,17 @@ export async function updateMyProfile(input: {
   });
 }
 
-const ownPath = (id: string) => `players/${id}.webp`;
+const ownPath = avatarOwnPath;
 
-/** Step 2: a signed upload URL for the caller's own file only. */
-export async function avatarUploadUrl(): Promise<ActionResult<{ signedUrl: string }>> {
+/**
+ * Step 2: a signed upload URL for the caller's own file only: the cropped photo, or ("original") the full
+ * photo it was cropped from, so the crop can be changed later.
+ */
+export async function avatarUploadUrl(kind: "avatar" | "original" = "avatar"): Promise<ActionResult<{ signedUrl: string }>> {
   return run(async () => {
     const me = await requirePlayer();
-    const { data, error } = await db().storage.from("avatars").createSignedUploadUrl(ownPath(me.id), { upsert: true });
+    const path = kind === "original" ? avatarOriginalPath(me.id) : ownPath(me.id);
+    const { data, error } = await db().storage.from("avatars").createSignedUploadUrl(path, { upsert: true });
     if (error || !data) throw new Error(error?.message ?? "no signed url");
     return { signedUrl: data.signedUrl };
   });
@@ -63,7 +67,8 @@ export async function avatarCommit(): Promise<ActionResult> {
 export async function avatarRemove(): Promise<ActionResult> {
   return run(async () => {
     const me = await requirePlayer();
-    if (me.avatarPath) await db().storage.from("avatars").remove([me.avatarPath]);
+    const gone = [avatarOriginalPath(me.id), ...(me.avatarPath ? [me.avatarPath] : [])];
+    await db().storage.from("avatars").remove(gone);
     const { error } = await db()
       .from("players")
       .update({ avatar_path: null, avatar_version: me.avatarVersion + 1 })

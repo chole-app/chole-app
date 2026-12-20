@@ -58,6 +58,31 @@ export async function unsubscribePush(): Promise<string | null> {
   return endpoint;
 }
 
+/**
+ * The full photo, downscaled to WebP under the bucket's 200 KB limit, kept so the crop can be changed later.
+ * null if the browser can't make one small enough (the crop still works; only re-cropping falls back).
+ */
+export async function toOriginalWebp(file: File): Promise<Blob | null> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    for (const max of [1280, 960, 720]) {
+      const k = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * k);
+      canvas.height = Math.round(bitmap.height * k);
+      const ctx = canvas.getContext("2d")!;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.8));
+      if (!blob || blob.type !== "image/webp") return null; // no WebP encoder (old Safari)
+      if (blob.size < 190_000) return blob;
+    }
+    return null;
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** Part of the image to keep, in the image's own pixels (orientation applied). */
 export interface CropRect {
   x: number;
