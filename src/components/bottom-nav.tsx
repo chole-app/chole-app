@@ -36,7 +36,7 @@ export function BottomNavView({ path, badge = 0 }: { path: string | null; badge?
               <Icon className="size-6" aria-hidden />
               {label}
               {n ? (
-                <span className="absolute top-1 start-1/2 ms-2 min-w-4 rounded-full bg-destructive px-1 text-[10px] leading-4 text-white">
+                <span className="absolute top-1 start-1/2 ms-2 min-w-4 rounded-full bg-destructive px-1 text-[0.625rem] leading-4 text-white">
                   {n}
                 </span>
               ) : null}

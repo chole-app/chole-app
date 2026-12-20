@@ -8,6 +8,7 @@ import { dictFor, dirOf, isLocale, LOCALES } from "@/lib/i18n";
 import { previewMetadata, SITE_URL } from "@/lib/site";
 import { I18nProvider } from "@/components/i18n-provider";
 import { LocaleUrl } from "@/components/locale-url";
+import { LARGE_TEXT_SCRIPT } from "@/lib/text-size";
 import { getLocale } from "@/server/i18n";
 import "../globals.css";
 
@@ -53,7 +54,11 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   // Player photos come from Supabase Storage: open that connection early.
   if (process.env.NEXT_PUBLIC_SUPABASE_URL) preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL);
   return (
-    <html lang={locale} dir={dir} className={`${rubik.variable} h-full antialiased`}>
+    <html lang={locale} dir={dir} className={`${rubik.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Large text before first paint (players.large_text, mirrored in a cookie). */}
+        <script dangerouslySetInnerHTML={{ __html: LARGE_TEXT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <Direction.DirectionProvider dir={dir}>
           <I18nProvider locale={locale}>

@@ -110,6 +110,16 @@ export async function setAdminEmails(kind: "admin" | "matches", on: boolean): Pr
   });
 }
 
+/** Large text (Settings). The client applies it right away; this makes it follow the player to other devices. */
+export async function setLargeText(on: boolean): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requirePlayer();
+    const { error } = await db().from("players").update({ large_text: !!on }).eq("id", me.id);
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
 export async function setEmailNotifications(on: boolean): Promise<ActionResult> {
   return run(async () => {
     const me = await requirePlayer();

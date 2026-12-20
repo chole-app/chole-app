@@ -111,7 +111,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
 
       {isMe && (
         <SettingsSheet
-          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, originalUrl: me.avatarPath === avatarOwnPath(me.id) ? avatarUrl(avatarOriginalPath(me.id), me.avatarVersion) : null, email: me.email, emailNotifications: me.emailNotifications, admin: me.role === "admin" ? { alerts: me.adminAlertEmails, matches: me.adminMatchEmails } : null }}
+          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, originalUrl: me.avatarPath === avatarOwnPath(me.id) ? avatarUrl(avatarOriginalPath(me.id), me.avatarVersion) : null, email: me.email, emailNotifications: me.emailNotifications, largeText: me.largeText, admin: me.role === "admin" ? { alerts: me.adminAlertEmails, matches: me.adminMatchEmails } : null }}
         />
       )}
 
@@ -186,10 +186,10 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
                   href={`/players/${o.id}`}
                   className="flex flex-col items-center gap-1 rounded-xl border bg-card p-2 text-center"
                 >
-                  <span className="text-[11px] font-medium text-accent">{t.profile[kind]}</span>
+                  <span className="text-[0.6875rem] font-medium text-accent">{t.profile[kind]}</span>
                   <PlayerAvatar id={o.id} name={nameIn(o, locale)} url={o.avatarUrl} size={36} />
                   <span className="line-clamp-1 text-xs font-medium">{nameIn(o, locale)}</span>
-                  <Num className="text-[11px] text-muted-foreground">{`${x.wins}-${x.losses}`}</Num>
+                  <Num className="text-[0.6875rem] text-muted-foreground">{`${x.wins}-${x.losses}`}</Num>
                 </Link>
               );
             })}

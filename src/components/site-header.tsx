@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getMe } from "@/server/auth";
+import { TextSizeSync } from "./text-size-sync";
 import { getT } from "@/server/i18n";
 import { LangToggle } from "./lang-toggle";
 import { Button } from "./ui/button";
@@ -29,14 +30,22 @@ async function HeaderAuth() {
   const [{ t }, me] = await Promise.all([getT(), getMe()]);
   if (!me) {
     return (
-      <Button asChild size="sm" variant="outline">
-        <Link href="/login">{t.nav.login}</Link>
-      </Button>
+      <>
+        <TextSizeSync large={false} />
+        <Button asChild size="sm" variant="outline">
+          <Link href="/login">{t.nav.login}</Link>
+        </Button>
+      </>
     );
   }
-  return me.role === "admin" ? (
-    <Button asChild size="sm" variant="ghost">
-      <Link href="/admin">{t.nav.admin}</Link>
-    </Button>
-  ) : null;
+  return (
+    <>
+      <TextSizeSync large={me.largeText} />
+      {me.role === "admin" && (
+        <Button asChild size="sm" variant="ghost">
+          <Link href="/admin">{t.nav.admin}</Link>
+        </Button>
+      )}
+    </>
+  );
 }

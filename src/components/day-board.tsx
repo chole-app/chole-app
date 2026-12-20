@@ -66,13 +66,13 @@ export function DayAwards({
     <div className={cn("grid gap-2", tv ? "grid-cols-3 gap-3" : "grid-cols-3")}>
       {cards.map(({ key, Icon, label, player, value, href }) => (
         <Link key={key} href={href} className={cn("flex flex-col items-center gap-1 rounded-xl border bg-card text-center", tv ? "p-4" : "p-2")}>
-          <span className={cn("flex items-center gap-1 font-medium text-accent", tv ? "text-base" : "text-[11px]")}>
+          <span className={cn("flex items-center gap-1 font-medium text-accent", tv ? "text-base" : "text-[0.6875rem]")}>
             <Icon className={tv ? "size-5" : "size-3.5"} aria-hidden />
             {label}
           </span>
           <PlayerAvatar id={player.id} name={nameIn(player, locale)} url={player.avatarUrl} size={tv ? 72 : 36} />
           <span className={cn("line-clamp-1 font-medium", tv ? "text-xl" : "text-xs")}>{nameIn(player, locale)}</span>
-          <span className={tv ? "text-lg" : "text-[11px]"}>{value}</span>
+          <span className={tv ? "text-lg" : "text-[0.6875rem]"}>{value}</span>
         </Link>
       ))}
     </div>
@@ -121,7 +121,7 @@ export function DayTable({
                   <span className={cn("text-muted-foreground", tv ? "text-base" : "text-xs")}>{t.matches.pending}</span>
                 )}
                 {r.delta !== null && r.pending > 0 && (
-                  <span className={cn("text-muted-foreground", tv ? "text-sm" : "text-[10px]")}>{t.today.morePending(r.pending)}</span>
+                  <span className={cn("text-muted-foreground", tv ? "text-sm" : "text-[0.625rem]")}>{t.today.morePending(r.pending)}</span>
                 )}
               </span>
             </Link>

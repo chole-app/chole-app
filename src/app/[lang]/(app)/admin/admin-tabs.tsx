@@ -33,7 +33,7 @@ export function AdminTabs({ tabs }: { tabs: AdminTab[] }) {
             {tab.count ? (
               <span
                 className={cn(
-                  "min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 tabular-nums",
+                  "min-w-5 rounded-full px-1.5 text-center text-[0.6875rem] leading-5 tabular-nums",
                   tab.alert ? "bg-destructive text-white" : "bg-muted-foreground/15",
                 )}
               >

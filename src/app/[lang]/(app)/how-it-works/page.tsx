@@ -72,7 +72,7 @@ const IDLE = [7, 30, 90, 365].map((days) => ({ days, rd: toRd(applyIdleDays(at(1
 export default async function HowItWorksPage() {
   const locale = await getLocale();
   return (
-    <article className="space-y-8 pb-6 text-[15px] leading-relaxed">
+    <article className="space-y-8 pb-6 text-[0.9375rem] leading-relaxed">
       {locale === "he" ? <Hebrew /> : <English />}
     </article>
   );
@@ -114,7 +114,7 @@ function Card({ children }: { children: React.ReactNode }) {
 /** Formulas always read left to right, also on the Hebrew page. */
 function Formula({ children }: { children: React.ReactNode }) {
   return (
-    <div dir="ltr" className="overflow-x-auto rounded-lg bg-muted px-3 py-2 text-start font-mono text-[13px] whitespace-pre">
+    <div dir="ltr" className="overflow-x-auto rounded-lg bg-muted px-3 py-2 text-start font-mono text-[0.8125rem] whitespace-pre">
       {children}
     </div>
   );

@@ -54,7 +54,7 @@ function Card({
   const p = award ? byId[award.playerId] : null;
   const body = (
     <div className={`flex h-full flex-col items-center gap-1 rounded-xl border p-2 text-center ${dark ? "bg-card" : "bg-card"}`}>
-      <span className="flex items-center gap-1 text-[11px] font-medium text-accent">
+      <span className="flex items-center gap-1 text-[0.6875rem] font-medium text-accent">
         <Icon className="size-3.5" aria-hidden />
         {t.highlights[kind]}
       </span>
@@ -62,7 +62,7 @@ function Card({
         <>
           <PlayerAvatar id={p.id} name={nameIn(p, locale)} url={p.avatarUrl} size={36} />
           <span className="line-clamp-1 text-xs font-medium">{nameIn(p, locale)}</span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[0.6875rem] text-muted-foreground">
             {kind === "mostImproved" && <Num className="text-win">+{Math.round(award.value)}</Num>}
             {kind === "mostActive" && t.highlights.matches(award.value)}
             {kind === "giantKiller" && <Num>+{Math.round(award.value)}</Num>}

@@ -31,6 +31,7 @@ export interface Me {
   emailNotifications: boolean;
   adminAlertEmails: boolean;
   adminMatchEmails: boolean;
+  largeText: boolean;
 }
 
 export class ActionError extends Error {
@@ -66,11 +67,12 @@ const toMe = (r: any): Me => ({
   emailNotifications: r.email_notifications ?? true,
   adminAlertEmails: r.admin_alert_emails ?? true,
   adminMatchEmails: r.admin_match_emails ?? true,
+  largeText: r.large_text ?? false,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 const ME_COLUMNS =
-  "id, auth_user_id, display_name, display_name_he, email, phone, role, status, avatar_path, avatar_version, last_best_of, preferred_lang, email_notifications, admin_alert_emails, admin_match_emails";
+  "id, auth_user_id, display_name, display_name_he, email, phone, role, status, avatar_path, avatar_version, last_best_of, preferred_lang, email_notifications, admin_alert_emails, admin_match_emails, large_text";
 
 /** The logged-in player (re-read from the DB each request), or null. */
 export const getMe = cache(async (): Promise<Me | null> => {
