@@ -253,6 +253,9 @@ export const en = {
     inactiveAfterDays: "Days until inactive",
     inactiveAfterDaysHint:
       "Players with no match for longer than this move to the Inactive list (their rating is kept). They get a reminder a week before.",
+    startingRating: "Starting rating",
+    startingRatingHint:
+      "The rating every new player starts at. Changing it recalculates the whole ladder: every rating moves by the same amount, so the order stays the same.",
     bo5Weight: "Best of 5 weight (%)",
     bo7Weight: "Best of 7 weight (%)",
     formatWeightHint: (n: number) =>

@@ -15,7 +15,8 @@ export interface Glicko {
   sigma: number;
 }
 
-export const initialGlicko = (): Glicko => ({ mu: 0, phi: MAX_PHI, sigma: INITIAL_SIGMA });
+/** A new player. `rating` is the club's starting rating (club_settings); the scale stays anchored at 1500. */
+export const initialGlicko = (rating = INITIAL_RATING): Glicko => ({ mu: (rating - INITIAL_RATING) / SCALE, phi: MAX_PHI, sigma: INITIAL_SIGMA });
 
 export const toRating = (g: Glicko) => INITIAL_RATING + SCALE * g.mu;
 export const toRd = (g: Glicko) => SCALE * g.phi;

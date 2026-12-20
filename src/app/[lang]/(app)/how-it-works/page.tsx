@@ -336,7 +336,7 @@ function English() {
       <Section id="short" title="The short version">
         <List>
           <li>
-            Everyone starts at <Num>{INITIAL_RATING}</Num>.
+            Everyone starts at <Rule name="startingRating" />.
           </li>
           <li>
             Win and your rating goes up; lose and it goes down. Only the winner of the match counts: a 3–0 and a 3–2 are
@@ -453,7 +453,9 @@ function English() {
         </List>
         <Card>
           <p className="text-sm font-semibold">Settings</p>
-          <Formula>{`start: r = ${INITIAL_RATING}, RD = ${INITIAL_RD}, σ = ${INITIAL_SIGMA}\nτ = ${TAU}    scale = ${SCALE}`}</Formula>
+          <Formula>
+            start: r = <Rule name="startingRating" />{`, RD = ${INITIAL_RD}, σ = ${INITIAL_SIGMA}\nτ = ${TAU}    scale = ${SCALE}`}
+          </Formula>
           <p className="text-sm text-muted-foreground">
             Every match is its own rating period, processed one at a time in the order played. Both players are updated
             from their values just before the match, with s = 1 for the winner and s = 0 for the loser. For one player
@@ -505,7 +507,7 @@ function English() {
           <List>
             <li>
               <b>The old ratings.</b> Nobody&apos;s previous rating number was carried over. Everyone restarted at{" "}
-              <Num>{INITIAL_RATING}</Num> and the <Num>{SPX.rated}</Num> matches were replayed with the rules above.
+              <Rule name="startingRating" /> and the <Num>{SPX.rated}</Num> matches were replayed with the rules above.
             </li>
             <li>
               <b>
@@ -579,7 +581,7 @@ function Hebrew() {
       <Section id="short" title="בקצרה">
         <List>
           <li>
-            כולם מתחילים ב-<Num>{INITIAL_RATING}</Num>.
+            כולם מתחילים ב-<Rule name="startingRating" />.
           </li>
           <li>
             ניצחת: הדירוג עולה. הפסדת: הוא יורד. רק מי ניצח במשחק משנה: <Num>3–0</Num> ו-<Num>3–2</Num> שווים אותו
@@ -681,7 +683,9 @@ function Hebrew() {
         </List>
         <Card>
           <p className="text-sm font-semibold">הגדרות</p>
-          <Formula>{`start: r = ${INITIAL_RATING}, RD = ${INITIAL_RD}, σ = ${INITIAL_SIGMA}\nτ = ${TAU}    scale = ${SCALE}`}</Formula>
+          <Formula>
+            start: r = <Rule name="startingRating" />{`, RD = ${INITIAL_RD}, σ = ${INITIAL_SIGMA}\nτ = ${TAU}    scale = ${SCALE}`}
+          </Formula>
           <p className="text-sm text-muted-foreground">
             כל משחק הוא תקופת דירוג נפרדת, ומחושב בנפרד לפי סדר המשחקים. שני השחקנים מעודכנים לפי הערכים שלהם רגע לפני
             המשחק, עם <Num>s = 1</Num> למנצח ו-<Num>s = 0</Num> למפסיד. עבור שחקן אחד מול יריב j:
@@ -730,7 +734,7 @@ function Hebrew() {
           <p className="font-semibold text-loss">לא נכלל</p>
           <List>
             <li>
-              <b>הדירוגים הישנים.</b> אף דירוג קודם לא הועבר. כולם התחילו מחדש ב-<Num>{INITIAL_RATING}</Num>, ו-
+              <b>הדירוגים הישנים.</b> אף דירוג קודם לא הועבר. כולם התחילו מחדש ב-<Rule name="startingRating" />, ו-
               <Num>{SPX.rated}</Num> המשחקים חושבו מחדש לפי הכללים שלמעלה.
             </li>
             <li>

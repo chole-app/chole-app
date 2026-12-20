@@ -251,6 +251,9 @@ export const he: Dict = {
     inactiveAfterDays: "ימים עד מעבר ללא פעילים",
     inactiveAfterDaysHint:
       "שחקנים בלי משחק יותר מזה עוברים לרשימת הלא פעילים (הדירוג נשמר). שבוע לפני הם מקבלים תזכורת.",
+    startingRating: "דירוג התחלתי",
+    startingRatingHint:
+      "הדירוג שכל שחקן חדש מתחיל בו. שינוי כאן מחשב מחדש את כל הטבלה: כל הדירוגים זזים באותו סכום, כך שהסדר לא משתנה.",
     bo5Weight: "משקל הטוב מ-5 (%)",
     bo7Weight: "משקל הטוב מ-7 (%)",
     formatWeightHint: (n: number) =>

@@ -8,6 +8,14 @@ export default async function AdminSettingsPage() {
   const [{ t }, r] = await Promise.all([getT(), getRatings()]);
   const settings = [
     {
+      key: "starting_rating" as const,
+      title: t.admin.startingRating,
+      hint: t.admin.startingRatingHint,
+      value: r.result.rules.startingRating,
+      min: 100,
+      max: 3000,
+    },
+    {
       key: "provisional_matches" as const,
       title: t.admin.provisionalMatches,
       hint: t.admin.provisionalMatchesHint,

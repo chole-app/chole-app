@@ -98,7 +98,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
           <h1 className="truncate text-xl font-bold">{name}</h1>
           {otherName && <p className="truncate text-sm text-muted-foreground">{otherName}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <Num className="text-2xl font-bold">{s.rated ? Math.round(entry?.rating ?? 1500) : "—"}</Num>
+            <Num className="text-2xl font-bold">{s.rated ? Math.round(entry?.rating ?? r.result.rules.startingRating) : "—"}</Num>
             {entry?.rank && <Badge variant="secondary">#{entry.rank}</Badge>}
             {entry?.section === "provisional" && <Badge variant="outline">{t.profile.provisional}</Badge>}
             {entry?.section === "inactive" && <Badge variant="outline">{t.profile.inactive}</Badge>}

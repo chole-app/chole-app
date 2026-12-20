@@ -97,7 +97,7 @@ describe("provisional cutoff is the club setting", () => {
   const players: ReplayPlayer[] = ["a", "b"].map((id) => ({ id, name: id, status: "active" }));
   it("defaults to 3: ranked and peak tracked from the 3rd rated match", () => {
     const r = replay(["a", "b"], ms);
-    expect(r.rules).toEqual({ provisionalMatches: 3, inactiveAfterDays: 60, bo5WeightPct: 125, bo7WeightPct: 150 });
+    expect(r.rules).toEqual({ provisionalMatches: 3, inactiveAfterDays: 60, bo5WeightPct: 125, bo7WeightPct: 150, startingRating: 1500 });
     expect(r.players.a.peak).toBe(r.players.a.history[2].ratingAfter);
     expect(withNow(r, players, "2026-01-04").map((e) => e.section)).toEqual(["established", "established"]);
     expect(withNow(replay(["a", "b"], ms.slice(0, 2)), players, "2026-01-04").every((e) => e.section === "provisional")).toBe(true);
@@ -228,5 +228,18 @@ describe("longer formats count more", () => {
     expect(p7.win.self).toBeGreaterThan(p5.win.self);
     expect(p7.loss.self).toBeLessThan(p5.loss.self);
     expect(p5.win.self).toBeCloseTo(gain(3, 0).a, 6);
+  });
+});
+
+describe("starting rating is the club setting", () => {
+  it("shifts every rating by the same amount and keeps the order", () => {
+    const ms = [mk("m1", "a", "b", "2026-01-01"), mk("m2", "b", "c", "2026-01-02"), mk("m3", "a", "c", "2026-01-03")];
+    const base = replay(["a", "b", "c", "d"], ms);
+    const up = replay(["a", "b", "c", "d"], ms, { startingRating: 1200 });
+    for (const id of ["a", "b", "c", "d"]) {
+      expect(toRating(up.players[id].glicko)).toBeCloseTo(toRating(base.players[id].glicko) - 300, 6);
+    }
+    expect(toRating(up.players.d.glicko)).toBeCloseTo(1200, 6);
+    expect(up.deltas.m1.aAfter - up.deltas.m1.aBefore).toBeCloseTo(base.deltas.m1.aAfter - base.deltas.m1.aBefore, 6);
   });
 });

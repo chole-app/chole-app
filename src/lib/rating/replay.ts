@@ -8,6 +8,7 @@ import { daysBetween } from "../dates";
 import {
   applyIdleDays,
   type Glicko,
+  INITIAL_RATING,
   initialGlicko,
   toRating,
   toRd,
@@ -26,6 +27,8 @@ export interface ClubRules {
   /** How much a best of 5 / best of 7 counts, in percent of a best of 3. */
   bo5WeightPct: number;
   bo7WeightPct: number;
+  /** The rating every player starts at. */
+  startingRating: number;
 }
 
 export const DEFAULT_RULES: ClubRules = {
@@ -33,6 +36,7 @@ export const DEFAULT_RULES: ClubRules = {
   inactiveAfterDays: INACTIVE_AFTER_DAYS,
   bo5WeightPct: 125,
   bo7WeightPct: 150,
+  startingRating: INITIAL_RATING,
 };
 
 export type MatchFormat = 3 | 5 | 7;
@@ -106,9 +110,9 @@ export interface ReplayResult {
   rules: ClubRules;
 }
 
-const newState = (id: string): PlayerState => ({
+const newState = (id: string, startingRating: number): PlayerState => ({
   id,
-  glicko: initialGlicko(),
+  glicko: initialGlicko(startingRating),
   lastPlayed: null,
   rated: 0,
   wins: 0,
@@ -138,7 +142,7 @@ export function replay(
   const r: ClubRules = { ...DEFAULT_RULES, ...rules };
   const { provisionalMatches } = r;
   const players: Record<string, PlayerState> = {};
-  for (const id of playerIds) players[id] = newState(id);
+  for (const id of playerIds) players[id] = newState(id, r.startingRating);
   const deltas: Record<string, MatchDelta> = {};
 
   for (const m of [...matches].sort(compareMatches)) {
