@@ -9,12 +9,20 @@ import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { suggestEmailFix } from "@/lib/contact";
-import { sendCode, verifyCode } from "@/server/actions/auth";
+import { sendCode, signOut, verifyCode } from "@/server/actions/auth";
 import { ButtonLoading } from "@/components/ping-pong-loader";
 
 const COOLDOWN = 60;
 
-export function LoginForm({ next, initialError }: { next: string; initialError?: string }) {
+export function LoginForm({
+  next,
+  initialError,
+  signedInDeactivated = false,
+}: {
+  next: string;
+  initialError?: string;
+  signedInDeactivated?: boolean;
+}) {
   const { t } = useT();
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -93,7 +101,6 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
               setEmail(e.target.value);
               setChecked(false);
             }}
-            onBlur={() => setChecked(true)}
             className="h-12 text-base"
           />
         </div>
@@ -114,7 +121,15 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
               </button>
               ?
             </p>
-            <button type="button" className="text-muted-foreground underline underline-offset-2" onClick={() => setAsTyped(email)}>
+            <button
+              type="button"
+              disabled={pending}
+              className="text-muted-foreground underline underline-offset-2"
+              onClick={() => {
+                setAsTyped(email);
+                send();
+              }}
+            >
               {t.login.useAsTyped}
             </button>
           </div>
@@ -123,6 +138,17 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
         <Button type="submit" className="h-12 w-full text-base" disabled={pending || !email}>
           {pending ? <ButtonLoading /> : t.login.sendCode}
         </Button>
+        {signedInDeactivated && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full"
+            disabled={pending}
+            onClick={() => start(() => signOut())}
+          >
+            {t.login.logout}
+          </Button>
+        )}
       </form>
     );
   }
@@ -139,6 +165,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
         <InputOTP
           maxLength={6}
           pattern={REGEXP_ONLY_DIGITS}
+          pasteTransformer={(pasted) => pasted.replace(/\D/g, "")}
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus

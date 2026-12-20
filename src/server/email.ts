@@ -155,6 +155,24 @@ export function notifyLater(...args: Parameters<typeof notify>) {
   after(() => notify(...args));
 }
 
+/** Alerts active admins when an imported or admin-added player links their login for the first time. */
+export function notifyFirstLogin(p: {
+  id: string;
+  displayName: string;
+  displayNameHe: string | null;
+  email: string | null;
+}) {
+  return emailAdmins(
+    "admin",
+    (t, name) => ({
+      title: t.push.firstLogin(name(p)),
+      body: p.email ? t.push.firstLoginBody(p.email) : undefined,
+      url: `/players/${p.id}`,
+    }),
+    { except: [p.id] },
+  );
+}
+
 // ------------------------------------------------------------------ admin alerts
 
 /**

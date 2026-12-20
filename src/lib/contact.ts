@@ -72,6 +72,15 @@ export function parseCsv(text: string): Record<string, string>[] {
   );
 }
 
+/** RFC 4180 CSV with UTF-8 BOM for Excel and leading-apostrophe neutralization for formula prefixes. */
+export function toCsv(rows: readonly (readonly string[])[]): string {
+  const cell = (raw: string) => {
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  return "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
+}
+
 // ------------------------------------------------------------------ phone field with a fixed "05"
 
 export const MOBILE_PREFIX = "05";
@@ -98,8 +107,8 @@ export function mobileRest(value: string): string {
  */
 export function fromMobileRest(typed: string): string {
   let d = typed.replace(/\D/g, "");
-  if (d.startsWith("9725")) d = d.slice(4);
-  else if (d.startsWith("05") && d.length > REST_DIGITS) d = d.slice(2);
+  if (d.startsWith("9725") && d.length >= 12) d = d.slice(4);
+  else if (d.startsWith("05") && d.length >= 10) d = d.slice(2);
   d = d.slice(0, REST_DIGITS);
   if (!d) return "";
   return MOBILE_PREFIX + (d.length > 1 ? `${d[0]}-${d.slice(1)}` : d);

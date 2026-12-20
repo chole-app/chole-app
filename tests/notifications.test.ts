@@ -31,6 +31,14 @@ describe("notification email", () => {
     expect(r.html).toContain("&amp;t=2");
     expect(r.text).toContain("https://chole.club/he/unsubscribe?p=1&t=2");
   });
+
+  it("strips trailing slashes and escapes siteUrl in the logo src", () => {
+    const r = renderEmail({ ...base, lang: "en", title: "Hi", siteUrl: 'https://chole.club/"x/' });
+    expect(r.html).not.toContain('"x//icon-192.png');
+    expect(r.html).toContain('src="https://chole.club/&quot;x/icon-192.png"');
+    const r2 = renderEmail({ ...base, lang: "en", title: "Hi", siteUrl: "https://chole.club///" });
+    expect(r2.html).toContain('src="https://chole.club/icon-192.png"');
+  });
 });
 
 describe("dates in notifications", () => {

@@ -31,4 +31,10 @@ export function addDays(d: string, n: number): string {
 /** "2026-12" for "2026-12-16". */
 export const monthOf = (d: string) => d.slice(0, 7);
 
-export const isIsoDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(toUtcDay(d));
+export function isIsoDate(d: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const [y, m, day] = d.split("-").map(Number);
+  if (y < 1970 || m < 1 || m > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, day));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === day;
+}

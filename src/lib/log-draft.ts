@@ -1,7 +1,8 @@
 // The log screen's half-filled form, as query params, so a reload keeps it (see url-state.ts).
 //   ?opp=<player id>&bo=5&s=3-1&d=2026-12-15&gs=1&g=11-9_8-11_11-7_11-5
 
-import type { BestOf } from "./validation/match";
+import { addDays, isIsoDate } from "./dates";
+import { type BestOf, MAX_BACKDATE_DAYS } from "./validation/match";
 
 export interface DraftScore {
   bestOf: BestOf;
@@ -38,8 +39,9 @@ export function decodeDraft(
   const need = (bestOf + 1) / 2;
   const score: [number, number] | null =
     m && Math.max(+m[1], +m[2]) === need && Math.min(+m[1], +m[2]) < need ? [+m[1], +m[2]] : null;
+  const minDay = addDays(defaults.today, -MAX_BACKDATE_DAYS);
   const d = get("d") ?? "";
-  const playedOn = /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= defaults.today ? d : defaults.today;
+  const playedOn = isIsoDate(d) && d <= defaults.today && d >= minDay ? d : defaults.today;
   const total = score ? score[0] + score[1] : 0;
   const raw = (get("g") ?? "").split("_");
   const games = Array.from({ length: total }, (_, i) => {

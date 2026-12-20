@@ -8,6 +8,7 @@ import {
   normalizePhone,
   parseCsv,
   suggestEmailFix,
+  toCsv,
 } from "@/lib/contact";
 
 describe("normalizePhone (to E.164)", () => {
@@ -80,6 +81,15 @@ describe("phone field with a fixed 05", () => {
     ["4633673599", "054-6336735"],
     ["054-6336735", "054-6336735"],
     ["+972 54-633-6735", "054-6336735"],
+    // Typing 059-7251234 digit by digit must never trigger the 9725 paste strip.
+    ["9", "059"],
+    ["9-7", "059-7"],
+    ["9-72", "059-72"],
+    ["9-725", "059-725"],
+    ["9-7251234", "059-7251234"],
+    ["9-72512349", "059-7251234"],
+    // Inserting a digit into 050-5123456 must never trigger the 05 paste strip.
+    ["0-51234569", "050-5123456"],
   ])("turns typed %s into %s", (typed, value) => {
     expect(fromMobileRest(typed)).toBe(value);
   });
@@ -113,4 +123,19 @@ describe("suggestEmailFix", () => {
     "leaves %s alone",
     (raw) => expect(suggestEmailFix(raw)).toBeNull(),
   );
+});
+
+describe("toCsv", () => {
+  it("adds a BOM, neutralizes formula prefixes, and quotes RFC 4180 characters", () => {
+    const csv = toCsv([
+      ["name", "phone", "note"],
+      ["=1+1", "+14155552671", "—"],
+      ["-foo", "@bar", "\tcmd"],
+      ["\rcmd", 'a,"b"\nc', "2026-12-17"],
+    ]);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toBe(
+      '\uFEFFname,phone,note\r\n\'=1+1,\'+14155552671,—\r\n\'-foo,\'@bar,\'\tcmd\r\n"\'\rcmd","a,""b""\nc",2026-12-17',
+    );
+  });
 });

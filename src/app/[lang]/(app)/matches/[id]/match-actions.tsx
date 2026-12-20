@@ -263,6 +263,7 @@ export function AdminMatchActions({
   matchId,
   status,
   own,
+  hasMergedPlayer = false,
   match,
   a,
   b,
@@ -271,6 +272,7 @@ export function AdminMatchActions({
   matchId: string;
   status: string;
   own: boolean;
+  hasMergedPlayer?: boolean;
   match: MatchFields;
   a: Side;
   b: Side;
@@ -289,10 +291,16 @@ export function AdminMatchActions({
     });
 
   const buttons: [string, () => void, ("default" | "outline" | "destructive")?][] = [];
-  if (status === "pending") buttons.push([t.admin.forceConfirm, () => go("force_confirm")], [t.admin.void, () => go("void"), "destructive"]);
-  if (status === "disputed") buttons.push([t.admin.resolveConfirm, () => go("resolve_confirm")], [t.admin.resolveVoid, () => go("resolve_void"), "destructive"]);
+  if (status === "pending") {
+    if (!hasMergedPlayer) buttons.push([t.admin.forceConfirm, () => go("force_confirm")]);
+    buttons.push([t.admin.void, () => go("void"), "destructive"]);
+  }
+  if (status === "disputed") {
+    if (!hasMergedPlayer) buttons.push([t.admin.resolveConfirm, () => go("resolve_confirm")]);
+    buttons.push([t.admin.resolveVoid, () => go("resolve_void"), "destructive"]);
+  }
   if (status === "confirmed") buttons.push([t.admin.void, () => go("void"), "destructive"]);
-  if (status === "voided") buttons.push([t.admin.unvoid, () => go("unvoid")]);
+  if (status === "voided" && !hasMergedPlayer) buttons.push([t.admin.unvoid, () => go("unvoid")]);
   if (status !== "cancelled") buttons.push([t.matches.edit, () => setEditOpen(true), "outline"]);
 
   return (

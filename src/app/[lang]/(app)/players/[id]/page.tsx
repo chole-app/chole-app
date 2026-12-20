@@ -46,7 +46,8 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
   const entry = ladder.find((e) => e.id === id);
   const isMe = me?.id === id;
   const name = nameIn(p, locale);
-  const otherName = locale === "he" ? (p.displayNameHe ? p.displayName : null) : p.displayNameHe;
+  const rawOther = locale === "he" ? (p.displayNameHe ? p.displayName : null) : p.displayNameHe;
+  const otherName = rawOther && rawOther !== name ? rawOther : null;
 
   const games = s.gamesWon + s.gamesLost;
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");

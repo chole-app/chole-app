@@ -1,7 +1,7 @@
 "use client";
 
 import { addDays } from "@/lib/dates";
-import { type BestOf, BEST_OF, type GameScore, MAX_BACKDATE_DAYS, scoreOptions } from "@/lib/validation/match";
+import { type BestOf, BEST_OF, type GameScore, MAX_BACKDATE_DAYS, parseGameInputs, scoreOptions } from "@/lib/validation/match";
 import { cn } from "@/lib/utils";
 import { useT } from "./i18n-provider";
 import { PlayerAvatar } from "./player-avatar";
@@ -133,6 +133,7 @@ export function ScoreFields({
                       key={k}
                       inputMode="numeric"
                       dir="ltr"
+                      aria-label={`${t.log.game(i + 1)} — ${k === "me" ? me.name : opponent.name}`}
                       className="h-10 text-center"
                       value={g[k]}
                       onChange={(e) => {
@@ -187,7 +188,5 @@ function resizeGames(games: { me: string; opp: string }[], n: number) {
 /** Game points from the form, or null when not entered / incomplete. */
 export function gamesFrom(v: ScoreValue): GameScore[] | null {
   if (!v.showGames || !v.score) return null;
-  const filled = v.games.filter((g) => g.me !== "" || g.opp !== "");
-  if (filled.length === 0) return null;
-  return v.games.map((g) => ({ a: Number(g.me || 0), b: Number(g.opp || 0) }));
+  return parseGameInputs(v.games);
 }

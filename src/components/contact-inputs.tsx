@@ -37,56 +37,73 @@ export function PhoneInput({
 }) {
   const { t } = useT();
   const [error, setError] = useState(false);
-  const mobile = isMobileOrEmpty(value);
+  const [otherMode, setOtherMode] = useState(() => Boolean(value.trim()) && !isMobileOrEmpty(value));
+  const mobile = !otherMode && isMobileOrEmpty(value);
   const check = () => setError(!!value.trim() && !normalizePhone(value));
-  // The fixed "05" must use the same text size as the digits after it.
-  const textSize = className?.includes("text-base") ? "text-base" : "text-base md:text-sm";
-
-  const field = mobile ? (
-    <div dir="ltr" className="relative">
-      <span
-        aria-hidden
-        className={cn("pointer-events-none absolute inset-y-0 left-0 flex items-center ps-2.5 tabular-nums", textSize)}
-      >
-        {MOBILE_PREFIX}
-      </span>
-      <Input
-        id={id}
-        type="tel"
-        inputMode="numeric"
-        autoComplete="tel-national"
-        placeholder="0-1234567"
-        value={mobileRest(value)}
-        aria-invalid={error || undefined}
-        className={cn("ps-[calc(0.625rem+2ch)] tabular-nums", textSize, className)}
-        onChange={(e) => {
-          setError(false);
-          onChange(fromMobileRest(e.target.value));
-        }}
-        onBlur={check}
-      />
-    </div>
-  ) : (
-    <Input
-      id={id}
-      type="tel"
-      inputMode="tel"
-      autoComplete="tel"
-      dir="ltr"
-      value={value}
-      aria-invalid={error || undefined}
-      className={className}
-      onChange={(e) => {
-        setError(false);
-        onChange(e.target.value);
-      }}
-      onBlur={check}
-    />
-  );
+  // The fixed "05" must use the same text size as the digits after it (including md:).
+  const textSize = className?.includes("text-base") ? "text-base md:text-base" : "text-base md:text-sm";
 
   return (
     <>
-      {field}
+      <div dir="ltr" className="relative">
+        {mobile && (
+          <span
+            aria-hidden
+            className={cn("pointer-events-none absolute inset-y-0 left-0 flex items-center ps-2.5 tabular-nums", textSize)}
+          >
+            {MOBILE_PREFIX}
+          </span>
+        )}
+        <Input
+          id={id}
+          type="tel"
+          inputMode={mobile ? "numeric" : "tel"}
+          autoComplete={mobile ? "tel-national" : "tel"}
+          placeholder={mobile ? "0-1234567" : "+1 415 555 2671"}
+          value={mobile ? mobileRest(value) : value}
+          aria-invalid={error || undefined}
+          className={cn(mobile && "ps-[calc(0.625rem+2ch)] tabular-nums", textSize, className)}
+          onPaste={(e) => {
+            if (!mobile) return;
+            const pasted = e.clipboardData.getData("text").trim();
+            if (pasted && !isMobileOrEmpty(pasted)) {
+              e.preventDefault();
+              setError(false);
+              setOtherMode(true);
+              onChange(pasted);
+            }
+          }}
+          onChange={(e) => {
+            setError(false);
+            if (mobile) {
+              if (e.target.value.includes("+")) {
+                setOtherMode(true);
+                onChange(e.target.value);
+              } else {
+                onChange(fromMobileRest(e.target.value));
+              }
+            } else {
+              onChange(e.target.value);
+            }
+          }}
+          onBlur={check}
+        />
+      </div>
+      <button
+        type="button"
+        className="text-xs text-muted-foreground underline underline-offset-2"
+        onClick={() => {
+          setError(false);
+          if (mobile) {
+            setOtherMode(true);
+          } else {
+            setOtherMode(false);
+            if (!isMobileOrEmpty(value)) onChange("");
+          }
+        }}
+      >
+        {mobile ? t.welcome.otherPhone : t.welcome.ilMobile}
+      </button>
       {name && <input type="hidden" name={name} value={value} />}
       {error && <p className="text-xs text-destructive">{t.welcome.invalidPhone}</p>}
     </>

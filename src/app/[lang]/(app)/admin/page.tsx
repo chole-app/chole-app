@@ -17,7 +17,13 @@ export default async function AdminMatchesPage() {
   // For the desktop table: only what it shows.
   const players: Record<string, TablePlayer> = {};
   for (const p of r.players) {
-    players[p.id] = { id: p.id, displayName: p.displayName, displayNameHe: p.displayNameHe, avatarUrl: p.avatarUrl };
+    players[p.id] = {
+      id: p.id,
+      displayName: p.displayName,
+      displayNameHe: p.displayNameHe,
+      avatarUrl: p.avatarUrl,
+      mergedInto: p.mergedInto,
+    };
   }
   const deltas: Record<string, [number, number]> = {};
   for (const m of all) {
@@ -43,7 +49,12 @@ export default async function AdminMatchesPage() {
                 <div key={m.id}>
                   <MatchRow m={m} byId={r.byId} t={t} locale={locale} extra={own(m) ? ownBadge : undefined} />
                   {m.disputeReason && <p className="px-3 pb-2 text-xs text-muted-foreground">“{m.disputeReason}”</p>}
-                  <QuickActions id={m.id} status={m.status} className="px-3 pb-3" />
+                  <QuickActions
+                    id={m.id}
+                    status={m.status}
+                    hasMergedPlayer={Boolean(r.byId[m.a]?.mergedInto || r.byId[m.b]?.mergedInto)}
+                    className="px-3 pb-3"
+                  />
                 </div>
               ))}
             </div>
@@ -61,7 +72,12 @@ export default async function AdminMatchesPage() {
               {q.pending.map((m) => (
                 <div key={m.id}>
                   <MatchRow m={m} byId={r.byId} t={t} locale={locale} extra={own(m) ? ownBadge : undefined} />
-                  <QuickActions id={m.id} status={m.status} className="px-3 pb-3" />
+                  <QuickActions
+                    id={m.id}
+                    status={m.status}
+                    hasMergedPlayer={Boolean(r.byId[m.a]?.mergedInto || r.byId[m.b]?.mergedInto)}
+                    className="px-3 pb-3"
+                  />
                 </div>
               ))}
             </div>

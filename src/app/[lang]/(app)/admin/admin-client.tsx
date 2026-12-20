@@ -20,7 +20,7 @@ import {
   phoneForInput,
 } from "@/components/contact-inputs";
 import { PlayerAvatar } from "@/components/player-avatar";
-import { formatPhoneLocal } from "@/lib/contact";
+import { formatPhoneLocal, toCsv } from "@/lib/contact";
 import {
   gamesFrom,
   ScoreFields,
@@ -188,10 +188,22 @@ export function EnterMatch({
   const [pending, start] = useTransition();
   const A = players.find((p) => p.id === a);
   const B = players.find((p) => p.id === b);
+  const reset = () => {
+    setA(null);
+    setB(null);
+    setValue({ bestOf: 5, score: null, games: [], showGames: false, playedOn: today });
+    setError(null);
+  };
   return (
     <>
       <Button onClick={() => setOpen(true)}>{t.admin.enterMatch}</Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) reset();
+        }}
+      >
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t.admin.enterMatch}</DialogTitle>
@@ -229,6 +241,7 @@ export function EnterMatch({
               onClick={() =>
                 start(async () => {
                   if (!A || !B || !value.score) return;
+                  setError(null);
                   const r = await adminEnterMatch({
                     playerA: A.id,
                     playerB: B.id,
@@ -241,6 +254,7 @@ export function EnterMatch({
                   if (!r.ok) return void setError(errorText(t, r.error));
                   toast.success(t.admin.saved);
                   setOpen(false);
+                  reset();
                   router.push(localizedPath(locale, `/matches/${r.data.id}`));
                 })
               }
@@ -282,6 +296,7 @@ function PlayerForm({
       <Input
         id={`pf-${key}`}
         dir={dir}
+        maxLength={60}
         value={v[key]}
         onChange={(e) => setV({ ...v, [key]: e.target.value })}
       />
@@ -319,6 +334,7 @@ function PlayerForm({
           const phone = v.phone;
           if (!contactValid(v.email, phone)) return setError(t.admin.fixFields);
           start(async () => {
+            setError(null);
             const err = await onSave({ ...v, phone });
             setError(err);
           });
@@ -368,10 +384,12 @@ type SortKey = "name" | "last" | "missing";
 /** Direction each column sorts in on its first click. */
 const SORT_FIRST: Record<SortKey, 1 | -1> = { name: 1, last: -1, missing: -1 };
 
-/** RFC 4180 CSV, with a BOM so Excel reads Hebrew correctly. */
-function toCsv(rows: string[][]): string {
-  const cell = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  return "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
+/** Computes the next filter state, enforcing mutual exclusion between "complete" and "missing". */
+function nextFilters(sel: Filters, g: Group, v: string): Filters {
+  const next: Filters = { ...sel, [g]: v };
+  if (g === "missing" && v && next.prof === "complete") next.prof = "";
+  if (g === "prof" && v === "complete") next.missing = "";
+  return next;
 }
 
 function SortTh({
@@ -440,11 +458,10 @@ export function PlayersAdmin({
   };
   const anyFilter = GROUP_KEYS.some((g) => sel[g]);
   const pick = (g: Group, v: string) => {
-    const next = sel[g] === v ? "" : v;
-    setters[g](next);
-    // A missing field implies an incomplete profile; "Complete" contradicts it.
-    if (g === "missing" && next && prof === "complete") setProf("");
-    if (g === "prof" && next === "complete") setMissing("");
+    const next = nextFilters(sel, g, sel[g] === v ? "" : v);
+    for (const k of GROUP_KEYS) {
+      if (next[k] !== sel[k]) setters[k](next[k]);
+    }
   };
   const clearAll = () => GROUP_KEYS.forEach((g) => setters[g](""));
   /** Search text and every filter chip. */
@@ -487,8 +504,10 @@ export function PlayersAdmin({
   const passes = (p: AdminPlayer, f: Filters) =>
     GROUP_KEYS.every((g) => !f[g] || test[g](p, f[g]));
   // A chip's count is how many you'd see if you picked it, given the name and the other groups' picks.
-  const countFor = (g: Group, v: string) =>
-    named.filter((p) => passes(p, { ...sel, [g]: v })).length;
+  const countFor = (g: Group, v: string) => {
+    const next = nextFilters(sel, g, v);
+    return named.filter((p) => passes(p, next)).length;
+  };
   const list = useMemo(() => {
     const out = named.filter((p) => passes(p, sel));
     const last = (p: AdminPlayer) => activity[p.id]?.lastPlayed ?? "";

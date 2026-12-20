@@ -1,7 +1,10 @@
+import { revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { safeNext } from "@/lib/next-param";
 import { getAuthUser, linkOrCreatePlayer } from "@/server/auth";
+import { notifyFirstLogin } from "@/server/email";
 import { getT } from "@/server/i18n";
 import { WelcomeForm } from "./welcome-form";
 
@@ -26,7 +29,16 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/[lang]/welcome
   const user = await getAuthUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   const link = await linkOrCreatePlayer(user);
-  if (link.status === "ok") redirect(link.firstLogin ? `/hello?next=${encodeURIComponent(next)}` : next);
+  if (link.status === "ok") {
+    if (link.firstLogin) {
+      after(async () => {
+        revalidateTag("ratings", { expire: 0 });
+        await notifyFirstLogin(link.player);
+      });
+      redirect(`/hello?next=${encodeURIComponent(next)}`);
+    }
+    redirect(next);
+  }
   if (link.status === "deactivated") redirect("/login?error=deactivated");
   return <WelcomeForm next={next} />;
 }

@@ -86,6 +86,16 @@ export interface MatchInput {
   playedOn: string;
 }
 
+/** Converts form game inputs to GameScore[], returning null when all blank and -1 for missing cells in partial input so validateGames rejects them. */
+export function parseGameInputs(games: readonly { me: string; opp: string }[]): GameScore[] | null {
+  const filled = games.filter((g) => g.me !== "" || g.opp !== "");
+  if (filled.length === 0) return null;
+  return games.map((g) => ({
+    a: g.me === "" ? -1 : Number(g.me),
+    b: g.opp === "" ? -1 : Number(g.opp),
+  }));
+}
+
 export function validateMatch(m: MatchInput, today: string, isAdmin: boolean): ValidationError | null {
   if (m.playerA === m.playerB) return "self_match";
   return (

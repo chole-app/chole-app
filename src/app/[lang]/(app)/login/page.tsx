@@ -27,9 +27,18 @@ async function Form({ searchParams }: { searchParams: PageProps<"/[lang]/login">
   const sp = await searchParams;
   const next = safeNext(typeof sp.next === "string" ? sp.next : "/");
   const error = typeof sp.error === "string" ? sp.error : undefined;
-  if (!error && (await getAuthUser())) {
-    const me = await getMe();
-    redirect(me ? next : `/welcome?next=${encodeURIComponent(next)}`);
+  const user = await getAuthUser();
+  const me = user ? await getMe() : null;
+  if (!error && user) {
+    if (!me) redirect(`/welcome?next=${encodeURIComponent(next)}`);
+    if (me.status === "active") redirect(next);
   }
-  return <LoginForm next={next} initialError={error} />;
+  const deactivated = me?.status === "deactivated";
+  return (
+    <LoginForm
+      next={next}
+      initialError={error ?? (deactivated ? "deactivated" : undefined)}
+      signedInDeactivated={deactivated}
+    />
+  );
 }

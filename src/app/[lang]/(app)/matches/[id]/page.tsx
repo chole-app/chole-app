@@ -33,13 +33,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/matches/[i
   const b = nameIn(B, locale);
   // The one who still has to confirm is the player who didn't log it.
   const confirmer = m.submittedBy === m.a ? b : m.submittedBy === m.b ? a : null;
+  const counted = m.status === "confirmed" || (m.status === "pending" && Boolean(r.result.deltas[m.id]));
   const status =
-    m.status === "pending"
-      ? confirmer
-        ? t.meta.matchPending(confirmer)
-        : t.matches.pending
-      : m.status === "confirmed"
-        ? t.meta.matchConfirmed
+    counted
+      ? t.meta.matchConfirmed
+      : m.status === "pending"
+        ? confirmer
+          ? t.meta.matchPending(confirmer)
+          : t.matches.pending
         : t.matches[m.status];
   return previewMetadata(locale, {
     // Spaces around the colon keep each player's sets next to their name in Hebrew too.
@@ -71,12 +72,13 @@ async function MatchView({
   const B = r.byId[m.b];
   if (!A || !B) notFound();
   const delta = r.result.deltas[m.id];
+  const counted = m.status === "confirmed" || (m.status === "pending" && Boolean(delta));
   const isPlayer = me && (me.id === m.a || me.id === m.b);
   const isAdmin = me?.role === "admin" && me.status === "active";
   const isSubmitter = me && me.id === m.submittedBy;
   const submitter = m.submittedBy ? r.byId[m.submittedBy] : null;
   // The submitter is always player A (actions/match.ts), so the one to remind is B.
-  const canRemind = m.status === "pending" && isSubmitter && me.status === "active" && m.a === me.id;
+  const canRemind = m.status === "pending" && !counted && isSubmitter && me.status === "active" && m.a === me.id;
   const remindUrl = canRemind
     ? whatsappUrl(
         t.log.whatsappText(nameIn(B, locale), `${m.setsA}-${m.setsB}`, `${SITE_URL}${localizedPath(locale, `/matches/${m.id}`)}`),
@@ -93,13 +95,12 @@ async function MatchView({
     </Link>
   );
 
-  const counted = m.status === "confirmed" || (m.status === "pending" && delta);
   const aWon = m.setsA > m.setsB;
   return (
     <div className="space-y-5">
       <BackButton fallback={isAdmin ? "/admin" : "/matches"} />
       {/* Arrived from the Confirm button on a notification (public/sw.js). */}
-      {sp.confirmed === "1" && m.status === "confirmed" && (
+      {sp.confirmed === "1" && counted && (
         <div className="flex items-center gap-3 rounded-xl border border-win/40 bg-win/10 p-4">
           <CircleCheck className="size-10 shrink-0 text-win" aria-hidden />
           <div>
@@ -117,7 +118,7 @@ async function MatchView({
         <span>{formatDate(m.playedOn, locale)}</span>
         <span className="flex items-center gap-2">
           {m.confirmSource === "import" && <Badge variant="outline">{t.matches.imported}</Badge>}
-          <StatusBadge status={m.status} t={t} />
+          <StatusBadge status={counted ? "confirmed" : m.status} t={t} />
         </span>
       </div>
 
@@ -142,7 +143,7 @@ async function MatchView({
 
       {submitter && <p className="text-xs text-muted-foreground">{t.matches.loggedBy(nameIn(submitter, locale))}</p>}
 
-      {m.status === "pending" && m.autoConfirmAt && <Countdown at={m.autoConfirmAt} />}
+      {m.status === "pending" && !counted && m.autoConfirmAt && <Countdown at={m.autoConfirmAt} />}
 
       {remindUrl && (
         <Button asChild className="h-12 w-full bg-[#25D366] text-base text-white hover:bg-[#1ebe5b]">
@@ -170,12 +171,12 @@ async function MatchView({
       )}
       {m.status === "voided" && <p className="rounded-xl border bg-muted p-3 text-sm">{t.matches.voidedByAdmin}</p>}
 
-      {m.status === "pending" && !me && (
+      {m.status === "pending" && !counted && !me && (
         <Button asChild className="h-12 w-full text-base">
           <Link href={`/login?next=${encodeURIComponent(`/matches/${m.id}`)}`}>{t.matches.loginToAct}</Link>
         </Button>
       )}
-      {m.status === "pending" && isPlayer && me.status === "active" && (
+      {m.status === "pending" && !counted && isPlayer && me.status === "active" && (
         <PlayerMatchActions
           matchId={m.id}
           role={isSubmitter ? "submitter" : "opponent"}
@@ -190,6 +191,7 @@ async function MatchView({
           matchId={m.id}
           status={m.status}
           own={!!isPlayer}
+          hasMergedPlayer={Boolean(A.mergedInto || B.mergedInto)}
           today={r.today}
           match={{ bestOf: m.bestOf, setsA: m.setsA, setsB: m.setsB, games: m.games, playedOn: m.playedOn }}
           a={{ id: A.id, name: nameIn(A, locale), avatarUrl: A.avatarUrl }}

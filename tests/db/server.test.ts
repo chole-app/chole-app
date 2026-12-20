@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { ActionError as ActionErrorType } from "@/server/auth";
 import { dbAvailable } from "./psql";
 
 // Server code against the local Supabase stack. Creates its own rows and removes them afterwards.
@@ -9,7 +10,9 @@ const enabled = dbAvailable() && !!process.env.SUPABASE_SECRET_KEY;
 describe.skipIf(!enabled)("server against local Supabase", async () => {
   const { db } = await import("@/server/db");
   const { finalizeOverdue } = await import("@/server/finalize");
-  const { linkOrCreatePlayer } = await import("@/server/auth");
+  const { ActionError, linkOrCreatePlayer } = await import("@/server/auth");
+  const { assertAdminMatchEditable, assertPlayersUnmerged, updatePending } = await import("@/server/match-confirm");
+  const { getExternalResults, paginate } = await import("@/server/queries");
 
   const tag = randomUUID().slice(0, 8);
   const playerIds: string[] = [];
@@ -89,5 +92,54 @@ describe.skipIf(!enabled)("server against local Supabase", async () => {
   it("asks unknown emails to create a profile", async () => {
     const uid = await mkAuth(`new-${tag}@example.test`);
     expect((await linkOrCreatePlayer({ id: uid, email: `new-${tag}@example.test` })).status).toBe("needs_profile");
+  });
+
+  it("paginate fetches across multiple pages, exact multiples and empty sets", async () => {
+    const items = [1, 2, 3, 4, 5];
+    const fromSlice = (src: number[]) =>
+      paginate(
+        "items",
+        async (from, to) => ({ data: src.slice(from, to + 1), error: null }),
+        2,
+      );
+    expect(await fromSlice(items)).toEqual([1, 2, 3, 4, 5]);
+    expect(await fromSlice([1, 2, 3, 4])).toEqual([1, 2, 3, 4]);
+    expect(await fromSlice([])).toEqual([]);
+  });
+
+  it("updatePending refuses overdue pending matches and updates active ones", async () => {
+    const past = new Date(Date.now() - 60_000).toISOString();
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+    const { data: overdue } = await db()
+      .from("matches")
+      .insert({ player_a_id: a, player_b_id: b, best_of: 5, sets_a: 3, sets_b: 0, status: "pending", played_on: "2026-12-01", auto_confirm_at: past })
+      .select("id")
+      .single();
+    const { data: active } = await db()
+      .from("matches")
+      .insert({ player_a_id: a, player_b_id: b, best_of: 5, sets_a: 3, sets_b: 1, status: "pending", played_on: "2026-12-01", auto_confirm_at: future })
+      .select("id")
+      .single();
+    await expect(updatePending(overdue!.id, { status: "cancelled" })).rejects.toMatchObject({
+      code: "already_updated",
+    } satisfies Partial<ActionErrorType>);
+    await expect(updatePending(active!.id, { status: "cancelled" })).resolves.toBeUndefined();
+  });
+
+  it("assertPlayersUnmerged rejects merged players and assertAdminMatchEditable rejects cancelled", async () => {
+    const src = await mkPlayer();
+    const tgt = await mkPlayer();
+    const { error } = await db().rpc("merge_players", { source_id: src, target_id: tgt, actor_id: a });
+    if (error) throw error;
+    await expect(assertPlayersUnmerged([src, tgt])).rejects.toMatchObject({
+      code: "not_allowed",
+    } satisfies Partial<ActionErrorType>);
+    await expect(assertPlayersUnmerged([a, b])).resolves.toBeUndefined();
+    expect(() => assertAdminMatchEditable("cancelled")).toThrow(ActionError);
+    expect(() => assertAdminMatchEditable("confirmed")).not.toThrow();
+  });
+
+  it("getExternalResults returns empty array for invalid UUID", async () => {
+    expect(await getExternalResults("not-a-uuid")).toEqual([]);
   });
 });

@@ -148,7 +148,7 @@ export async function disputeMatch(id: string, reason: string): Promise<ActionRe
     notifyLater([opponentId], (t, name) => ({ title: t.push.matchDisputed(name(me)), url: `/matches/${id}` }));
     after(async () => {
       const admins = (await adminIds()).filter((a) => a !== me.id && a !== opponentId);
-      await notify(admins, (t) => ({ title: t.push.disputeOpened, body: why || undefined, url: `/admin/matches` }));
+      await notify(admins, (t) => ({ title: t.push.disputeOpened, body: why || undefined, url: "/admin" }));
     });
     return undefined;
   });

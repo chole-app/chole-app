@@ -24,6 +24,7 @@ const esc = (s: string) =>
 export function renderEmail(c: EmailContent): { subject: string; html: string; text: string } {
   const dir = dirOf(c.lang);
   const align = dir === "rtl" ? "right" : "left";
+  const site = c.siteUrl.replace(/\/+$/, "");
   const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,'Noto Sans Hebrew',sans-serif";
   const html = `<!DOCTYPE html>
 <html lang="${c.lang}" dir="${dir}">
@@ -33,7 +34,7 @@ export function renderEmail(c: EmailContent): { subject: string; html: string; t
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="${dir}" style="max-width:480px;background:#ffffff;border-radius:16px;font-family:${font};color:#1c1c1c;text-align:${align};">
 <tr><td style="padding:24px 24px 8px;">
-<img src="${c.siteUrl}/icon-192.png" width="44" height="44" alt="Chole Rank" style="border-radius:10px;display:block;">
+<img src="${esc(site)}/icon-192.png" width="44" height="44" alt="Chole Rank" style="border-radius:10px;display:block;">
 </td></tr>
 <tr><td style="padding:8px 24px 0;font-size:20px;font-weight:700;line-height:1.35;">${esc(c.title)}</td></tr>
 ${c.body ? `<tr><td style="padding:8px 24px 0;font-size:16px;line-height:1.5;color:#444;">${esc(c.body)}</td></tr>` : ""}

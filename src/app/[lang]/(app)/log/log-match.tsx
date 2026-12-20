@@ -56,6 +56,19 @@ export function LogMatch({
   const [value, setValueState] = useState<ScoreValue>(() =>
     sp.get("opp") ? decodeDraft((k) => sp.get(k), defaults) : { bestOf: defaultBestOf, score: null, games: [], showGames: false, playedOn: today },
   );
+  const [prevOppParam, setPrevOppParam] = useState(oppParam);
+  const [error, setError] = useState<string | null>(null);
+  const [dup, setDup] = useState<{ id: string; submittedByOpponent: boolean } | null>(null);
+  if (oppParam !== prevOppParam) {
+    setPrevOppParam(oppParam);
+    setValueState(
+      oppParam
+        ? decodeDraft((k) => sp.get(k), defaults)
+        : { bestOf: defaultBestOf, score: null, games: [], showGames: false, playedOn: today },
+    );
+    setError(null);
+    setDup(null);
+  }
   const setValue = (v: ScoreValue) => {
     setValueState(v);
     writeUrlParams(encodeDraft(v, defaults));
@@ -68,8 +81,6 @@ export function LogMatch({
     writeUrlParams(Object.fromEntries(DRAFT_KEYS.map((k) => [k, null])));
     setOppParam("");
   };
-  const [error, setError] = useState<string | null>(null);
-  const [dup, setDup] = useState<{ id: string; submittedByOpponent: boolean } | null>(null);
   const [logged, setLogged] = useState<{ id: string; phone: string | null } | null>(null);
   const [pending, start] = useTransition();
 

@@ -128,22 +128,43 @@ export async function getClubRules(): Promise<ClubRules> {
   return toRules(data);
 }
 
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+const PAGE_SIZE = 1000;
+
+/** Fetches all rows from a PostgREST query across the 1,000-row max_rows boundary. */
+export async function paginate<T>(
+  label: string,
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  pageSize = PAGE_SIZE,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await fetchPage(from, from + pageSize - 1);
+    if (error) throw new Error(`${label}: ${error.message}`);
+    const rows = data ?? [];
+    out.push(...rows);
+    if (rows.length < pageSize) return out;
+  }
+}
+
 /** Reads the snapshot's tables. `version` must be read BEFORE them (a newer version only means a reload). */
 async function loadSnapshot(knownVersion?: string): Promise<Snapshot> {
   // Sequential on purpose: data newer than its version only causes a reload; the reverse would be served stale.
   const version = knownVersion ?? (await rateState()).version;
-  const [p, m, c] = await Promise.all([
-    db().from("players").select(PLAYER_COLUMNS).order("created_at"),
-    db().from("matches").select(MATCH_COLUMNS).eq("status", "confirmed"),
+  const [players, matches, c] = await Promise.all([
+    paginate("players", (from, to) =>
+      db().from("players").select(PLAYER_COLUMNS).order("created_at").order("id").range(from, to),
+    ),
+    paginate("matches", (from, to) =>
+      db().from("matches").select(MATCH_COLUMNS).eq("status", "confirmed").order("id").range(from, to),
+    ),
     db().from("club_settings").select(CLUB_SETTINGS_COLUMNS).maybeSingle(),
   ]);
-  if (p.error) throw new Error(`players: ${p.error.message}`);
-  if (m.error) throw new Error(`matches: ${m.error.message}`);
   if (c.error) throw new Error(`club_settings: ${c.error.message}`);
   return {
     version,
-    players: p.data.map(toPublicPlayer),
-    matches: m.data.map(toPublicMatch),
+    players: players.map(toPublicPlayer),
+    matches: matches.map(toPublicMatch),
     rules: toRules(c.data),
   };
 }
@@ -217,7 +238,7 @@ export async function getLadder() {
 
 /** One match (per request: the page and its link-preview metadata share the read). */
 export const getMatch = cache(async (id: string): Promise<(PublicMatch & { disputeReason: string | null }) | null> => {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  if (!UUID_RE.test(id)) return null;
   const { data } = await db().from("matches").select(`${MATCH_COLUMNS}, dispute_reason`).eq("id", id).maybeSingle();
   return data ? { ...toPublicMatch(data), disputeReason: data.dispute_reason } : null;
 });
@@ -254,6 +275,7 @@ export const countAwaitingMe = cache(async (playerId: string): Promise<number> =
     .from("matches")
     .select("id", { count: "exact", head: true })
     .eq("status", "pending")
+    .gt("auto_confirm_at", new Date().toISOString())
     .neq("submitted_by", playerId)
     .or(`player_a_id.eq.${playerId},player_b_id.eq.${playerId}`);
   return count ?? 0;
@@ -270,6 +292,7 @@ export interface ExternalResult {
 }
 
 export async function getExternalResults(playerId: string): Promise<ExternalResult[]> {
+  if (!UUID_RE.test(playerId)) return [];
   const { data } = await db()
     .from("external_results")
     .select("id, opponent_name, won, sets_for, sets_against, event_name, played_on")

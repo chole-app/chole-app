@@ -42,4 +42,9 @@ describe("daySummary", () => {
     expect(s.upset).toBeNull();
     expect(s.mostMatches).toBeNull(); // needs 2 matches
   });
+
+  it("ignores fractional upset gaps that round to +0", () => {
+    const s = daySummary([m("1", "x", "y", true)], { "1": d(1499.6, 1510, 1500, 1489.6) });
+    expect(s.upset).toBeNull();
+  });
 });

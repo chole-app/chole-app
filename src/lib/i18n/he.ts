@@ -95,6 +95,8 @@ export const he: Dict = {
     nameHe: "שם (בעברית)",
     phone: "טלפון",
     phoneHint: "משמש רק לפתיחת צ׳אט וואטסאפ על המשחקים שלך. לא מוצג בפומבי.",
+    otherPhone: "טלפון קווי / מחו״ל",
+    ilMobile: "נייד ישראלי (05x)",
     submit: "יצירת פרופיל",
     importedHistoryHint: "שיחקת בחולה לפני האפליקציה? סיים/י את ההרשמה ובקש/י ממנהל למזג את היסטוריית המשחקים שיובאה.",
     nameRequired: "נא להזין שם.",
@@ -219,6 +221,7 @@ export const he: Dict = {
     cropTitle: "חיתוך התמונה",
     cropZoom: "זום",
     cropHint: "גוררים כדי להזיז, צובטים או מחליקים כדי להגדיל.",
+    cropLoadError: "לא הצלחנו לטעון את התמונה. נסו קובץ JPG או PNG.",
     nameEn: "שם (באנגלית)",
     nameHe: "שם (בעברית)",
     phone: "טלפון",
@@ -466,6 +469,8 @@ export const he: Dict = {
   errors: {
     notFound: "הדף לא נמצא",
     goHome: "חזרה לדירוג",
+    somethingWrong: "משהו השתבש",
+    tryAgain: "נסו שוב",
   },
   /** "3 בפברואר" */
   day: (d: number, month: string) => `${d} ב${month}`,

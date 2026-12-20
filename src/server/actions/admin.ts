@@ -9,6 +9,7 @@ import { ActionError, type ActionResult, type Me, requireAdmin, run } from "../a
 import { db } from "../db";
 import { formatDay, type Dict } from "@/lib/i18n";
 import { notify } from "../email";
+import { assertAdminMatchEditable, assertPlayersUnmerged } from "../match-confirm";
 import { playerNames } from "../push";
 
 // Every admin action re-reads the role (requireAdmin) and writes an audit row (PLAN.md §7, §11).
@@ -94,6 +95,9 @@ export async function adminMatchTransition(id: string, kind: Transition): Promis
     const from = kind === "void" ? ["confirmed", "pending"] : [tr.from];
     const { data: before } = await db().from("matches").select(MATCH_SELECT).eq("id", id).maybeSingle();
     if (!before) throw new ActionError("not_found");
+    if (kind === "unvoid" || kind === "force_confirm" || kind === "resolve_confirm") {
+      await assertPlayersUnmerged([before.player_a_id, before.player_b_id]);
+    }
     const { data, error } = await db().from("matches").update(tr.patch()).eq("id", id).in("status", from).select(MATCH_SELECT);
     if (error) throw new Error(error.message);
     if (!data || data.length !== 1) throw new ActionError("already_updated");
@@ -168,6 +172,7 @@ export async function adminEditMatch(
     const me = await requireAdmin();
     const { data: before } = await db().from("matches").select(MATCH_SELECT).eq("id", id).maybeSingle();
     if (!before) throw new ActionError("not_found");
+    assertAdminMatchEditable(before.status);
     const games = validated({ ...input, playerA: before.player_a_id, playerB: before.player_b_id });
     const { data, error } = await db()
       .from("matches")

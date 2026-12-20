@@ -23,11 +23,17 @@ export function ClubSettingForm({
 }) {
   const { t } = useT();
   const [n, setN] = useState(String(value));
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setN(String(value));
+  }
   const [pending, start] = useTransition();
   const parsed = Number(n);
   const valid = n.trim() !== "" && Number.isInteger(parsed) && parsed >= min && parsed <= max;
   return (
     <form
+      noValidate
       className="flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();

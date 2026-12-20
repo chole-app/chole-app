@@ -7,7 +7,7 @@ import { safeNext } from "@/lib/next-param";
 import { updateTag } from "next/cache";
 import { db } from "../db";
 import { getAuthUser, getMe, linkOrCreatePlayer } from "../auth";
-import { emailAdmins } from "../email";
+import { emailAdmins, notifyFirstLogin } from "../email";
 import { adminIds, pushTo } from "../push";
 import { authClient } from "../supabase-auth";
 import { getLocaleFromCookie } from "./locale";
@@ -45,18 +45,7 @@ export async function verifyCode(email: string, token: string, next: string): Pr
   updateTag("ratings"); // "registered" changed for a linked player
   // First login of an imported player: tell the admins, and show them the history that's already here.
   if (result.firstLogin) {
-    const p = result.player;
-    after(() =>
-      emailAdmins(
-        "admin",
-        (t, name) => ({
-          title: t.push.firstLogin(name(p)),
-          body: p.email ? t.push.firstLoginBody(p.email) : undefined,
-          url: `/players/${p.id}`,
-        }),
-        { except: [p.id] },
-      ),
-    );
+    after(() => notifyFirstLogin(result.player));
     redirect(`/hello?next=${encodeURIComponent(target)}`);
   }
   redirect(target);
@@ -79,7 +68,14 @@ export async function createProfile(_: WelcomeState, form: FormData): Promise<We
   const next = safeNext(String(form.get("next") ?? "/"));
 
   const existing = await linkOrCreatePlayer(user);
-  if (existing.status === "ok") redirect(next);
+  if (existing.status === "ok") {
+    if (existing.firstLogin) {
+      updateTag("ratings");
+      after(() => notifyFirstLogin(existing.player));
+      redirect(`/hello?next=${encodeURIComponent(next)}`);
+    }
+    redirect(next);
+  }
   if (existing.status === "deactivated") return { error: "deactivated" };
 
   const nameEn = String(form.get("name_en") ?? "").trim().replace(/\s+/g, " ");

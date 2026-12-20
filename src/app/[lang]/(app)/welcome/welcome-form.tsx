@@ -16,6 +16,8 @@ export function WelcomeForm({ next }: { next: string }) {
     createProfile,
     {},
   );
+  const [nameEn, setNameEn] = useState("");
+  const [nameHe, setNameHe] = useState("");
   const [phone, setPhone] = useState("");
   const err =
     state.error === "name_required"
@@ -36,6 +38,8 @@ export function WelcomeForm({ next }: { next: string }) {
         dir="ltr"
         autoComplete="name"
         maxLength={60}
+        value={nameEn}
+        onChange={(e) => setNameEn(e.target.value)}
         className="h-12 text-base"
       />
     </div>,
@@ -46,6 +50,8 @@ export function WelcomeForm({ next }: { next: string }) {
         name="name_he"
         dir="rtl"
         maxLength={60}
+        value={nameHe}
+        onChange={(e) => setNameHe(e.target.value)}
         className="h-12 text-base"
       />
     </div>,
@@ -53,7 +59,7 @@ export function WelcomeForm({ next }: { next: string }) {
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next} />
-      {locale === "he" ? nameFields.reverse() : nameFields}
+      {locale === "he" ? [...nameFields].reverse() : nameFields}
       <div className="space-y-2">
         <Label htmlFor="phone">
           {t.welcome.phone}{" "}

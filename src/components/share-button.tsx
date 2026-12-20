@@ -17,13 +17,18 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
     if (navigator.share) {
       try {
         await navigator.share({ title, url });
-      } catch {
-        // Cancelled by the user.
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
       }
-      return;
     }
-    await navigator.clipboard.writeText(url);
-    toast.success(t.share.copied);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(url);
+      toast.success(t.share.copied);
+    } catch {
+      toast.error(t.common.error);
+    }
   }
   return (
     <Button variant="outline" size="sm" onClick={share}>

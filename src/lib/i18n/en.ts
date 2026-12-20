@@ -96,6 +96,8 @@ export const en = {
     nameHe: "Name (Hebrew)",
     phone: "Phone",
     phoneHint: "Only used to open WhatsApp chats about your matches. Never shown publicly.",
+    otherPhone: "Landline / international",
+    ilMobile: "Israeli mobile (05x)",
     submit: "Create profile",
     importedHistoryHint:
       "Played at Chole before this app? Finish signing up and tell an admin to merge your imported match history.",
@@ -221,6 +223,7 @@ export const en = {
     cropTitle: "Crop photo",
     cropZoom: "Zoom",
     cropHint: "Drag to move, pinch or slide to zoom.",
+    cropLoadError: "Couldn't load this image. Try a JPG or PNG.",
     nameEn: "Name (English)",
     nameHe: "Name (Hebrew)",
     phone: "Phone",
@@ -468,6 +471,8 @@ export const en = {
   errors: {
     notFound: "Page not found",
     goHome: "Back to the ladder",
+    somethingWrong: "Something went wrong",
+    tryAgain: "Try again",
   },
   /** "3 February" */
   day: (d: number, month: string) => `${d} ${month}`,

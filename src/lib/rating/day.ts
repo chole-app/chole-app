@@ -60,7 +60,7 @@ export function daySummary(matches: readonly DayMatch[], deltas: Record<string, 
     if (d) {
       const [winnerBefore, loserBefore] = aWon ? [d.aBefore, d.bBefore] : [d.bBefore, d.aBefore];
       const gap = loserBefore - winnerBefore;
-      if (gap > 0 && (!upset || gap > upset.gap)) {
+      if (Math.round(gap) > 0 && (!upset || gap > upset.gap)) {
         upset = { matchId: m.id, winnerId: aWon ? m.a : m.b, loserId: aWon ? m.b : m.a, gap };
       }
     }

@@ -43,11 +43,18 @@ export type BuildMessage = (
 export async function pushTo(playerIds: string[], build: BuildMessage): Promise<Set<string>> {
   const reached = new Set<string>();
   if (!ready() || playerIds.length === 0) return reached;
-  const { data: players } = await db().from("players").select("id, preferred_lang").in("id", playerIds);
+  const { data: players } = await db()
+    .from("players")
+    .select("id, preferred_lang")
+    .in("id", playerIds)
+    .eq("status", "active")
+    .is("merged_into", null);
+  const activeIds = (players ?? []).map((p) => p.id);
+  if (activeIds.length === 0) return reached;
   const { data: subs } = await db()
     .from("push_subscriptions")
     .select("id, player_id, endpoint, p256dh, auth")
-    .in("player_id", playerIds);
+    .in("player_id", activeIds);
   if (!subs?.length) return reached;
   const langOf = new Map((players ?? []).map((p) => [p.id, p.preferred_lang === "en" ? "en" : "he"] as const));
   await Promise.all(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isValidGame,
+  parseGameInputs,
   scoreOptions,
   validateGames,
   validateMatch,
@@ -45,6 +46,13 @@ describe("validateGames", () => {
   it("rejects impossible games", () => {
     expect(validateGames(3, 0, [{ a: 11, b: 10 }, { a: 11, b: 8 }, { a: 11, b: 8 }])).toBe("invalid_game_score");
   });
+  it("rejects half-filled form rows instead of fabricating 11-0 bagels", () => {
+    expect(parseGameInputs([{ me: "", opp: "" }, { me: "", opp: "" }])).toBeNull();
+    expect(parseGameInputs([{ me: "11", opp: "0" }])).toEqual([{ a: 11, b: 0 }]);
+    expect(validateGames(3, 0, parseGameInputs([{ me: "11", opp: "0" }, { me: "11", opp: "8" }, { me: "11", opp: "7" }]))).toBeNull();
+    expect(validateGames(3, 0, parseGameInputs([{ me: "11", opp: "" }, { me: "11", opp: "8" }, { me: "11", opp: "7" }]))).toBe("invalid_game_score");
+    expect(validateGames(3, 0, parseGameInputs([{ me: "", opp: "7" }, { me: "11", opp: "8" }, { me: "11", opp: "7" }]))).toBe("invalid_game_score");
+  });
 });
 
 describe("validatePlayedOn", () => {
@@ -58,7 +66,11 @@ describe("validatePlayedOn", () => {
     expect(validatePlayedOn("2026-12-08", today, false)).toBe("too_old");
     expect(validatePlayedOn("2026-06-01", today, true)).toBeNull();
   });
-  it("rejects garbage", () => expect(validatePlayedOn("16/12/2026", today, true)).toBe("invalid_date"));
+  it("rejects garbage and impossible calendar dates", () => {
+    expect(validatePlayedOn("16/12/2026", today, true)).toBe("invalid_date");
+    expect(validatePlayedOn("2026-02-31", today, true)).toBe("invalid_date");
+    expect(validatePlayedOn("2026-99-99", today, true)).toBe("invalid_date");
+  });
 });
 
 describe("validateMatch", () => {

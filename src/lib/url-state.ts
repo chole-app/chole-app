@@ -23,7 +23,14 @@ export function writeUrlParams(patch: Record<string, string | null>) {
 /** A string kept in the `key` query param. Local state stays the source of truth while typing. */
 export function useUrlString(key: string): [string, (v: string) => void] {
   const sp = useSearchParams();
-  const [value, setValue] = useState(() => sp.get(key) ?? "");
+  const param = sp.get(key) ?? "";
+  const [value, setValue] = useState(param);
+  const [prevParam, setPrevParam] = useState(param);
+  if (param !== prevParam) {
+    setPrevParam(param);
+    const live = typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get(key) ?? "") : param;
+    if (param === live && param !== value) setValue(param);
+  }
   const set = useCallback(
     (v: string) => {
       setValue(v);

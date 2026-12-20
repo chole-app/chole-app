@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { AppLink } from "@/components/app-link";
 import { useT } from "@/components/i18n-provider";
 import { formatDate, StatusBadge } from "@/components/match-row";
 import { Delta, Num } from "@/components/num";
@@ -20,16 +21,34 @@ import { Score } from "@/components/score";
 type Transition = Parameters<typeof adminMatchTransition>[1];
 
 /** The one-click status changes for a match in this status (Edit stays on the match page). */
-function transitionsFor(status: MatchStatus): { kind: Transition; destructive?: boolean }[] {
-  if (status === "pending") return [{ kind: "force_confirm" }, { kind: "void", destructive: true }];
-  if (status === "disputed") return [{ kind: "resolve_confirm" }, { kind: "resolve_void", destructive: true }];
+function transitionsFor(status: MatchStatus, hasMergedPlayer = false): { kind: Transition; destructive?: boolean }[] {
+  if (status === "pending") {
+    return hasMergedPlayer
+      ? [{ kind: "void", destructive: true }]
+      : [{ kind: "force_confirm" }, { kind: "void", destructive: true }];
+  }
+  if (status === "disputed") {
+    return hasMergedPlayer
+      ? [{ kind: "resolve_void", destructive: true }]
+      : [{ kind: "resolve_confirm" }, { kind: "resolve_void", destructive: true }];
+  }
   if (status === "confirmed") return [{ kind: "void", destructive: true }];
-  if (status === "voided") return [{ kind: "unvoid" }];
+  if (status === "voided") return hasMergedPlayer ? [] : [{ kind: "unvoid" }];
   return [];
 }
 
 /** Confirm / void straight from a list, without opening the match. */
-export function QuickActions({ id, status, className }: { id: string; status: MatchStatus; className?: string }) {
+export function QuickActions({
+  id,
+  status,
+  hasMergedPlayer = false,
+  className,
+}: {
+  id: string;
+  status: MatchStatus;
+  hasMergedPlayer?: boolean;
+  className?: string;
+}) {
   const { t } = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -40,7 +59,7 @@ export function QuickActions({ id, status, className }: { id: string; status: Ma
     resolve_void: t.admin.resolveVoid,
     unvoid: t.admin.unvoid,
   };
-  const items = transitionsFor(status);
+  const items = transitionsFor(status, hasMergedPlayer);
   if (items.length === 0) return null;
   return (
     <div className={`flex flex-wrap gap-1.5 ${className ?? ""}`} onClick={(e) => e.stopPropagation()}>
@@ -73,6 +92,7 @@ export interface TablePlayer {
   displayName: string;
   displayNameHe: string | null;
   avatarUrl: string | null;
+  mergedInto: string | null;
 }
 
 const STATUSES: MatchStatus[] = ["confirmed", "pending", "disputed", "voided", "cancelled"];
@@ -178,16 +198,24 @@ export function AdminMatchesTable({
               const submitter = m.submittedBy ? players[m.submittedBy] : null;
               const games = m.games?.map((g) => (aWon ? `${g.a}-${g.b}` : `${g.b}-${g.a}`)).join(", ");
               const href = localizedPath(locale, `/matches/${m.id}`);
+              const hasMergedPlayer = Boolean(w.mergedInto || l.mergedInto);
               return (
                 <tr
                   key={m.id}
                   className={`cursor-pointer hover:bg-muted/40 ${m.status === "voided" || m.status === "cancelled" ? "opacity-60" : ""}`}
-                  onClick={() => router.push(href)}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                      window.open(href, "_blank", "noopener");
+                      return;
+                    }
+                    if (window.getSelection()?.toString()) return;
+                    router.push(href);
+                  }}
                 >
                   <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
-                    <a href={href} onClick={(e) => e.preventDefault()} className="hover:underline">
+                    <AppLink href={`/matches/${m.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
                       {formatDate(m.playedOn, locale)}
-                    </a>
+                    </AppLink>
                   </td>
                   <td className="px-3 py-2">
                     <span className="flex items-center gap-2">
@@ -228,7 +256,7 @@ export function AdminMatchesTable({
                   <td className="px-3 py-2">
                     {/* One-click actions only for the queues; voiding a confirmed match is done on its page. */}
                     {(m.status === "pending" || m.status === "disputed") && (
-                      <QuickActions id={m.id} status={m.status} className="justify-end" />
+                      <QuickActions id={m.id} status={m.status} hasMergedPlayer={hasMergedPlayer} className="justify-end" />
                     )}
                   </td>
                 </tr>

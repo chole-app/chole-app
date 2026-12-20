@@ -28,7 +28,7 @@ export function SiteHeader() {
 
 async function HeaderAuth() {
   const [{ t }, me] = await Promise.all([getT(), getMe()]);
-  if (!me) {
+  if (!me || me.status !== "active") {
     return (
       <>
         <TextSizeSync size={0} />

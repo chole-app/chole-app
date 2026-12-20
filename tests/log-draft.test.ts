@@ -29,6 +29,9 @@ describe("log draft in the URL", () => {
   it("falls back on bad or impossible values", () => {
     const d = decodeDraft(params({ bo: "9", s: "3-3", d: "2027-01-01", g: "<script>-1", gs: "1" }), defaults);
     expect(d).toEqual({ bestOf: 5, score: null, games: [], showGames: false, playedOn: "2026-12-17" });
+    expect(decodeDraft(params({ d: "2026-02-31" }), defaults).playedOn).toBe("2026-12-17");
+    expect(decodeDraft(params({ d: "2026-12-09" }), defaults).playedOn).toBe("2026-12-17");
+    expect(decodeDraft(params({ d: "2026-12-10" }), defaults).playedOn).toBe("2026-12-10");
   });
 
   it("keeps a best-of-3 score and sizes games to it", () => {
