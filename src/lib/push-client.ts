@@ -58,14 +58,23 @@ export async function unsubscribePush(): Promise<string | null> {
   return endpoint;
 }
 
-/** Resize + center-crop an image file to a 256×256 WebP (~20 KB). */
-export async function toAvatarWebp(file: File): Promise<Blob> {
+/** Part of the image to keep, in the image's own pixels (orientation applied). */
+export interface CropRect {
+  x: number;
+  y: number;
+  side: number;
+}
+
+/** Crop (default: centered square) and resize an image file to a 256×256 WebP (~20 KB). */
+export async function toAvatarWebp(file: File, crop?: CropRect): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const side = Math.min(bitmap.width, bitmap.height);
+  const c = crop ?? { x: (bitmap.width - side) / 2, y: (bitmap.height - side) / 2, side };
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
-  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, c.x, c.y, c.side, c.side, 0, 0, 256, 256);
   bitmap.close();
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.82));
   if (!blob || blob.type !== "image/webp") {

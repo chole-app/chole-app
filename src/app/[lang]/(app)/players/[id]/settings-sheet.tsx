@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
+import { AvatarCropDialog } from "@/components/avatar-crop-dialog";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ import {
   type PushSupport,
   subscribePush,
   toAvatarWebp,
+  type CropRect,
   unsubscribePush,
 } from "@/lib/push-client";
 import { signOut } from "@/server/actions/auth";
@@ -98,10 +100,14 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
       router.refresh();
     });
 
-  const upload = (file: File) =>
+  /** A picked photo waiting in the crop dialog. */
+  const [cropping, setCropping] = useState<File | null>(null);
+
+  const upload = (file: File, crop: CropRect) =>
     start(async () => {
+      setCropping(null);
       try {
-        const blob = await toAvatarWebp(file);
+        const blob = await toAvatarWebp(file, crop);
         const url = await avatarUploadUrl();
         if (!url.ok) return void toast.error(errorText(t, url.error));
         const res = await fetch(url.data.signedUrl, {
@@ -227,7 +233,7 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) upload(f);
+                  if (f) setCropping(f);
                   e.target.value = "";
                 }}
               />
@@ -251,6 +257,7 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
                 </Button>
               )}
             </div>
+            <AvatarCropDialog file={cropping} onCancel={() => setCropping(null)} onCrop={upload} />
           </section>
 
           <Separator />
