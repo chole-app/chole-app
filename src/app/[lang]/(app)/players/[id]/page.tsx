@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { formatDate, MatchRow } from "@/components/match-row";
 import { Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
-import { RatingChartLazy } from "@/components/rating-chart-lazy";
+import { RatingChart } from "@/components/rating-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ping-pong-loader";
@@ -162,7 +162,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-muted-foreground">{t.profile.history}</h2>
           <div className="rounded-xl border bg-card p-2">
-            <RatingChartLazy points={points} />
+            <RatingChart points={points} />
           </div>
         </section>
       )}

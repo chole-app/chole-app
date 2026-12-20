@@ -1,11 +1,11 @@
 "use client";
 
 import { Settings } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
-import { AvatarCropDialog } from "@/components/avatar-crop-dialog";
 import { applyTextSize, TEXT_SIZES, type TextSize } from "@/lib/text-size";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,9 @@ import {
   updateMyProfile,
 } from "@/server/actions/profile";
 import { errorText } from "../../matches/[id]/match-actions";
+
+// Only needed once a photo is picked: load it then, not with the profile page.
+const AvatarCropDialog = dynamic(() => import("@/components/avatar-crop-dialog").then((m) => m.AvatarCropDialog));
 
 /** Photo cache lifetime in seconds: a year, since the photo address carries ?v=<version>. */
 const AVATAR_MAX_AGE = 31_536_000;
@@ -309,7 +312,7 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
                 </Button>
               )}
             </div>
-            <AvatarCropDialog file={cropping?.file ?? null} onCancel={() => setCropping(null)} onCrop={upload} />
+            {cropping && <AvatarCropDialog file={cropping.file} onCancel={() => setCropping(null)} onCrop={upload} />}
           </section>
 
           <Separator />
