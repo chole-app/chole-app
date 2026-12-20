@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { connection } from "next/server";
 import { after } from "next/server";
 import { cache } from "react";
@@ -128,8 +128,10 @@ export async function getClubRules(): Promise<ClubRules> {
   return toRules(data);
 }
 
-async function loadSnapshot(): Promise<Snapshot> {
-  const state = await rateState();
+/** Reads the snapshot's tables. `version` must be read BEFORE them (a newer version only means a reload). */
+async function loadSnapshot(knownVersion?: string): Promise<Snapshot> {
+  // Sequential on purpose: data newer than its version only causes a reload; the reverse would be served stale.
+  const version = knownVersion ?? (await rateState()).version;
   const [p, m, c] = await Promise.all([
     db().from("players").select(PLAYER_COLUMNS).order("created_at"),
     db().from("matches").select(MATCH_COLUMNS).eq("status", "confirmed"),
@@ -139,7 +141,7 @@ async function loadSnapshot(): Promise<Snapshot> {
   if (m.error) throw new Error(`matches: ${m.error.message}`);
   if (c.error) throw new Error(`club_settings: ${c.error.message}`);
   return {
-    version: state.version,
+    version,
     players: p.data.map(toPublicPlayer),
     matches: m.data.map(toPublicMatch),
     rules: toRules(c.data),
@@ -171,7 +173,8 @@ export interface Ratings {
 export const getRatings = cache(async (): Promise<Ratings> => {
   await connection();
   const [state, cached] = await Promise.all([rateState(), cachedSnapshot()]);
-  const snap = cached.version === state.version ? cached : await loadSnapshot();
+  // A mismatch means a write that didn't invalidate the cache (an auto-confirm, a raw edit in Studio).
+  const snap = cached.version === state.version ? cached : await loadSnapshot(state.version);
 
   let rated = snap.matches;
   if (state.overdue.length) {
@@ -179,7 +182,8 @@ export const getRatings = cache(async (): Promise<Ratings> => {
     rated = [...rated, ...(data ?? []).map(toPublicMatch)];
     after(async () => {
       const { finalizeOverdue } = await import("./finalize");
-      await finalizeOverdue();
+      // Confirmed now: refresh the cached snapshot too, or every request would reload it until it expires.
+      if ((await finalizeOverdue()) > 0) revalidateTag("ratings", { expire: 0 });
     });
   }
 
