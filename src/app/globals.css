@@ -143,7 +143,7 @@
     font-size: 115%;
   }
   html.text-xlarge {
-    font-size: 130%;
+    font-size: 125%;
   }
 }
 /* Table tennis loader (components/ping-pong-loader.tsx). One rally (there and back) = 1.2s. */
