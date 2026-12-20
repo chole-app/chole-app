@@ -108,7 +108,7 @@ async function loadSnapshot(): Promise<Snapshot> {
   const [p, m, c] = await Promise.all([
     db().from("players").select(PLAYER_COLUMNS).order("created_at"),
     db().from("matches").select(MATCH_COLUMNS).eq("status", "confirmed"),
-    db().from("club_settings").select("provisional_matches, inactive_after_days").maybeSingle(),
+    db().from("club_settings").select("provisional_matches, inactive_after_days, bo5_weight_pct, bo7_weight_pct").maybeSingle(),
   ]);
   if (p.error) throw new Error(`players: ${p.error.message}`);
   if (m.error) throw new Error(`matches: ${m.error.message}`);
@@ -120,6 +120,8 @@ async function loadSnapshot(): Promise<Snapshot> {
     rules: {
       provisionalMatches: c.data?.provisional_matches ?? DEFAULT_RULES.provisionalMatches,
       inactiveAfterDays: c.data?.inactive_after_days ?? DEFAULT_RULES.inactiveAfterDays,
+      bo5WeightPct: c.data?.bo5_weight_pct ?? DEFAULT_RULES.bo5WeightPct,
+      bo7WeightPct: c.data?.bo7_weight_pct ?? DEFAULT_RULES.bo7WeightPct,
     },
   };
 }

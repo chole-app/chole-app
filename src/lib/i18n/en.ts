@@ -253,6 +253,10 @@ export const en = {
     inactiveAfterDays: "Days until inactive",
     inactiveAfterDaysHint:
       "Players with no match for longer than this move to the Inactive list (their rating is kept). They get a reminder a week before.",
+    bo5Weight: "Best of 5 weight (%)",
+    bo7Weight: "Best of 7 weight (%)",
+    formatWeightHint: (n: number) =>
+      `How much a best of ${n} counts compared with a best of 3 (100%). 150 means it moves ratings like one and a half matches. Changing this recalculates every past best of ${n}.`,
     clearFilters: "Clear filters",
     clearSearch: "Clear search",
     invalidNumber: (min: number, max: number) => `Enter a whole number from ${min} to ${max}.`,

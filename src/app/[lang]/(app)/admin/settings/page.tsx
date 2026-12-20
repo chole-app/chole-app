@@ -23,6 +23,22 @@ export default async function AdminSettingsPage() {
       min: 7,
       max: 365,
     },
+    {
+      key: "bo5_weight_pct" as const,
+      title: t.admin.bo5Weight,
+      hint: t.admin.formatWeightHint(5),
+      value: r.result.rules.bo5WeightPct,
+      min: 100,
+      max: 300,
+    },
+    {
+      key: "bo7_weight_pct" as const,
+      title: t.admin.bo7Weight,
+      hint: t.admin.formatWeightHint(7),
+      value: r.result.rules.bo7WeightPct,
+      min: 100,
+      max: 300,
+    },
   ];
   return (
     <div className="space-y-6 lg:max-w-md">

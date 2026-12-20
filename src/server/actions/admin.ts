@@ -309,10 +309,12 @@ export async function adminRefreshRatings(): Promise<ActionResult> {
 // ------------------------------------------------------------------ club settings
 
 /** Allowed range per setting; the database checks the same bounds. */
-export type ClubSetting = "provisional_matches" | "inactive_after_days";
+export type ClubSetting = "provisional_matches" | "inactive_after_days" | "bo5_weight_pct" | "bo7_weight_pct";
 const SETTING_RANGE: Record<ClubSetting, [number, number]> = {
   provisional_matches: [1, 20],
   inactive_after_days: [7, 365],
+  bo5_weight_pct: [100, 300],
+  bo7_weight_pct: [100, 300],
 };
 
 /**

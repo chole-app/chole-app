@@ -29,12 +29,15 @@ export function applyIdleDays(g: Glicko, days: number): Glicko {
 
 const gFn = (phi: number) => 1 / Math.sqrt(1 + (3 * phi ** 2) / Math.PI ** 2);
 
-/** One Glicko-2 update for `p` after a single game against `opp` with score 1 (win) or 0 (loss). */
-export function update(p: Glicko, opp: Glicko, score: 0 | 1): Glicko {
+/**
+ * One Glicko-2 update for `p` after a match against `opp` with score 1 (win) or 0 (loss).
+ * `weight` is how much the result counts: 1 is one match; 1.5 counts like one and a half (longer formats).
+ */
+export function update(p: Glicko, opp: Glicko, score: 0 | 1, weight = 1): Glicko {
   const g = gFn(opp.phi);
   const E = 1 / (1 + Math.exp(-g * (p.mu - opp.mu)));
-  const v = 1 / (g ** 2 * E * (1 - E));
-  const delta = v * g * (score - E);
+  const v = 1 / (weight * g ** 2 * E * (1 - E));
+  const delta = v * weight * g * (score - E);
   const a = Math.log(p.sigma ** 2);
   const phi2 = p.phi ** 2;
 
@@ -70,6 +73,6 @@ export function update(p: Glicko, opp: Glicko, score: 0 | 1): Glicko {
   const sigma = Math.exp(A / 2);
   const phiStar = Math.sqrt(phi2 + sigma ** 2);
   const phi = 1 / Math.sqrt(1 / phiStar ** 2 + 1 / v);
-  const mu = p.mu + phi ** 2 * g * (score - E);
+  const mu = p.mu + phi ** 2 * weight * g * (score - E);
   return { mu, phi, sigma };
 }

@@ -35,12 +35,15 @@ export function LogMatch({
   opponents,
   recent,
   defaultBestOf,
+  weights,
   today,
 }: {
   me: Opponent;
   opponents: Opponent[];
   recent: string[];
   defaultBestOf: BestOf;
+  /** How much each format counts (club setting; best of 3 = 1). */
+  weights: Record<BestOf, number>;
   today: string;
 }) {
   const { t, name, locale } = useT();
@@ -182,8 +185,8 @@ export function LogMatch({
   const meSide = { id: me.id, name: name(me), avatarUrl: me.avatarUrl };
   const oppSide = { id: opp.id, name: name(opp), avatarUrl: opp.avatarUrl };
   const r0 = toRating(me.g);
-  const winDelta = toRating(update(me.g, opp.g, 1)) - r0;
-  const loseDelta = toRating(update(me.g, opp.g, 0)) - r0;
+  const winDelta = toRating(update(me.g, opp.g, 1, weights[value.bestOf])) - r0;
+  const loseDelta = toRating(update(me.g, opp.g, 0, weights[value.bestOf])) - r0;
   const scoreText = value.score ? `${value.score[0]}-${value.score[1]}` : "";
 
   return (
@@ -200,7 +203,9 @@ export function LogMatch({
       </div>
 
       <div className="rounded-xl border bg-card p-3">
-        <p className="mb-2 text-sm font-medium">{t.log.whatIf}</p>
+        <p className="mb-2 text-sm font-medium">
+          {t.log.whatIf} <span className="font-normal text-muted-foreground">· {t.log.bestOf(value.bestOf)}</span>
+        </p>
         <div className="grid grid-cols-2 gap-2 text-center text-sm">
           <div className="rounded-lg bg-muted p-2">
             <p className="text-muted-foreground">{t.log.ifWin}</p>

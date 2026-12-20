@@ -340,7 +340,9 @@ function English() {
           </li>
           <li>
             Win and your rating goes up; lose and it goes down. Only the winner of the match counts: a 3–0 and a 3–2 are
-            worth the same.
+            worth the same. Longer matches count more: a best of 5 counts <Rule name="bo5WeightPct" />% and a best of
+            7 <Rule name="bo7WeightPct" />% of a best of 3, because the stronger player is more likely to win a longer
+            match.
           </li>
           <li>
             Beating a higher-rated player earns more than beating a lower-rated one. Losing to a lower-rated player costs
@@ -581,7 +583,8 @@ function Hebrew() {
           </li>
           <li>
             ניצחת: הדירוג עולה. הפסדת: הוא יורד. רק מי ניצח במשחק משנה: <Num>3–0</Num> ו-<Num>3–2</Num> שווים אותו
-            דבר.
+            דבר. משחקים ארוכים שווים יותר: הטוב מ-5 שווה <Rule name="bo5WeightPct" />% והטוב מ-7{" "}
+            <Rule name="bo7WeightPct" />% ממשחק הטוב מ-3, כי במשחק ארוך יותר לשחקן החזק יש סיכוי גבוה יותר לנצח.
           </li>
           <li>ניצחון על שחקן עם דירוג גבוה ממך שווה יותר מניצחון על שחקן נמוך ממך. הפסד לשחקן נמוך ממך עולה יותר.</li>
           <li>

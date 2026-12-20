@@ -23,9 +23,30 @@ export const INACTIVE_AFTER_DAYS = 60;
 export interface ClubRules {
   provisionalMatches: number;
   inactiveAfterDays: number;
+  /** How much a best of 5 / best of 7 counts, in percent of a best of 3. */
+  bo5WeightPct: number;
+  bo7WeightPct: number;
 }
 
-export const DEFAULT_RULES: ClubRules = { provisionalMatches: PROVISIONAL_MATCHES, inactiveAfterDays: INACTIVE_AFTER_DAYS };
+export const DEFAULT_RULES: ClubRules = {
+  provisionalMatches: PROVISIONAL_MATCHES,
+  inactiveAfterDays: INACTIVE_AFTER_DAYS,
+  bo5WeightPct: 125,
+  bo7WeightPct: 150,
+};
+
+export type MatchFormat = 3 | 5 | 7;
+export const FORMATS: readonly MatchFormat[] = [3, 5, 7];
+
+/** The format, from the winner's sets (2 → best of 3, 3 → 5, 4 → 7). */
+export const formatOf = (setsA: number, setsB: number): MatchFormat => {
+  const n = 2 * Math.max(setsA, setsB) - 1;
+  return n >= 7 ? 7 : n >= 5 ? 5 : 3;
+};
+
+/** Weight of a result in the rating update (best of 3 = 1). */
+export const formatWeight = (format: MatchFormat, rules: ClubRules = DEFAULT_RULES): number =>
+  format === 7 ? rules.bo7WeightPct / 100 : format === 5 ? rules.bo5WeightPct / 100 : 1;
 
 export interface ReplayPlayer {
   id: string;
@@ -128,8 +149,9 @@ export function replay(
     const ga = A.lastPlayed ? applyIdleDays(A.glicko, daysBetween(A.lastPlayed, m.playedOn)) : A.glicko;
     const gb = B.lastPlayed ? applyIdleDays(B.glicko, daysBetween(B.lastPlayed, m.playedOn)) : B.glicko;
     const aWon = m.setsA > m.setsB;
-    const na = update(ga, gb, aWon ? 1 : 0);
-    const nb = update(gb, ga, aWon ? 0 : 1);
+    const w = formatWeight(formatOf(m.setsA, m.setsB), r);
+    const na = update(ga, gb, aWon ? 1 : 0, w);
+    const nb = update(gb, ga, aWon ? 0 : 1, w);
 
     deltas[m.id] = {
       aBefore: toRating(ga),
@@ -260,21 +282,26 @@ export interface Preview {
   loss: { self: number; opponent: number };
 }
 
-/** What-If: rating deltas for `selfId` vs `opponentId` if they played today. */
-export function preview(result: ReplayResult, selfId: string, opponentId: string, today: string): Preview {
+/** What-If: rating deltas for `selfId` vs `opponentId` if they played today, in a given format. */
+export function preview(
+  result: ReplayResult,
+  selfId: string,
+  opponentId: string,
+  today: string,
+  format: MatchFormat = 3,
+): Preview {
   const s = result.players[selfId];
   const o = result.players[opponentId];
   if (!s || !o) throw new Error("preview: unknown player");
-  const gs = glickoAsOf(s, today);
-  const go = glickoAsOf(o, today);
+  return previewGlicko(glickoAsOf(s, today), glickoAsOf(o, today), formatWeight(format, result.rules));
+}
+
+/** What-If from two current ratings (also used in the browser on the log page). */
+export function previewGlicko(gs: Glicko, go: Glicko, weight = 1): Preview {
   const r = (g: Glicko) => toRating(g);
-  const sWin = update(gs, go, 1);
-  const oLose = update(go, gs, 0);
-  const sLose = update(gs, go, 0);
-  const oWin = update(go, gs, 1);
   return {
-    win: { self: r(sWin) - r(gs), opponent: r(oLose) - r(go) },
-    loss: { self: r(sLose) - r(gs), opponent: r(oWin) - r(go) },
+    win: { self: r(update(gs, go, 1, weight)) - r(gs), opponent: r(update(go, gs, 0, weight)) - r(go) },
+    loss: { self: r(update(gs, go, 0, weight)) - r(gs), opponent: r(update(go, gs, 1, weight)) - r(go) },
   };
 }
 

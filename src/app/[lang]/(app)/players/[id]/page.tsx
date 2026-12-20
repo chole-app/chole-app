@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { formatDate, MatchRow } from "@/components/match-row";
-import { Delta, Num } from "@/components/num";
+import { Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { RatingChartLazy } from "@/components/rating-chart-lazy";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { PageLoader } from "@/components/ping-pong-loader";
 import { nameIn } from "@/lib/i18n";
 import { isHotStreak, pastAwards } from "@/lib/rating/awards";
 import { compareMatches, preview, withNow } from "@/lib/rating/replay";
+import { WhatIf } from "@/components/what-if";
 import { type Rival, rivals } from "@/lib/rating/rivals";
 import { monthOf } from "@/lib/dates";
 import { getMe } from "@/server/auth";
@@ -66,7 +67,10 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
   const showH2h = me && !isMe && r.byId[me.id] && me.status === "active";
   const h2h = showH2h ? mine.filter((m) => m.a === me.id || m.b === me.id) : [];
   const h2hWins = h2h.filter((m) => (m.a === me?.id ? m.setsA > m.setsB : m.setsB > m.setsA)).length;
-  const whatIf = showH2h && p.status === "active" ? preview(r.result, me.id, id, r.today) : null;
+  const whatIf =
+    showH2h && p.status === "active"
+      ? { 3: preview(r.result, me.id, id, r.today, 3), 5: preview(r.result, me.id, id, r.today, 5), 7: preview(r.result, me.id, id, r.today, 7) }
+      : null;
   // Same rule as the log page's opponent list: active, registered, not merged.
   const canLog = showH2h && p.status === "active" && p.registered;
 
@@ -141,18 +145,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
             ) : (
               <p className="text-sm text-muted-foreground">{t.profile.noH2h}</p>
             )}
-            {whatIf && (
-              <div className="grid grid-cols-2 gap-2 text-center text-sm">
-                <div className="rounded-lg bg-muted p-2">
-                  <p className="text-muted-foreground">{t.log.ifWin}</p>
-                  <Delta value={whatIf.win.self} className="text-lg font-semibold" />
-                </div>
-                <div className="rounded-lg bg-muted p-2">
-                  <p className="text-muted-foreground">{t.log.ifLose}</p>
-                  <Delta value={whatIf.loss.self} className="text-lg font-semibold" />
-                </div>
-              </div>
-            )}
+            {whatIf && me && <WhatIf previews={whatIf} defaultFormat={me.lastBestOf} />}
           </div>
           {canLog && (
             <Button asChild className="h-12 w-full text-base">

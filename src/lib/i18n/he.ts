@@ -251,6 +251,10 @@ export const he: Dict = {
     inactiveAfterDays: "ימים עד מעבר ללא פעילים",
     inactiveAfterDaysHint:
       "שחקנים בלי משחק יותר מזה עוברים לרשימת הלא פעילים (הדירוג נשמר). שבוע לפני הם מקבלים תזכורת.",
+    bo5Weight: "משקל הטוב מ-5 (%)",
+    bo7Weight: "משקל הטוב מ-7 (%)",
+    formatWeightHint: (n: number) =>
+      `כמה שווה משחק הטוב מ-${n} לעומת הטוב מ-3 (100%). 150 אומר שהוא מזיז את הדירוג כמו משחק וחצי. שינוי כאן מחשב מחדש כל משחק הטוב מ-${n} בעבר.`,
     clearFilters: "ניקוי סינון",
     clearSearch: "ניקוי חיפוש",
     invalidNumber: (min: number, max: number) => `צריך מספר שלם בין ${min} ל-${max}.`,

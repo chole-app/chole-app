@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageLoader } from "@/components/ping-pong-loader";
-import { glickoAsOf } from "@/lib/rating/replay";
+import { formatWeight, glickoAsOf } from "@/lib/rating/replay";
 import { requirePlayerPage } from "@/server/auth";
 import { getT } from "@/server/i18n";
 import { getRatings } from "@/server/queries";
@@ -51,6 +51,7 @@ async function Logger() {
       opponents={opponents}
       recent={recent}
       defaultBestOf={me.lastBestOf}
+      weights={{ 3: 1, 5: formatWeight(5, r.result.rules), 7: formatWeight(7, r.result.rules) }}
       today={r.today}
     />
   );

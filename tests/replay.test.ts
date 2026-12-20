@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { toRating } from "@/lib/rating/glicko2";
 import {
   countsNow,
+  formatOf,
   preview,
   replay,
   withNow,
@@ -14,7 +15,8 @@ const TODAY = "2026-12-16";
 describe.skipIf(!hasLegacyData)("replay vs the Python simulation (Day-1 ladder)", () => {
   const { roster, rated } = loadLegacy();
   // The simulation used the original cutoff of 5 rated matches.
-  const result = replay([...roster], rated, { provisionalMatches: 5 });
+  // The simulation predates format weights: every match counted the same.
+  const result = replay([...roster], rated, { provisionalMatches: 5, bo5WeightPct: 100, bo7WeightPct: 100 });
   const players: ReplayPlayer[] = [...roster].map((id) => ({ id, name: id, status: "active" }));
   const ladder = withNow(result, players, TODAY);
   const byId = Object.fromEntries(ladder.map((e) => [e.id, e]));
@@ -95,7 +97,7 @@ describe("provisional cutoff is the club setting", () => {
   const players: ReplayPlayer[] = ["a", "b"].map((id) => ({ id, name: id, status: "active" }));
   it("defaults to 3: ranked and peak tracked from the 3rd rated match", () => {
     const r = replay(["a", "b"], ms);
-    expect(r.rules).toEqual({ provisionalMatches: 3, inactiveAfterDays: 60 });
+    expect(r.rules).toEqual({ provisionalMatches: 3, inactiveAfterDays: 60, bo5WeightPct: 125, bo7WeightPct: 150 });
     expect(r.players.a.peak).toBe(r.players.a.history[2].ratingAfter);
     expect(withNow(r, players, "2026-01-04").map((e) => e.section)).toEqual(["established", "established"]);
     expect(withNow(replay(["a", "b"], ms.slice(0, 2)), players, "2026-01-04").every((e) => e.section === "provisional")).toBe(true);
@@ -196,4 +198,35 @@ describe("countsNow (overdue pending counts immediately)", () => {
 
 it("toRating of the initial state is 1500", () => {
   expect(toRating({ mu: 0, phi: 2, sigma: 0.06 })).toBe(1500);
+});
+
+describe("longer formats count more", () => {
+  const at = (setsA: number, setsB: number) => ({ id: "m", playerA: "a", playerB: "b", setsA, setsB, playedOn: "2026-01-01", createdAt: "2026-01-01T12:00:00.000Z" });
+  const gain = (setsA: number, setsB: number, rules = {}) => {
+    const r = replay(["a", "b"], [at(setsA, setsB)], rules);
+    return { a: r.players.a.history[0].ratingAfter - 1500, b: r.players.b.history[0].ratingAfter - 1500 };
+  };
+  it("reads the format from the winner's sets", () => {
+    expect([formatOf(2, 0), formatOf(1, 2), formatOf(3, 2), formatOf(0, 3), formatOf(4, 3), formatOf(2, 4)]).toEqual([3, 3, 5, 5, 7, 7]);
+  });
+  it("best of 7 > best of 5 > best of 3, and the score inside a format doesn't matter", () => {
+    const bo3 = gain(2, 0), bo5 = gain(3, 0), bo7 = gain(4, 0);
+    expect(bo5.a).toBeGreaterThan(bo3.a);
+    expect(bo7.a).toBeGreaterThan(bo5.a);
+    expect(bo7.b).toBeLessThan(bo5.b);
+    expect(gain(3, 2)).toEqual(bo5);
+  });
+  it("weights of 100% count every format the same", () => {
+    const even = { bo5WeightPct: 100, bo7WeightPct: 100 };
+    expect(gain(3, 0, even)).toEqual(gain(2, 0, even));
+    expect(gain(4, 0, even)).toEqual(gain(2, 0, even));
+  });
+  it("preview follows the format", () => {
+    const r = replay(["a", "b"], []);
+    const [p3, p5, p7] = ([3, 5, 7] as const).map((f) => preview(r, "a", "b", "2026-01-01", f));
+    expect(p5.win.self).toBeGreaterThan(p3.win.self);
+    expect(p7.win.self).toBeGreaterThan(p5.win.self);
+    expect(p7.loss.self).toBeLessThan(p5.loss.self);
+    expect(p5.win.self).toBeCloseTo(gain(3, 0).a, 6);
+  });
 });
