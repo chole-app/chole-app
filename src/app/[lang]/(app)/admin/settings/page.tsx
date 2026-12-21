@@ -65,14 +65,14 @@ export default async function AdminSettingsPage() {
     },
   ];
   return (
-    <div className="space-y-6 lg:max-w-md">
+    <div className="divide-y rounded-xl border bg-card lg:max-w-2xl">
       {settings.map(({ title, hint, ...s }) => (
-        <section key={s.key} className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">{title}</h2>
-          <div className="space-y-3 rounded-xl border bg-card p-3">
-            <p className="text-sm text-muted-foreground">{hint}</p>
+        <section key={s.key} className="space-y-1 px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <h2 className="text-sm font-medium">{title}</h2>
             <ClubSettingForm settingKey={s.key} value={s.value} min={s.min} max={s.max} label={title} />
           </div>
+          <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
         </section>
       ))}
     </div>

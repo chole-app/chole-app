@@ -34,7 +34,7 @@ export function ClubSettingForm({
   return (
     <form
       noValidate
-      className="flex items-center gap-2"
+      className="flex shrink-0 items-center gap-1.5"
       onSubmit={(e) => {
         e.preventDefault();
         if (!valid) return void toast.error(t.admin.invalidNumber(min, max));
@@ -56,7 +56,7 @@ export function ClubSettingForm({
         value={n}
         onChange={(e) => setN(e.target.value)}
         aria-label={label}
-        className="w-24 text-center"
+        className="w-20 text-center tabular-nums"
       />
       <Button type="submit" disabled={pending || !valid || parsed === value}>
         {t.common.save}
