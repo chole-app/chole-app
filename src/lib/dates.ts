@@ -50,3 +50,58 @@ export function isIsoDate(d: string): boolean {
   const dt = new Date(Date.UTC(y, m - 1, day));
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === day;
 }
+
+/** 0 = Sunday .. 6 = Saturday for a 'YYYY-MM-DD' club-local date. */
+export function weekdayOf(d: string): number {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day)).getUTCDay();
+}
+
+/** 1..31 day of month for a 'YYYY-MM-DD' date. */
+export function dayOfMonth(d: string): number {
+  return Number(d.slice(8, 10));
+}
+
+/** Sunday of the Sun–Sat week containing `d`. */
+export function weekStart(d: string): string {
+  return addDays(d, -weekdayOf(d));
+}
+
+/** Saturday of the Sun–Sat week starting on `sunday`. */
+export function weekEnd(sunday: string): string {
+  return addDays(sunday, 6);
+}
+
+/** Sunday of the completed week before the week containing `today`. */
+export function prevWeekStart(today: string): string {
+  return addDays(weekStart(today), -7);
+}
+
+/** First calendar day ('YYYY-MM-01') of month `ym` ('YYYY-MM'). */
+export function monthStart(ym: string): string {
+  return `${ym}-01`;
+}
+
+/** Last calendar day ('YYYY-MM-DD') of month `ym` ('YYYY-MM'). */
+export function monthEnd(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}
+
+/** Previous calendar month ('YYYY-MM') before `ym`. */
+export function prevMonth(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/** Next calendar month ('YYYY-MM') after `ym`. */
+export function nextMonth(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+
+export function isIsoMonth(s: string): boolean {
+  if (!/^\d{4}-\d{2}$/.test(s)) return false;
+  const [y, m] = s.split("-").map(Number);
+  return y >= 1970 && m >= 1 && m <= 12;
+}
