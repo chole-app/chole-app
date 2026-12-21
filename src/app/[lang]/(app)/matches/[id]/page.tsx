@@ -4,13 +4,14 @@ import { AppLink as Link } from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BackButton } from "@/components/back-button";
-import { formatDate, StatusBadge } from "@/components/match-row";
+import { formatDate, MatchDate, StatusBadge } from "@/components/match-row";
 import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { RankMoved } from "@/components/rank-moved";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ping-pong-loader";
+import { clubTime } from "@/lib/dates";
 import { dictFor, isLocale, type Locale, nameIn } from "@/lib/i18n";
 import { localizedPath, previewMetadata, SITE_URL } from "@/lib/site";
 import { whatsappUrl } from "@/lib/whatsapp";
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/matches/[i
   return previewMetadata(locale, {
     // Spaces around the colon keep each player's sets next to their name in Hebrew too.
     title: `${a} ${m.setsA} : ${m.setsB} ${b}`,
-    description: `${status} · ${formatDate(m.playedOn, locale)}`,
+    description: `${status} · ${formatDate(m.playedOn, locale)} ${clubTime(m.createdAt)}`,
     path: `/matches/${m.id}`,
   });
 }
@@ -141,7 +142,7 @@ async function MatchView({
         </Suspense>
       )}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>{formatDate(m.playedOn, locale)}</span>
+        <MatchDate playedOn={m.playedOn} createdAt={m.createdAt} locale={locale} />
         <span className="flex items-center gap-2">
           {m.confirmSource === "import" && <Badge variant="outline">{t.matches.imported}</Badge>}
           <StatusBadge status={counted ? "confirmed" : m.status} t={t} />

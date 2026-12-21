@@ -14,6 +14,18 @@ export function clubToday(now: Date = new Date()): string {
   return ymd.format(now);
 }
 
+const hm = new Intl.DateTimeFormat("en-GB", {
+  timeZone: CLUB_TZ,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** "HH:MM" in club time (Asia/Jerusalem), e.g. "20:15". */
+export function clubTime(iso: string): string {
+  return hm.format(new Date(iso));
+}
+
 const toUtcDay = (d: string) => {
   const [y, m, day] = d.split("-").map(Number);
   return Date.UTC(y, m - 1, day) / 86_400_000;

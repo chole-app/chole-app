@@ -1,4 +1,5 @@
 import { AppLink as Link } from "@/components/app-link";
+import { clubTime } from "@/lib/dates";
 import type { Dict, Locale } from "@/lib/i18n";
 import { nameIn } from "@/lib/i18n";
 import type { MatchDelta } from "@/lib/rating/replay";
@@ -14,6 +15,14 @@ export function formatDate(d: string, locale: Locale) {
   return new Intl.DateTimeFormat(locale === "he" ? "he-IL" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(
     new Date(Date.UTC(y, m - 1, day)),
   ) + (y !== new Date().getUTCFullYear() ? ` ${y}` : "");
+}
+
+export function MatchDate({ playedOn, createdAt, locale }: { playedOn: string; createdAt: string; locale: Locale }) {
+  return (
+    <span>
+      {formatDate(playedOn, locale)} <Num>{clubTime(createdAt)}</Num>
+    </span>
+  );
 }
 
 export function StatusBadge({ status, t }: { status: PublicMatch["status"]; t: Dict }) {
@@ -72,7 +81,7 @@ export function MatchRow({
       </div>
       {games && <Num className="mt-1 block text-xs text-muted-foreground">{games}</Num>}
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-        <span>{formatDate(m.playedOn, locale)}</span>
+        <MatchDate playedOn={m.playedOn} createdAt={m.createdAt} locale={locale} />
         <StatusBadge status={m.status} t={t} />
         {extra}
       </div>

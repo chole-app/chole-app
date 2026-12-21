@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AppLink } from "@/components/app-link";
 import { useT } from "@/components/i18n-provider";
-import { formatDate, StatusBadge } from "@/components/match-row";
+import { MatchDate, StatusBadge } from "@/components/match-row";
 import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
@@ -214,7 +214,7 @@ export function AdminMatchesTable({
                 >
                   <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                     <AppLink href={`/matches/${m.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
-                      {formatDate(m.playedOn, locale)}
+                      <MatchDate playedOn={m.playedOn} createdAt={m.createdAt} locale={locale} />
                     </AppLink>
                   </td>
                   <td className="px-3 py-2">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, isIsoDate, monthOf } from "@/lib/dates";
+import { addDays, clubTime, daysBetween, isIsoDate, monthOf } from "@/lib/dates";
 
 describe("dates", () => {
   it.each(["2026-12-17", "2024-02-29", "2000-01-01", "1970-01-01", "2026-01-31", "2026-12-31"])(
@@ -26,5 +26,11 @@ describe("dates", () => {
     expect(daysBetween("2026-12-10", "2026-12-17")).toBe(7);
     expect(daysBetween("2026-12-17", "2026-12-10")).toBe(-7);
     expect(monthOf("2026-12-17")).toBe("2026-12");
+  });
+
+  it("formats clubTime as 24-hour HH:MM in Asia/Jerusalem", () => {
+    expect(clubTime("2026-12-21T17:05:30.000Z")).toBe("19:05");
+    expect(clubTime("2026-07-02T17:28:29.018Z")).toBe("20:28");
+    expect(clubTime("2026-12-20T22:00:00.000Z")).toBe("00:00");
   });
 });
