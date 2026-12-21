@@ -3,8 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
+import { AppLink } from "@/components/app-link";
+import { markReplaceNav } from "@/components/back-button";
 import { useT } from "@/components/i18n-provider";
 import { ButtonLoading } from "@/components/ping-pong-loader";
+import { Score } from "@/components/score";
 import { gamesFrom, ScoreFields, type ScoreValue } from "@/components/score-fields";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import type { Dict } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import type { BestOf, GameScore } from "@/lib/validation/match";
 import { adminEditMatch, adminMatchTransition } from "@/server/actions/admin";
 import { cancelMatch, confirmMatch, disputeMatch, editMatch } from "@/server/actions/match";
@@ -47,15 +51,16 @@ function useNow(): number | null {
 }
 
 /** Live "Auto-confirms in 5h 12m". */
-export function Countdown({ at }: { at: string }) {
+export function Countdown({ at, className }: { at: string; className?: string }) {
   const { t } = useT();
   const now = useNow();
   if (now === null) return null;
   const ms = new Date(at).getTime() - now;
-  if (ms <= 0) return <p className="text-sm text-muted-foreground">{t.matches.autoConfirmSoon}</p>;
+  const cls = cn("text-sm text-muted-foreground", className);
+  if (ms <= 0) return <p className={cls}>{t.matches.autoConfirmSoon}</p>;
   const h = Math.floor(ms / 3_600_000);
   const m = Math.floor((ms % 3_600_000) / 60_000);
-  return <p className="text-sm text-muted-foreground">{t.matches.autoConfirmIn(h, m)}</p>;
+  return <p className={cls}>{t.matches.autoConfirmIn(h, m)}</p>;
 }
 
 interface MatchFields {
@@ -365,5 +370,49 @@ export function AdminMatchActions({
         />
       )}
     </section>
+  );
+}
+
+/** Points the player to the next match awaiting their confirmation after acting (or subtly while still pending). */
+export function NextPendingMatch({
+  next,
+  remaining,
+  handled,
+}: {
+  next: { id: string; winnerName: string; loserName: string; setsWinner: number; setsLoser: number };
+  remaining: number;
+  handled: boolean;
+}) {
+  const { t } = useT();
+  if (!handled) {
+    return (
+      <AppLink
+        href="/matches"
+        className="flex items-center justify-center gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      >
+        {t.matches.moreToConfirm(remaining)}
+        <span aria-hidden className="rtl:rotate-180">→</span>
+      </AppLink>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      <Button asChild className="h-12 w-full text-base">
+        <AppLink href={`/matches/${next.id}`} replace onClick={markReplaceNav}>
+          {t.matches.nextToConfirm(remaining)}
+          <span aria-hidden className="rtl:rotate-180">→</span>
+        </AppLink>
+      </Button>
+      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+        <span className="truncate font-medium text-foreground">{next.winnerName}</span>
+        <Score winner={next.setsWinner} loser={next.setsLoser} className="font-semibold text-foreground" />
+        <span className="truncate">{next.loserName}</span>
+      </p>
+      {remaining > 1 && (
+        <Button asChild variant="outline" className="h-10 w-full">
+          <AppLink href="/matches">{t.matches.viewAllPending(remaining)}</AppLink>
+        </Button>
+      )}
+    </div>
   );
 }

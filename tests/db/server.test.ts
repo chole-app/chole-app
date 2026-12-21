@@ -11,8 +11,8 @@ describe.skipIf(!enabled)("server against local Supabase", async () => {
   const { db } = await import("@/server/db");
   const { finalizeOverdue } = await import("@/server/finalize");
   const { ActionError, linkOrCreatePlayer } = await import("@/server/auth");
-  const { assertAdminMatchEditable, assertPlayersUnmerged, updatePending } = await import("@/server/match-confirm");
-  const { getExternalResults, paginate } = await import("@/server/queries");
+  const { assertAdminMatchEditable, assertPlayersUnmerged, confirmManyAsOpponentFor, updatePending } = await import("@/server/match-confirm");
+  const { getExternalResults, paginate, readClubRules } = await import("@/server/queries");
 
   const tag = randomUUID().slice(0, 8);
   const playerIds: string[] = [];
@@ -141,5 +141,89 @@ describe.skipIf(!enabled)("server against local Supabase", async () => {
 
   it("getExternalResults returns empty array for invalid UUID", async () => {
     expect(await getExternalResults("not-a-uuid")).toEqual([]);
+  });
+
+  it("confirmManyAsOpponentFor confirms only eligible pending opponent-submitted matches", async () => {
+    const c = await mkPlayer();
+    const past = new Date(Date.now() - 60_000).toISOString();
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+    const { data, error } = await db()
+      .from("matches")
+      .insert([
+        // Eligible (submitted by a, awaiting b)
+        { player_a_id: a, player_b_id: b, submitted_by: a, best_of: 5, sets_a: 3, sets_b: 0, status: "pending", played_on: "2026-12-01", auto_confirm_at: future },
+        // Eligible (submitted by c, awaiting b; b is player_a here)
+        { player_a_id: b, player_b_id: c, submitted_by: c, best_of: 3, sets_a: 2, sets_b: 1, status: "pending", played_on: "2026-12-01", auto_confirm_at: future },
+        // Skip: self-submitted by b
+        { player_a_id: b, player_b_id: a, submitted_by: b, best_of: 5, sets_a: 3, sets_b: 1, status: "pending", played_on: "2026-12-01", auto_confirm_at: future },
+        // Skip: third-party match (a vs c)
+        { player_a_id: a, player_b_id: c, submitted_by: a, best_of: 5, sets_a: 3, sets_b: 2, status: "pending", played_on: "2026-12-01", auto_confirm_at: future },
+        // Skip: overdue
+        { player_a_id: a, player_b_id: b, submitted_by: a, best_of: 5, sets_a: 3, sets_b: 0, status: "pending", played_on: "2026-12-01", auto_confirm_at: past },
+        // Skip: already confirmed
+        { player_a_id: a, player_b_id: b, submitted_by: a, best_of: 5, sets_a: 3, sets_b: 0, status: "confirmed", confirm_source: "opponent", played_on: "2026-12-01", auto_confirm_at: future },
+      ])
+      .select("id");
+    if (error) throw error;
+    const ids = data!.map((m) => m.id as string);
+    const res = await confirmManyAsOpponentFor(b, [ids[0], ids[0], "not-a-uuid", ...ids.slice(1)]);
+    expect(res.confirmed).toBe(2);
+    expect(res.matches).toEqual(
+      expect.arrayContaining([
+        { id: ids[0], opponentId: a },
+        { id: ids[1], opponentId: c },
+      ]),
+    );
+    const { data: rows } = await db().from("matches").select("id, status, confirm_source").in("id", ids);
+    const byId = new Map((rows ?? []).map((r) => [r.id, r]));
+    expect(byId.get(ids[0])).toMatchObject({ status: "confirmed", confirm_source: "opponent" });
+    expect(byId.get(ids[1])).toMatchObject({ status: "confirmed", confirm_source: "opponent" });
+    expect(byId.get(ids[2])?.status).toBe("pending");
+    expect(byId.get(ids[3])?.status).toBe("pending");
+    expect(byId.get(ids[4])?.status).toBe("pending");
+    expect(byId.get(ids[5])?.status).toBe("confirmed");
+  });
+
+  it("readClubRules reads confirm hours and DB constraints enforce 1..168", async () => {
+    const { data: original, error: readErr } = await db()
+      .from("club_settings")
+      .select("confirm_hours_loser, confirm_hours_winner")
+      .eq("id", true)
+      .single();
+    if (readErr) throw readErr;
+
+    try {
+      const initial = await readClubRules();
+      expect(initial.confirmHoursLoser).toBe(4);
+      expect(initial.confirmHoursWinner).toBe(2);
+
+      const { error: updErr } = await db()
+        .from("club_settings")
+        .update({ confirm_hours_loser: 6, confirm_hours_winner: 3 })
+        .eq("id", true);
+      if (updErr) throw updErr;
+
+      const updated = await readClubRules();
+      expect(updated.confirmHoursLoser).toBe(6);
+      expect(updated.confirmHoursWinner).toBe(3);
+
+      for (const bad of [
+        { confirm_hours_loser: 0 },
+        { confirm_hours_loser: 169 },
+        { confirm_hours_winner: 0 },
+        { confirm_hours_winner: 169 },
+      ]) {
+        const { error } = await db().from("club_settings").update(bad).eq("id", true);
+        expect(error).not.toBeNull();
+      }
+    } finally {
+      await db()
+        .from("club_settings")
+        .update({
+          confirm_hours_loser: original.confirm_hours_loser,
+          confirm_hours_winner: original.confirm_hours_winner,
+        })
+        .eq("id", true);
+    }
   });
 });

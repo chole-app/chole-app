@@ -19,6 +19,10 @@ import {
 export const PROVISIONAL_MATCHES = 3;
 /** Default days without a match before a player moves to Inactive; the club's value is in club_settings. */
 export const INACTIVE_AFTER_DAYS = 60;
+/** Default hours to auto-confirm when the receiver (opponent) lost the match; club_settings. */
+export const CONFIRM_HOURS_LOSER = 4;
+/** Default hours to auto-confirm when the receiver (opponent) won the match; club_settings. */
+export const CONFIRM_HOURS_WINNER = 2;
 
 /** Club rules the admins can change (club_settings). */
 export interface ClubRules {
@@ -29,6 +33,9 @@ export interface ClubRules {
   bo7WeightPct: number;
   /** The rating every player starts at. */
   startingRating: number;
+  /** Hours before a newly logged/edited match auto-confirms when the receiver lost / won. */
+  confirmHoursLoser: number;
+  confirmHoursWinner: number;
 }
 
 export const DEFAULT_RULES: ClubRules = {
@@ -37,7 +44,16 @@ export const DEFAULT_RULES: ClubRules = {
   bo5WeightPct: 125,
   bo7WeightPct: 150,
   startingRating: INITIAL_RATING,
+  confirmHoursLoser: CONFIRM_HOURS_LOSER,
+  confirmHoursWinner: CONFIRM_HOURS_WINNER,
 };
+
+/** Hours until auto-confirm based on whether the receiver (opponent) lost or won. */
+export const confirmHoursFor = (
+  setsSubmitter: number,
+  setsReceiver: number,
+  rules: Pick<ClubRules, "confirmHoursLoser" | "confirmHoursWinner"> = DEFAULT_RULES,
+): number => (setsSubmitter > setsReceiver ? rules.confirmHoursLoser : rules.confirmHoursWinner);
 
 export type MatchFormat = 3 | 5 | 7;
 export const FORMATS: readonly MatchFormat[] = [3, 5, 7];
@@ -309,7 +325,7 @@ export function previewGlicko(gs: Glicko, go: Glicko, weight = 1): Preview {
   };
 }
 
-/** Matches that count right now: confirmed, plus pending ones whose 24 h window has passed. */
+/** Matches that count right now: confirmed, plus pending ones whose auto-confirm window has passed. */
 export function countsNow(
   m: { status: string; autoConfirmAt: string | null },
   now: Date,

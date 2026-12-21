@@ -4,7 +4,7 @@ import { nameIn } from "@/lib/i18n";
 import type { MatchDelta } from "@/lib/rating/replay";
 import { cn } from "@/lib/utils";
 import type { PublicMatch, PublicPlayer } from "@/server/queries";
-import { Delta } from "./num";
+import { Delta, Num } from "./num";
 import { PlayerAvatar } from "./player-avatar";
 import { Badge } from "./ui/badge";
 import { Score } from "@/components/score";
@@ -35,6 +35,7 @@ export function MatchRow({
   t,
   locale,
   extra,
+  showGames,
 }: {
   m: PublicMatch;
   byId: Record<string, PublicPlayer>;
@@ -42,12 +43,17 @@ export function MatchRow({
   t: Dict;
   locale: Locale;
   extra?: React.ReactNode;
+  showGames?: boolean;
 }) {
   const aWon = m.setsA > m.setsB;
   const w = byId[aWon ? m.a : m.b];
   const l = byId[aWon ? m.b : m.a];
   const wd = delta ? (aWon ? delta.aAfter - delta.aBefore : delta.bAfter - delta.bBefore) : null;
   const ld = delta ? (aWon ? delta.bAfter - delta.bBefore : delta.aAfter - delta.aBefore) : null;
+  const games =
+    showGames && m.games && m.games.length > 0
+      ? m.games.map((g) => (aWon ? `${g.a}-${g.b}` : `${g.b}-${g.a}`)).join(", ")
+      : null;
   if (!w || !l) return null;
   return (
     <Link href={`/matches/${m.id}`} className="block px-3 py-2.5 hover:bg-muted/50">
@@ -64,7 +70,8 @@ export function MatchRow({
           <PlayerAvatar id={l.id} name={nameIn(l, locale)} url={l.avatarUrl} size={28} />
         </span>
       </div>
-      <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+      {games && <Num className="mt-1 block text-xs text-muted-foreground">{games}</Num>}
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
         <span>{formatDate(m.playedOn, locale)}</span>
         <StatusBadge status={m.status} t={t} />
         {extra}

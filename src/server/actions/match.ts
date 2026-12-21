@@ -4,14 +4,16 @@ import { refresh, updateTag } from "next/cache";
 import { after } from "next/server";
 import { clubToday } from "@/lib/dates";
 import { type Dict, formatDay } from "@/lib/i18n";
+import { confirmHoursFor } from "@/lib/rating/replay";
 import { type GameScore, validateMatch } from "@/lib/validation/match";
 import { ActionError, type ActionResult, requirePlayer, run } from "../auth";
 import { db } from "../db";
 import { emailAdmins, notify, notifyLater } from "../email";
-import { confirmAsOpponent, loadForPlayer, updatePending } from "../match-confirm";
+import { confirmAsOpponent, confirmManyAsOpponent, loadForPlayer, updatePending } from "../match-confirm";
 import { adminIds } from "../push";
+import { readClubRules } from "../queries";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 
 const confirmButtons = (t: Dict, matchId: string) => ({
   matchId,
@@ -32,7 +34,7 @@ export interface LogInput {
 }
 
 export type LogResult =
-  | { kind: "logged"; id: string; opponentPhone: string | null }
+  | { kind: "logged"; id: string; opponentPhone: string | null; confirmHours: number }
   | { kind: "duplicate"; id: string; submittedByOpponent: boolean };
 
 async function registeredOpponent(id: string) {
@@ -65,7 +67,7 @@ export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>
     // The opponent check and the duplicate check run together (one round trip less).
     // The id goes into a filter string, so it must be a plain UUID first.
     if (!/^[0-9a-f-]{36}$/i.test(input.opponentId)) throw new ActionError("not_registered");
-    const [opp, dup] = await Promise.all([
+    const [opp, dup, rules] = await Promise.all([
       registeredOpponent(input.opponentId),
       input.force
         ? null
@@ -80,9 +82,11 @@ export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>
             .limit(1)
             .maybeSingle()
             .then((r) => r.data),
+      readClubRules(),
     ]);
     if (dup) return { kind: "duplicate", id: dup.id, submittedByOpponent: dup.submitted_by === opp.id } as const;
 
+    const confirmHours = confirmHoursFor(input.setsMe, input.setsOpp, rules);
     const { data, error } = await db()
       .from("matches")
       .insert({
@@ -95,7 +99,7 @@ export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>
         game_scores: games,
         status: "pending",
         played_on: input.playedOn,
-        auto_confirm_at: new Date(Date.now() + DAY_MS).toISOString(),
+        auto_confirm_at: new Date(Date.now() + confirmHours * HOUR_MS).toISOString(),
       })
       .select("id")
       .single();
@@ -110,7 +114,7 @@ export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>
 
     notifyLater([opp.id], (t, name) => ({
       title: t.push.matchLogged(name(me)),
-      body: t.push.matchLoggedBody(`${input.setsOpp}-${input.setsMe}`),
+      body: t.push.matchLoggedBody(`${input.setsOpp}-${input.setsMe}`, confirmHours),
       url: `/matches/${data.id}`,
       confirm: confirmButtons(t, data.id),
     }));
@@ -126,7 +130,7 @@ export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>
         { except: [me.id, opp.id] },
       ),
     );
-    return { kind: "logged", id: data.id, opponentPhone: opp.phone } as const;
+    return { kind: "logged", id: data.id, opponentPhone: opp.phone, confirmHours } as const;
   });
 }
 
@@ -135,6 +139,14 @@ export async function confirmMatch(id: string): Promise<ActionResult> {
     await confirmAsOpponent(id);
     updateTag("ratings");
     return undefined;
+  });
+}
+
+export async function confirmMatches(ids: string[]): Promise<ActionResult<{ confirmed: number }>> {
+  return run(async () => {
+    const res = await confirmManyAsOpponent(ids);
+    updateTag("ratings");
+    return res;
   });
 }
 
@@ -169,18 +181,19 @@ export async function cancelMatch(id: string): Promise<ActionResult> {
 
 export async function editMatch(id: string, input: Omit<LogInput, "opponentId" | "force">): Promise<ActionResult> {
   return run(async () => {
-    const { me, m, isSubmitter, opponentId } = await loadForPlayer(id);
+    const [{ me, m, isSubmitter, opponentId }, rules] = await Promise.all([loadForPlayer(id), readClubRules()]);
     if (!isSubmitter) throw new ActionError("not_allowed");
     // The submitter is always player A for player-logged matches.
     if (m.player_a_id !== me.id) throw new ActionError("not_allowed");
     const games = check(me.id, { ...input, opponentId }, false);
+    const confirmHours = confirmHoursFor(input.setsMe, input.setsOpp, rules);
     await updatePending(id, {
       best_of: input.bestOf,
       sets_a: input.setsMe,
       sets_b: input.setsOpp,
       game_scores: games,
       played_on: input.playedOn,
-      auto_confirm_at: new Date(Date.now() + DAY_MS).toISOString(),
+      auto_confirm_at: new Date(Date.now() + confirmHours * HOUR_MS).toISOString(),
     });
     refresh();
     notifyLater([opponentId], (t, name) => ({

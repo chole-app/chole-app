@@ -27,6 +27,32 @@ export interface RankChange {
   toRanked: number;
 }
 
+export interface RankViewSession {
+  me: string;
+  base: RankSnapshot;
+  lastSeenRated: number;
+}
+
+/**
+ * Tracks a single page view's baseline so Strict Mode re-runs and sequential inline confirmations on
+ * the same page accumulate into one card, while returning to an <Activity>-preserved page after
+ * another page updated localStorage (or switching users) clears stale change state.
+ */
+export function nextRankView(
+  me: string,
+  session: RankViewSession | null,
+  stored: RankSnapshot | null,
+  now: RankSnapshot,
+): { change: RankChange | null; session: RankViewSession } {
+  const base =
+    session && session.me === me && stored?.rated === session.lastSeenRated ? session.base : stored;
+  const change = rankChange(me, base, now);
+  if (change && base) {
+    return { change, session: { me, base, lastSeenRated: now.rated } };
+  }
+  return { change: null, session: { me, base: now, lastSeenRated: now.rated } };
+}
+
 /** null when there's nothing new to show (first visit, no new matches, or a match was voided). */
 export function rankChange(me: string, prev: RankSnapshot | null, now: RankSnapshot): RankChange | null {
   if (!prev || now.rated <= prev.rated) return null;

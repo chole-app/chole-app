@@ -47,6 +47,22 @@ export default async function AdminSettingsPage() {
       min: 100,
       max: 300,
     },
+    {
+      key: "confirm_hours_loser" as const,
+      title: t.admin.confirmHoursLoser,
+      hint: t.admin.confirmHoursLoserHint,
+      value: rules.confirmHoursLoser,
+      min: 1,
+      max: 168,
+    },
+    {
+      key: "confirm_hours_winner" as const,
+      title: t.admin.confirmHoursWinner,
+      hint: t.admin.confirmHoursWinnerHint,
+      value: rules.confirmHoursWinner,
+      min: 1,
+      max: 168,
+    },
   ];
   return (
     <div className="space-y-6 lg:max-w-md">

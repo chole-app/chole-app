@@ -49,6 +49,8 @@ ${check("photo", `update players set avatar_version = avatar_version + 1 where i
 ${check("deactivate", `update players set status = 'deactivated' where id = '${P2}'`, true)}
 ${check("new player", `insert into players (display_name) values ('Version C')`, true)}
 ${check("club setting", `update club_settings set provisional_matches = provisional_matches`, true)}
+${check("confirm hours loser", `update club_settings set confirm_hours_loser = confirm_hours_loser`, true)}
+${check("confirm hours winner", `update club_settings set confirm_hours_winner = confirm_hours_winner`, true)}
 select 'ok';`);
     expect(out.trim().split("\n").at(-1)).toBe("ok");
   });

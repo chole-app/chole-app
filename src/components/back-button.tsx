@@ -11,11 +11,21 @@ import { useT } from "./i18n-provider";
 // only then (keeping its filters and scroll); a page opened from a link (WhatsApp, email) has nowhere
 // in the app to go back to, so it goes to the fallback instead of leaving the app.
 let inAppPages = 0;
+let skipNextNav = false;
+
+/** Marks the next route transition as a history replace so NavTracker does not inflate inAppPages. */
+export function markReplaceNav() {
+  skipNextNav = true;
+}
 
 /** Mounted once in the app layout: counts page changes. */
 export function NavTracker() {
   const path = usePathname();
   useEffect(() => {
+    if (skipNextNav) {
+      skipNextNav = false;
+      return;
+    }
     inAppPages++;
   }, [path]);
   return null;

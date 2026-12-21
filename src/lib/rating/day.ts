@@ -8,7 +8,7 @@ export interface DayMatch {
   b: string;
   setsA: number;
   setsB: number;
-  /** Counts in the ratings (confirmed, or pending past its 24 h). Others are still pending. */
+  /** Counts in the ratings (confirmed, or pending past its auto-confirm window). Others are still pending. */
   counted: boolean;
 }
 

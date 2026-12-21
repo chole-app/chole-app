@@ -30,29 +30,32 @@ self.addEventListener("push", (event) => {
 });
 
 /**
- * Confirm straight from the notification, then open that match's page with a "confirmed" banner.
+ * Confirm straight from the notification and silently replace it with "confirmed" (so users with
+ * multiple notifications can tap Confirm down the stack without losing the shade).
  * If confirming fails (logged out, already handled, network), open the match page as it stands.
  */
 async function confirmFromNotification(c, url) {
-  let ok = false;
+  let res;
   try {
-    const res = await fetch(`/api/matches/${c.matchId}/confirm`, { method: "POST", credentials: "same-origin" });
-    ok = res.ok;
+    res = await fetch(`/api/matches/${c.matchId}/confirm`, { method: "POST", credentials: "same-origin" });
   } catch {}
-  const target = ok ? `${url}${url.includes("?") ? "&" : "?"}confirmed=1` : url;
-  try {
-    await openOrFocus(target);
-  } catch {
-    // The browser may refuse to open a window this late: at least say it worked.
-    if (ok) {
-      await self.registration.showNotification(c.doneTitle, {
-        icon: "/icon-192.png",
-        badge: "/badge-96.png",
-        tag: `match-${c.matchId}`,
-        data: { url: target },
-      });
-    }
+  if (res?.ok) {
+    const payload = await res.json().catch(() => ({}));
+    const target =
+      payload.remaining > 0 && payload.queueUrl
+        ? new URL(payload.queueUrl, self.location.origin).href
+        : `${url}${url.includes("?") ? "&" : "?"}confirmed=1`;
+    await self.registration.showNotification(c.doneTitle, {
+      body: payload.remainingBody || undefined,
+      icon: "/icon-192.png",
+      badge: "/badge-96.png",
+      tag: `match-${c.matchId}`,
+      silent: true,
+      data: { url: target },
+    });
+    return;
   }
+  await openOrFocus(url);
 }
 
 async function openOrFocus(url) {

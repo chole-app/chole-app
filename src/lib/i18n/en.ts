@@ -1,5 +1,7 @@
 // English strings. he.ts must provide the same keys (enforced by the Dict type).
 
+const hoursEn = (h: number) => (h === 1 ? "1 hour" : `${h} hours`);
+
 export const en = {
   appName: "Chole Rank",
   clubName: "CHOLE Table Tennis",
@@ -121,7 +123,7 @@ export const en = {
     ifWin: "If you win",
     ifLose: "If you lose",
     logged: "Match logged",
-    loggedBody: (name: string) => `${name} has 24 hours to confirm or dispute.`,
+    loggedBody: (name: string, hours: number) => `${name} has ${hoursEn(hours)} to confirm or dispute.`,
     sendWhatsApp: "Send on WhatsApp",
     done: "Done",
     whatsappText: (name: string, score: string, url: string) =>
@@ -159,6 +161,12 @@ export const en = {
     autoConfirmIn: (h: number, m: number) => `Auto-confirms in ${h}h ${m}m`,
     autoConfirmSoon: "Auto-confirms any moment",
     confirm: "Confirm",
+    confirmAll: (n: number) => `Confirm all (${n})`,
+    confirmedManyToast: (n: number) => (n === 1 ? "Match confirmed" : `${n} matches confirmed`),
+    nextToConfirm: (n: number) => (n === 1 ? "Next match to confirm" : `Next match to confirm (${n} left)`),
+    moreToConfirm: (n: number) => (n === 1 ? "1 more match waiting for your confirmation" : `${n} more matches waiting for your confirmation`),
+    viewAllPending: (n: number) => `View all pending (${n})`,
+    awaitingBanner: (n: number) => (n === 1 ? "1 match waiting for your confirmation" : `${n} matches waiting for your confirmation`),
     dispute: "Dispute",
     disputeReason: "What's wrong with this result?",
     sendDispute: "Send dispute",
@@ -263,6 +271,12 @@ export const en = {
     bo7Weight: "Best of 7 weight (%)",
     formatWeightHint: (n: number) =>
       `How much a best of ${n} counts compared with a best of 3 (100%). 150 means it moves ratings like one and a half matches. Changing this recalculates every past best of ${n}.`,
+    confirmHoursLoser: "Hours to confirm (receiver lost)",
+    confirmHoursLoserHint:
+      "Hours the opponent has to confirm or dispute a match when they lost, before it auto-confirms. Applies to matches logged or edited from now on.",
+    confirmHoursWinner: "Hours to confirm (receiver won)",
+    confirmHoursWinnerHint:
+      "Hours the opponent has to confirm or dispute a match when they won, before it auto-confirms. Applies to matches logged or edited from now on.",
     clearFilters: "Clear filters",
     clearSearch: "Clear search",
     invalidNumber: (min: number, max: number) => `Enter a whole number from ${min} to ${max}.`,
@@ -405,8 +419,9 @@ export const en = {
     confirmAction: "Confirm",
     openAction: "View",
     confirmedByYou: "Match confirmed ✓",
+    morePendingBody: (n: number) => (n === 1 ? "1 more match waiting for your confirmation" : `${n} more matches waiting for your confirmation`),
     matchLogged: (name: string) => `${name} logged a match against you`,
-    matchLoggedBody: (score: string) => `${score} — confirm or dispute within 24 hours`,
+    matchLoggedBody: (score: string, hours: number) => `${score} — confirm or dispute within ${hoursEn(hours)}`,
     matchEdited: (name: string) => `${name} edited your match`,
     matchEditedBody: "Please check and confirm again",
     matchConfirmed: "Your match was confirmed",

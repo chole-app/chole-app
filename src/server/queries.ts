@@ -103,7 +103,8 @@ async function rateState(): Promise<{ version: string; overdue: string[] }> {
   return data as { version: string; overdue: string[] };
 }
 
-const CLUB_SETTINGS_COLUMNS = "provisional_matches, inactive_after_days, bo5_weight_pct, bo7_weight_pct, starting_rating";
+const CLUB_SETTINGS_COLUMNS =
+  "provisional_matches, inactive_after_days, bo5_weight_pct, bo7_weight_pct, starting_rating, confirm_hours_loser, confirm_hours_winner";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const toRules = (c: any): ClubRules => ({
@@ -112,8 +113,17 @@ const toRules = (c: any): ClubRules => ({
   bo5WeightPct: c?.bo5_weight_pct ?? DEFAULT_RULES.bo5WeightPct,
   bo7WeightPct: c?.bo7_weight_pct ?? DEFAULT_RULES.bo7WeightPct,
   startingRating: c?.starting_rating ?? DEFAULT_RULES.startingRating,
+  confirmHoursLoser: c?.confirm_hours_loser ?? DEFAULT_RULES.confirmHoursLoser,
+  confirmHoursWinner: c?.confirm_hours_winner ?? DEFAULT_RULES.confirmHoursWinner,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+/** Uncached read of club_settings (for Server Actions and tests outside Next.js cache). */
+export async function readClubRules(): Promise<ClubRules> {
+  const { data, error } = await db().from("club_settings").select(CLUB_SETTINGS_COLUMNS).maybeSingle();
+  if (error) throw new Error(`club_settings: ${error.message}`);
+  return toRules(data);
+}
 
 /**
  * Just the club settings (How it works, admin settings), without the whole ladder. Cached with the ratings
@@ -123,9 +133,7 @@ export async function getClubRules(): Promise<ClubRules> {
   "use cache";
   cacheTag("ratings");
   cacheLife("hours");
-  const { data, error } = await db().from("club_settings").select(CLUB_SETTINGS_COLUMNS).maybeSingle();
-  if (error) throw new Error(`club_settings: ${error.message}`);
-  return toRules(data);
+  return readClubRules();
 }
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;

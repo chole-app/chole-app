@@ -9,7 +9,7 @@ import { monthOf } from "@/lib/dates";
 import { monthHighlights } from "@/lib/rating/awards";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
-import { getToday, getLadder, replayPlayers } from "@/server/queries";
+import { countAwaitingMe, getToday, getLadder, replayPlayers } from "@/server/queries";
 
 export default async function LadderPage() {
   const { t } = await getT();
@@ -32,12 +32,28 @@ export default async function LadderPage() {
 }
 
 async function Ladder() {
-  const [{ t, locale }, data, me, day] = await Promise.all([getT(), getLadder(), getMe(), getToday()]);
+  const meP = getMe();
+  const [{ t, locale }, data, me, day, awaiting] = await Promise.all([
+    getT(),
+    getLadder(),
+    meP,
+    getToday(),
+    meP.then((m) => (m && m.status === "active" ? countAwaitingMe(m.id) : 0)),
+  ]);
   const month = monthOf(data.today);
   const hl = monthHighlights(data.result, replayPlayers(data.players), month, { excludeDeactivated: true });
   const [y, m] = month.split("-").map(Number);
   return (
     <>
+      {awaiting > 0 && (
+        <Link
+          href="/matches"
+          className="flex items-center justify-between rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm font-medium text-destructive"
+        >
+          {t.matches.awaitingBanner(awaiting)}
+          <span aria-hidden className="rtl:rotate-180">→</span>
+        </Link>
+      )}
       {day.matches.length > 0 && (
         <Link
           href="/today"

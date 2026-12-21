@@ -2,8 +2,8 @@
 
 import { X } from "lucide-react";
 import { AppLink as Link } from "@/components/app-link";
-import { useEffect, useState } from "react";
-import { type RankChange, rankChange, type RankSnapshot } from "@/lib/rank-moved";
+import { useEffect, useRef, useState } from "react";
+import { type RankChange, type RankSnapshot, type RankViewSession, nextRankView } from "@/lib/rank-moved";
 import { useT } from "./i18n-provider";
 import { Delta, Num } from "./num";
 
@@ -29,18 +29,18 @@ export function RankMovedCard({
 }) {
   const { t, locale, name } = useT();
   const [change, setChange] = useState<RankChange | null>(null);
+  const sessionRef = useRef<RankViewSession | null>(null);
 
   useEffect(() => {
-    const c = rankChange(me, read(me), now);
+    const { change: c, session } = nextRankView(me, sessionRef.current, read(me), now);
     // Shown once: remember what was seen right away, so the next page doesn't show it again.
     try {
       localStorage.setItem(key(me), JSON.stringify(now));
     } catch {}
+    sessionRef.current = session;
     // localStorage exists only in the browser, so the card can only be decided after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (c) setChange(c);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page view
-  }, []);
+    setChange(c);
+  }, [me, now]);
 
   if (!change) return null;
   const list = new Intl.ListFormat(locale === "he" ? "he" : "en", { type: "conjunction" });
@@ -51,7 +51,10 @@ export function RankMovedCard({
     <div className="relative rounded-xl border border-accent/40 bg-accent/10 p-3 pe-10">
       <button
         type="button"
-        onClick={() => setChange(null)}
+        onClick={() => {
+          sessionRef.current = { me, base: now, lastSeenRated: now.rated };
+          setChange(null);
+        }}
         aria-label={t.common.close}
         className="absolute end-2 top-2 rounded-full p-1 text-muted-foreground hover:bg-accent/20"
       >

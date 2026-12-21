@@ -94,6 +94,46 @@ async function RuleLive({ name }: { name: keyof ClubRules }) {
   return <Num>{rules[name]}</Num>;
 }
 
+function confirmWindowText(locale: Locale, loser: number, winner: number) {
+  if (locale === "he") {
+    const h = (n: number) => (n === 1 ? "שעה" : n === 2 ? "שעתיים" : <><Num>{n}</Num> שעות</>);
+    if (loser === winner) {
+      return <>משחק שנרשם נספר כשהיריב מאשר אותו, או אוטומטית {h(loser)} אחרי הרישום אם אף אחד לא ערער.</>;
+    }
+    return (
+      <>
+        משחק שנרשם נספר כשהיריב מאשר אותו, או אוטומטית אחרי הרישום אם אף אחד לא ערער: {h(loser)} אם היריב הפסיד,{" "}
+        {h(winner)} אם היריב ניצח.
+      </>
+    );
+  }
+  const h = (n: number) => (n === 1 ? "1 hour" : <><Num>{n}</Num> hours</>);
+  if (loser === winner) {
+    return <>A logged match counts once the opponent confirms it, or automatically {h(loser)} after it was logged if nobody disputes it.</>;
+  }
+  return (
+    <>
+      A logged match counts once the opponent confirms it, or automatically after it was logged if nobody disputes it:{" "}
+      {h(loser)} if the opponent lost, {h(winner)} if the opponent won.
+    </>
+  );
+}
+
+function ConfirmWindow({ locale }: { locale: Locale }) {
+  return (
+    <Suspense
+      fallback={confirmWindowText(locale, DEFAULT_RULES.confirmHoursLoser, DEFAULT_RULES.confirmHoursWinner)}
+    >
+      <ConfirmWindowLive locale={locale} />
+    </Suspense>
+  );
+}
+
+async function ConfirmWindowLive({ locale }: { locale: Locale }) {
+  const rules = await getClubRules();
+  return confirmWindowText(locale, rules.confirmHoursLoser, rules.confirmHoursWinner);
+}
+
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-20 space-y-3">
@@ -417,8 +457,7 @@ function English() {
       <Section id="counts" title="Which matches count">
         <List>
           <li>
-            A logged match counts once the opponent confirms it, or automatically 24 hours after it was logged if
-            nobody disputes it.
+            <ConfirmWindow locale="en" />
           </li>
           <li>A disputed match doesn&apos;t count until an admin resolves it. A voided match never counts.</li>
           <li>
@@ -651,7 +690,9 @@ function Hebrew() {
 
       <Section id="counts" title="אילו משחקים נספרים">
         <List>
-          <li>משחק שנרשם נספר כשהיריב מאשר אותו, או אוטומטית 24 שעות אחרי הרישום אם אף אחד לא ערער.</li>
+          <li>
+            <ConfirmWindow locale="he" />
+          </li>
           <li>משחק שיש עליו ערעור לא נספר עד שמנהל מכריע. משחק שבוטל לא נספר אף פעם.</li>
           <li>
             אפשר לרשום משחק עד <Num>{MAX_BACKDATE_DAYS}</Num> ימים אחורה, ואף פעם לא בתאריך עתידי. המשחקים מחושבים לפי

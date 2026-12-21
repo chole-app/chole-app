@@ -1,5 +1,7 @@
 import type { Dict } from "./en";
 
+const hoursHe = (h: number) => (h === 1 ? "שעה" : h === 2 ? "שעתיים" : `${h} שעות`);
+
 export const he: Dict = {
   appName: "Chole Rank",
   clubName: "CHOLE טניס שולחן",
@@ -119,7 +121,7 @@ export const he: Dict = {
     ifWin: "אם תנצח/י",
     ifLose: "אם תפסיד/י",
     logged: "המשחק נרשם",
-    loggedBody: (name: string) => `ל${name} יש 24 שעות לאשר או לערער.`,
+    loggedBody: (name: string, hours: number) => `ל${name} יש ${hoursHe(hours)} לאשר או לערער.`,
     sendWhatsApp: "שליחה בוואטסאפ",
     done: "סיום",
     whatsappText: (name: string, score: string, url: string) =>
@@ -157,6 +159,12 @@ export const he: Dict = {
     autoConfirmIn: (h: number, m: number) => `אישור אוטומטי בעוד ${h} ש׳ ${m} ד׳`,
     autoConfirmSoon: "יאושר אוטומטית בכל רגע",
     confirm: "אישור",
+    confirmAll: (n: number) => `אישור הכל (${n})`,
+    confirmedManyToast: (n: number) => (n === 1 ? "המשחק אושר" : `${n} משחקים אושרו`),
+    nextToConfirm: (n: number) => (n === 1 ? "למשחק הבא לאישור" : `למשחק הבא לאישור (נשארו ${n})`),
+    moreToConfirm: (n: number) => (n === 1 ? "עוד משחק אחד ממתין לאישור שלך" : `עוד ${n} משחקים ממתינים לאישור שלך`),
+    viewAllPending: (n: number) => `לכל המשחקים הממתינים (${n})`,
+    awaitingBanner: (n: number) => (n === 1 ? "משחק אחד ממתין לאישור שלך" : `${n} משחקים ממתינים לאישור שלך`),
     dispute: "ערעור",
     disputeReason: "מה לא נכון בתוצאה?",
     sendDispute: "שליחת ערעור",
@@ -261,6 +269,12 @@ export const he: Dict = {
     bo7Weight: "משקל הטוב מ-7 (%)",
     formatWeightHint: (n: number) =>
       `כמה שווה משחק הטוב מ-${n} לעומת הטוב מ-3 (100%). 150 אומר שהוא מזיז את הדירוג כמו משחק וחצי. שינוי כאן מחשב מחדש כל משחק הטוב מ-${n} בעבר.`,
+    confirmHoursLoser: "שעות לאישור (היריב/ה הפסיד/ה)",
+    confirmHoursLoserHint:
+      "כמה שעות יש ליריב/ה לאשר או לערער על משחק שבו הפסיד/ה, לפני שהוא מאושר אוטומטית. חל על משחקים שיירשמו או ייערכו מעכשיו.",
+    confirmHoursWinner: "שעות לאישור (היריב/ה ניצח/ה)",
+    confirmHoursWinnerHint:
+      "כמה שעות יש ליריב/ה לאשר או לערער על משחק שבו ניצח/ה, לפני שהוא מאושר אוטומטית. חל על משחקים שיירשמו או ייערכו מעכשיו.",
     clearFilters: "ניקוי סינון",
     clearSearch: "ניקוי חיפוש",
     invalidNumber: (min: number, max: number) => `צריך מספר שלם בין ${min} ל-${max}.`,
@@ -403,8 +417,9 @@ export const he: Dict = {
     confirmAction: "אישור",
     openAction: "צפייה",
     confirmedByYou: "המשחק אושר ✓",
+    morePendingBody: (n: number) => (n === 1 ? "עוד משחק אחד ממתין לאישור שלך" : `עוד ${n} משחקים ממתינים לאישור שלך`),
     matchLogged: (name: string) => `${name} רשם/ה משחק נגדך`,
-    matchLoggedBody: (score: string) => `${score} — אשרו או ערערו תוך 24 שעות`,
+    matchLoggedBody: (score: string, hours: number) => `${score} — אשרו או ערערו תוך ${hoursHe(hours)}`,
     matchEdited: (name: string) => `${name} ערך/ה את המשחק שלכם`,
     matchEditedBody: "נא לבדוק ולאשר שוב",
     matchConfirmed: "המשחק שלך אושר",

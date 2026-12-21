@@ -32,7 +32,7 @@ export interface Opponent {
 
 type LogModal =
   | { kind: "dup"; id: string; submittedByOpponent: boolean }
-  | { kind: "logged"; id: string; phone: string | null; opponentName: string; scoreText: string };
+  | { kind: "logged"; id: string; phone: string | null; opponentName: string; scoreText: string; confirmHours: number };
 
 const CLEAR_ALL = Object.fromEntries(["opp", "q", ...DRAFT_KEYS].map((k) => [k, null]));
 
@@ -133,6 +133,7 @@ export function LogMatch({
         phone: r.data.opponentPhone,
         opponentName: name(opp),
         scoreText: `${value.score[0]}-${value.score[1]}`,
+        confirmHours: r.data.confirmHours,
       };
       // Logged: reset the form and URL immediately so Back or a reload lands on a fresh picker.
       setValueState(blankScore());
@@ -304,7 +305,7 @@ export function LogMatch({
             <>
               <DialogHeader>
                 <DialogTitle>{t.log.logged}</DialogTitle>
-                <DialogDescription>{t.log.loggedBody(modal.opponentName)}</DialogDescription>
+                <DialogDescription>{t.log.loggedBody(modal.opponentName, modal.confirmHours)}</DialogDescription>
               </DialogHeader>
               <DialogFooter className="gap-2 sm:flex-col">
                 <Button asChild className="bg-[#25D366] text-white hover:bg-[#1ebe5b]">

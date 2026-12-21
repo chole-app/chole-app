@@ -16,8 +16,8 @@ import { localizedPath, previewMetadata, SITE_URL } from "@/lib/site";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
-import { getMatch, getRatings, opponentPhone } from "@/server/queries";
-import { AdminMatchActions, Countdown, PlayerMatchActions } from "./match-actions";
+import { getMatch, getOpenMatchesFor, getRatings, opponentPhone } from "@/server/queries";
+import { AdminMatchActions, Countdown, NextPendingMatch, PlayerMatchActions } from "./match-actions";
 
 // The link preview (WhatsApp etc.) names the players and the score, in the link's language (/he/ or /en/).
 // Preview bots get this in <head>: Next waits for generateMetadata for HTML-limited bots, WhatsApp included.
@@ -66,7 +66,14 @@ async function MatchView({
   searchParams: PageProps<"/[lang]/matches/[id]">["searchParams"];
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const [{ t, locale }, m, r, me] = await Promise.all([getT(), getMatch(id), getRatings(), getMe()]);
+  const meP = getMe();
+  const [{ t, locale }, m, r, me, open] = await Promise.all([
+    getT(),
+    getMatch(id),
+    getRatings(),
+    meP,
+    meP.then((x) => (x && x.status === "active" ? getOpenMatchesFor(x.id) : [])),
+  ]);
   if (!m) notFound();
   const A = r.byId[m.a];
   const B = r.byId[m.b];
@@ -95,10 +102,29 @@ async function MatchView({
     </Link>
   );
 
+  const awaitingOthers =
+    me && me.status === "active"
+      ? open.filter((o) => o.id !== m.id && o.status === "pending" && o.submittedBy !== me.id && !r.result.deltas[o.id])
+      : [];
+  const nextRaw = awaitingOthers[0];
+  const nextAWon = nextRaw ? nextRaw.setsA > nextRaw.setsB : false;
+  const nextW = nextRaw ? r.byId[nextAWon ? nextRaw.a : nextRaw.b] : undefined;
+  const nextL = nextRaw ? r.byId[nextAWon ? nextRaw.b : nextRaw.a] : undefined;
+  const nextPending =
+    nextRaw && nextW && nextL
+      ? {
+          id: nextRaw.id,
+          winnerName: nameIn(nextW, locale),
+          loserName: nameIn(nextL, locale),
+          setsWinner: Math.max(nextRaw.setsA, nextRaw.setsB),
+          setsLoser: Math.min(nextRaw.setsA, nextRaw.setsB),
+        }
+      : null;
+
   const aWon = m.setsA > m.setsB;
   return (
     <div className="space-y-5">
-      <BackButton fallback={isAdmin ? "/admin" : "/matches"} />
+      <BackButton fallback={isAdmin && !isPlayer ? "/admin" : "/matches"} />
       {/* Arrived from the Confirm button on a notification (public/sw.js). */}
       {sp.confirmed === "1" && counted && (
         <div className="flex items-center gap-3 rounded-xl border border-win/40 bg-win/10 p-4">
@@ -184,6 +210,13 @@ async function MatchView({
           match={{ bestOf: m.bestOf, setsA: m.setsA, setsB: m.setsB, games: m.games, playedOn: m.playedOn }}
           me={{ id: A.id, name: nameIn(A, locale), avatarUrl: A.avatarUrl }}
           opponent={{ id: B.id, name: nameIn(B, locale), avatarUrl: B.avatarUrl }}
+        />
+      )}
+      {isPlayer && nextPending && (
+        <NextPendingMatch
+          next={nextPending}
+          remaining={awaitingOthers.length}
+          handled={!(m.status === "pending" && !counted && !isSubmitter)}
         />
       )}
       {isAdmin && (

@@ -48,6 +48,26 @@ describe("dates in notifications", () => {
   });
 });
 
+describe("confirm window copy", () => {
+  it("formats 1, 2, and 4 hours in English and Hebrew", () => {
+    const en = dictFor("en");
+    expect(en.log.loggedBody("Dan", 1)).toBe("Dan has 1 hour to confirm or dispute.");
+    expect(en.log.loggedBody("Dan", 2)).toBe("Dan has 2 hours to confirm or dispute.");
+    expect(en.log.loggedBody("Dan", 4)).toBe("Dan has 4 hours to confirm or dispute.");
+    expect(en.push.matchLoggedBody("1-3", 1)).toBe("1-3 — confirm or dispute within 1 hour");
+    expect(en.push.matchLoggedBody("3-1", 2)).toBe("3-1 — confirm or dispute within 2 hours");
+    expect(en.push.matchLoggedBody("1-3", 4)).toBe("1-3 — confirm or dispute within 4 hours");
+
+    const he = dictFor("he");
+    expect(he.log.loggedBody("דן", 1)).toBe("לדן יש שעה לאשר או לערער.");
+    expect(he.log.loggedBody("דן", 2)).toBe("לדן יש שעתיים לאשר או לערער.");
+    expect(he.log.loggedBody("דן", 4)).toBe("לדן יש 4 שעות לאשר או לערער.");
+    expect(he.push.matchLoggedBody("1-3", 1)).toBe("1-3 — אשרו או ערערו תוך שעה");
+    expect(he.push.matchLoggedBody("3-1", 2)).toBe("3-1 — אשרו או ערערו תוך שעתיים");
+    expect(he.push.matchLoggedBody("1-3", 4)).toBe("1-3 — אשרו או ערערו תוך 4 שעות");
+  });
+});
+
 describe("inactivity warning window", () => {
   it("covers the last week before day 60 only", () => {
     expect(inWarningWindow(52)).toBe(false);

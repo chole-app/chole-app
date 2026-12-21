@@ -1,7 +1,10 @@
 import "server-only";
-import { ActionError, requirePlayer } from "./auth";
+import { after } from "next/server";
+import { ActionError, type Me, requirePlayer } from "./auth";
 import { db } from "./db";
-import { notifyLater } from "./email";
+import { notify, notifyLater } from "./email";
+
+const UUID_RE = /^[0-9a-f-]{36}$/i;
 
 // Shared by the match Server Actions and /api/matches/[id]/confirm (the Confirm button on a notification).
 
@@ -49,9 +52,53 @@ export function assertAdminMatchEditable(status: string): void {
  * The opponent confirms a pending match. Throws ActionError. The caller invalidates the 'ratings'
  * cache: updateTag in a Server Action, revalidateTag in a Route Handler.
  */
-export async function confirmAsOpponent(id: string): Promise<void> {
-  const { isSubmitter, opponentId } = await loadForPlayer(id);
+export async function confirmAsOpponent(id: string): Promise<Me> {
+  const { me, isSubmitter, opponentId } = await loadForPlayer(id);
   if (isSubmitter) throw new ActionError("not_allowed");
   await updatePending(id, { status: "confirmed", confirm_source: "opponent", confirmed_at: new Date().toISOString() });
   notifyLater([opponentId], (t) => ({ title: t.push.matchConfirmed, url: `/matches/${id}` }), { email: false });
+  return me;
+}
+
+/** Atomically confirms all eligible pending matches awaiting `playerId`. */
+export async function confirmManyAsOpponentFor(
+  playerId: string,
+  ids: string[],
+): Promise<{ confirmed: number; matches: { id: string; opponentId: string }[] }> {
+  const unique = [...new Set(ids.filter((id) => UUID_RE.test(id)))];
+  if (unique.length === 0) return { confirmed: 0, matches: [] };
+  const now = new Date().toISOString();
+  const { data, error } = await db()
+    .from("matches")
+    .update({ status: "confirmed", confirm_source: "opponent", confirmed_at: now })
+    .in("id", unique)
+    .eq("status", "pending")
+    .gt("auto_confirm_at", now)
+    .neq("submitted_by", playerId)
+    .or(`player_a_id.eq.${playerId},player_b_id.eq.${playerId}`)
+    .select("id, player_a_id, player_b_id");
+  if (error) throw new Error(error.message);
+  const matches = (data ?? []).map((m) => ({
+    id: m.id as string,
+    opponentId: (m.player_a_id === playerId ? m.player_b_id : m.player_a_id) as string,
+  }));
+  return { confirmed: matches.length, matches };
+}
+
+/**
+ * The opponent confirms multiple pending matches in one DB statement. Throws ActionError if none
+ * could be confirmed. The caller invalidates the 'ratings' cache once.
+ */
+export async function confirmManyAsOpponent(ids: string[]): Promise<{ confirmed: number }> {
+  const me = await requirePlayer();
+  const res = await confirmManyAsOpponentFor(me.id, ids);
+  if (res.confirmed === 0) throw new ActionError("already_updated");
+  after(async () => {
+    await Promise.all(
+      res.matches.map((m) =>
+        notify([m.opponentId], (t) => ({ title: t.push.matchConfirmed, url: `/matches/${m.id}` }), { email: false }),
+      ),
+    );
+  });
+  return { confirmed: res.confirmed };
 }
