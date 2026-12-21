@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useLayoutEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AppLink } from "@/components/app-link";
 import { markReplaceNav } from "@/components/back-button";
@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import type { Dict } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import type { BestOf, GameScore } from "@/lib/validation/match";
 import { adminEditMatch, adminMatchTransition } from "@/server/actions/admin";
 import { cancelMatch, confirmMatch, disputeMatch, editMatch } from "@/server/actions/match";
@@ -36,31 +35,6 @@ export function errorText(t: Dict, code: string) {
   if (code === "invalid_email") return t.login.invalidEmail;
   if (code === "name_required") return t.welcome.nameRequired;
   return (t.log.errors as Record<string, string>)[code] ?? t.common.error;
-}
-
-const subscribe30s = (cb: () => void) => {
-  const id = setInterval(cb, 30_000);
-  return () => clearInterval(id);
-};
-const snapshot30s = () => Math.floor(Date.now() / 30_000) * 30_000;
-const serverSnapshot = () => null;
-
-/** Current time on the client, re-read every 30 s; null during server render (no clock in the shell). */
-function useNow(): number | null {
-  return useSyncExternalStore(subscribe30s, snapshot30s, serverSnapshot);
-}
-
-/** Live "Auto-confirms in 5h 12m". */
-export function Countdown({ at, className }: { at: string; className?: string }) {
-  const { t } = useT();
-  const now = useNow();
-  if (now === null) return null;
-  const ms = new Date(at).getTime() - now;
-  const cls = cn("text-sm text-muted-foreground", className);
-  if (ms <= 0) return <p className={cls}>{t.matches.autoConfirmSoon}</p>;
-  const h = Math.floor(ms / 3_600_000);
-  const m = Math.floor((ms % 3_600_000) / 60_000);
-  return <p className={cls}>{t.matches.autoConfirmIn(h, m)}</p>;
 }
 
 interface MatchFields {

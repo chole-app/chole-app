@@ -4,6 +4,7 @@ import { AppLink as Link } from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BackButton } from "@/components/back-button";
+import { Countdown } from "@/components/countdown";
 import { formatDate, MatchDate, StatusBadge } from "@/components/match-row";
 import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -18,7 +19,7 @@ import { whatsappUrl } from "@/lib/whatsapp";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
 import { getMatch, getOpenMatchesFor, getRatings, opponentPhone } from "@/server/queries";
-import { AdminMatchActions, Countdown, NextPendingMatch, PlayerMatchActions } from "./match-actions";
+import { AdminMatchActions, NextPendingMatch, PlayerMatchActions } from "./match-actions";
 
 // The link preview (WhatsApp etc.) names the players and the score, in the link's language (/he/ or /en/).
 // Preview bots get this in <head>: Next waits for generateMetadata for HTML-limited bots, WhatsApp included.

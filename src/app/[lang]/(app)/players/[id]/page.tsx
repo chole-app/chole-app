@@ -94,7 +94,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <PlayerAvatar id={p.id} name={name} url={p.avatarUrl} size={80} priority />
+        <PlayerAvatar id={p.id} name={name} url={p.avatarUrl} size={80} priority enlarge />
         <div className="min-w-0 flex-1 space-y-1">
           <h1 className="truncate text-xl font-bold">{name}</h1>
           {otherName && <p className="truncate text-sm text-muted-foreground">{otherName}</p>}

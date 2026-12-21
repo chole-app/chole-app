@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 const COLORS = ["#df8928", "#59b47d", "#32604d", "#c6b96b", "#529bb1", "#b8613a", "#7a6bb0", "#3f8f8a"];
@@ -27,6 +28,7 @@ export function PlayerAvatar({
   size = 40,
   className,
   priority = false,
+  enlarge = false,
 }: {
   id: string;
   name: string;
@@ -35,11 +37,15 @@ export function PlayerAvatar({
   className?: string;
   /** The page's main image (a profile's photo): load it right away instead of lazily. */
   priority?: boolean;
+  /** Tap/click to view the photo enlarged in a dialog (only when not inside a link/button). */
+  enlarge?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => () => setOpen(false), []);
   const style = { width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.38)) };
   if (url && !failed) {
-    return (
+    const img = (
       // eslint-disable-next-line @next/next/no-img-element -- pre-sized 256px WebP from Storage; no Vercel image quota
       <img
         src={url}
@@ -52,6 +58,32 @@ export function PlayerAvatar({
         className={cn("shrink-0 rounded-full object-cover bg-muted", className)}
         style={style}
       />
+    );
+    if (!enlarge) return img;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={name}
+          className="shrink-0 cursor-zoom-in rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {img}
+        </button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="w-auto max-w-[calc(100%-2rem)] p-4">
+            <DialogHeader>
+              <DialogTitle>{name}</DialogTitle>
+            </DialogHeader>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={url}
+              alt={name}
+              className="aspect-square w-72 max-w-[80vw] rounded-2xl bg-muted object-cover"
+            />
+          </DialogContent>
+        </Dialog>
+      </>
     );
   }
   return (

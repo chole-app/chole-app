@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AppLink } from "@/components/app-link";
+import { Countdown } from "@/components/countdown";
 import { useT } from "@/components/i18n-provider";
 import { MatchDate, StatusBadge } from "@/components/match-row";
 import { Delta, Num } from "@/components/num";
@@ -244,6 +245,7 @@ export function AdminMatchesTable({
                       ) : (
                         <StatusBadge status={m.status} t={t} />
                       )}
+                      {m.status === "pending" && m.autoConfirmAt && <Countdown at={m.autoConfirmAt} className="text-xs" />}
                       <span className="text-muted-foreground">
                         {m.confirmSource === "import"
                           ? t.matches.imported

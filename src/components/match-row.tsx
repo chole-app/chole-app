@@ -6,6 +6,7 @@ import type { MatchDelta } from "@/lib/rating/replay";
 import { cn } from "@/lib/utils";
 import type { PublicMatch, PublicPlayer } from "@/server/queries";
 import { Delta, Num } from "./num";
+import { Countdown } from "./countdown";
 import { PlayerAvatar } from "./player-avatar";
 import { Badge } from "./ui/badge";
 import { Score } from "@/components/score";
@@ -83,6 +84,7 @@ export function MatchRow({
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
         <MatchDate playedOn={m.playedOn} createdAt={m.createdAt} locale={locale} />
         <StatusBadge status={m.status} t={t} />
+        {m.status === "pending" && m.autoConfirmAt && !delta && <Countdown at={m.autoConfirmAt} className="text-xs" />}
         {extra}
       </div>
     </Link>

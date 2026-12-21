@@ -8,7 +8,6 @@ import { compareMatches } from "@/lib/rating/replay";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
 import { getOpenMatchesFor, getRatings, toRated } from "@/server/queries";
-import { Countdown } from "./[id]/match-actions";
 import { PendingActions } from "./pending-actions";
 
 export const metadata: Metadata = { title: "Matches" };
@@ -49,7 +48,7 @@ async function Feed() {
   const waiting = open.filter((m) => (m.status === "pending" && m.submittedBy === me?.id && !counted.has(m.id)) || m.status === "disputed");
   const feed = [...r.rated].sort((x, y) => compareMatches(toRated(y), toRated(x))).slice(0, FEED_SIZE);
 
-  const list = (items: typeof feed, withCountdown = false, showGames = false) => (
+  const list = (items: typeof feed, showGames = false) => (
     <div className="divide-y rounded-xl border bg-card">
       {items.map((m) => (
         <MatchRow
@@ -60,11 +59,6 @@ async function Feed() {
           t={t}
           locale={locale}
           showGames={showGames}
-          extra={
-            withCountdown && m.status === "pending" && m.autoConfirmAt ? (
-              <Countdown at={m.autoConfirmAt} className="text-xs" />
-            ) : undefined
-          }
         />
       ))}
     </div>
@@ -77,16 +71,7 @@ async function Feed() {
           canAct={me?.status === "active"}
           items={action.map((m) => ({
             id: m.id,
-            row: (
-              <MatchRow
-                m={m}
-                byId={r.byId}
-                t={t}
-                locale={locale}
-                showGames
-                extra={m.autoConfirmAt ? <Countdown at={m.autoConfirmAt} className="text-xs" /> : undefined}
-              />
-            ),
+            row: <MatchRow m={m} byId={r.byId} t={t} locale={locale} showGames />,
           }))}
         />
       )}
@@ -95,7 +80,7 @@ async function Feed() {
           <h2 className="text-sm font-semibold text-muted-foreground">
             {t.matches.waiting} ({waiting.length})
           </h2>
-          {list(waiting, true, true)}
+          {list(waiting, true)}
         </section>
       )}
       <section className="space-y-2">
