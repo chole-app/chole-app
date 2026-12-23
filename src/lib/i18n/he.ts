@@ -122,7 +122,7 @@ export const he: Dict = {
     ifLose: "אם תפסיד/י",
     logged: "המשחק נרשם",
     loggedBody: (name: string, hours: number) => `ל${name} יש ${hoursHe(hours)} לאשר או לערער.`,
-    sendWhatsApp: "שליחה בוואטסאפ",
+    askToApprove: (name: string) => `לבקש מ${/^[א-ת]/.test(name) ? "" : "-"}${name} לאשר`,
     done: "סיום",
     whatsappText: (name: string, score: string, url: string) =>
       `היי ${name}, רשמתי את המשחק שלנו (${score}) ב-Chole Rank. נא לאשר: ${url}`,

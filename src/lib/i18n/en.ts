@@ -124,7 +124,7 @@ export const en = {
     ifLose: "If you lose",
     logged: "Match logged",
     loggedBody: (name: string, hours: number) => `${name} has ${hoursEn(hours)} to confirm or dispute.`,
-    sendWhatsApp: "Send on WhatsApp",
+    askToApprove: (name: string) => `Ask ${name} to approve`,
     done: "Done",
     whatsappText: (name: string, score: string, url: string) =>
       `Hi ${name}, I logged our match (${score}) on Chole Rank. Please confirm: ${url}`,

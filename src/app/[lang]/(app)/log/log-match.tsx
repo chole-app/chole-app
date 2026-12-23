@@ -10,6 +10,7 @@ import { Delta } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { gamesFrom, ScoreFields, type ScoreValue } from "@/components/score-fields";
 import { Button } from "@/components/ui/button";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { matchesQuery } from "@/lib/i18n";
@@ -307,7 +308,7 @@ export function LogMatch({
                 <DialogTitle>{t.log.logged}</DialogTitle>
                 <DialogDescription>{t.log.loggedBody(modal.opponentName, modal.confirmHours)}</DialogDescription>
               </DialogHeader>
-              <DialogFooter className="gap-2 sm:flex-col">
+              <DialogFooter className="flex-col gap-2 sm:flex-col">
                 <Button asChild className="bg-[#25D366] text-white hover:bg-[#1ebe5b]">
                   <a
                     href={whatsappUrl(
@@ -321,7 +322,8 @@ export function LogMatch({
                     target="_blank"
                     rel="noreferrer"
                   >
-                    {t.log.sendWhatsApp}
+                    <WhatsAppIcon className="size-5" />
+                    <span className="min-w-0 truncate">{t.log.askToApprove(modal.opponentName)}</span>
                   </a>
                 </Button>
                 <Button
