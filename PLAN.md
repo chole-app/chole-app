@@ -415,7 +415,7 @@ Each event goes out as push to every device of the player. **"Email" events go b
    - Refresh: a small client component calls `router.refresh()` every 30 s. It re-renders on the server and never touches the DB from the client.
    - Stay awake: request the Screen Wake Lock (`navigator.wakeLock.request('screen')`) and request it again on `visibilitychange`, because the browser releases it whenever the page is hidden.
 8. **Admin `/admin`:**
-   - **Players:** add, edit names, edit email (unlinked players only), edit phone, deactivate, **merge** (§7: one transaction; refused if both profiles have logins). Sort by name, recent activity (the last sign-up, first or later login, or match logged or confirmed by that player), last match or missing fields
+   - **Players:** add, edit names, edit email (unlinked players only), edit phone, deactivate, **merge** (§7: one transaction; refused if both profiles have logins). Sort by recent activity (the default: the last sign-up, first or later login, or match logged or confirmed by that player), name, last match or missing fields
    - **Roles**
    - **Matches:** enter, edit, void/un-void, and queues for disputes, force-confirm and own-match flags
    - **Audit log** `/admin/log`

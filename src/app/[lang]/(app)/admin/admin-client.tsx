@@ -385,7 +385,9 @@ const GROUP_KEYS = Object.keys(GROUPS) as Group[];
 
 type SortKey = "name" | "recent" | "last" | "missing";
 /** Direction each column sorts in on its first click. */
-const SORT_FIRST: Record<SortKey, 1 | -1> = { name: 1, recent: -1, last: -1, missing: -1 };
+const SORT_FIRST: Record<SortKey, 1 | -1> = { recent: -1, name: 1, last: -1, missing: -1 };
+/** Used when the URL has no ?sort=. */
+const DEFAULT_SORT: SortKey = "recent";
 const SORT_KEYS = Object.keys(SORT_FIRST) as SortKey[];
 
 /** Computes the next filter state, enforcing mutual exclusion between "complete" and "missing". */
@@ -473,7 +475,7 @@ export function PlayersAdmin({
     setQ("");
     clearAll();
   };
-  const sortKey: SortKey = SORT_KEYS.find((k) => k === sortParam.replace(/^-/, "")) ?? "name";
+  const sortKey: SortKey = SORT_KEYS.find((k) => k === sortParam.replace(/^-/, "")) ?? DEFAULT_SORT;
   const sortDir: 1 | -1 = sortParam
     ? sortParam.startsWith("-")
       ? -1
@@ -481,7 +483,7 @@ export function PlayersAdmin({
     : SORT_FIRST[sortKey];
   const sortBy = (k: SortKey) => {
     const dir = k === sortKey ? (sortDir === 1 ? -1 : 1) : SORT_FIRST[k];
-    setSortParam(k === "name" && dir === 1 ? "" : `${dir === -1 ? "-" : ""}${k}`);
+    setSortParam(k === DEFAULT_SORT && dir === SORT_FIRST[k] ? "" : `${dir === -1 ? "-" : ""}${k}`);
   };
   const [editing, setEditing] = useState<AdminPlayer | "new" | null>(null);
   const [merging, setMerging] = useState<AdminPlayer | null>(null);
