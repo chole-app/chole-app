@@ -26,6 +26,9 @@ export function clubTime(iso: string): string {
   return hm.format(new Date(iso));
 }
 
+/** "2026-12-16 20:15" in club time, for exports. */
+export const clubDateTime = (iso: string) => `${clubToday(new Date(iso))} ${clubTime(iso)}`;
+
 const toUtcDay = (d: string) => {
   const [y, m, day] = d.split("-").map(Number);
   return Date.UTC(y, m - 1, day) / 86_400_000;

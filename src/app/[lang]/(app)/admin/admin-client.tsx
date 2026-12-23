@@ -5,6 +5,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   Download,
+  Pencil,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import {
 } from "@/components/contact-inputs";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { formatPhoneLocal, toCsv } from "@/lib/contact";
+import { CLUB_TZ, clubDateTime } from "@/lib/dates";
 import {
   gamesFrom,
   ScoreFields,
@@ -381,9 +383,10 @@ type Group = keyof typeof GROUPS;
 type Filters = Record<Group, string>;
 const GROUP_KEYS = Object.keys(GROUPS) as Group[];
 
-type SortKey = "name" | "last" | "missing";
+type SortKey = "name" | "recent" | "last" | "missing";
 /** Direction each column sorts in on its first click. */
-const SORT_FIRST: Record<SortKey, 1 | -1> = { name: 1, last: -1, missing: -1 };
+const SORT_FIRST: Record<SortKey, 1 | -1> = { name: 1, recent: -1, last: -1, missing: -1 };
+const SORT_KEYS = Object.keys(SORT_FIRST) as SortKey[];
 
 /** Computes the next filter state, enforcing mutual exclusion between "complete" and "missing". */
 function nextFilters(sel: Filters, g: Group, v: string): Filters {
@@ -470,11 +473,7 @@ export function PlayersAdmin({
     setQ("");
     clearAll();
   };
-  const sortKey: SortKey = sortParam.replace(/^-/, "") === "last"
-    ? "last"
-    : sortParam.replace(/^-/, "") === "missing"
-      ? "missing"
-      : "name";
+  const sortKey: SortKey = SORT_KEYS.find((k) => k === sortParam.replace(/^-/, "")) ?? "name";
   const sortDir: 1 | -1 = sortParam
     ? sortParam.startsWith("-")
       ? -1
@@ -519,6 +518,7 @@ export function PlayersAdmin({
   const list = useMemo(() => {
     const out = named.filter((p) => passes(p, sel));
     const last = (p: AdminPlayer) => activity[p.id]?.lastPlayed ?? "";
+    const recent = (p: AdminPlayer) => (p.recent ? new Date(p.recent.at).getTime() : null);
     const cmp: Record<SortKey, (a: AdminPlayer, b: AdminPlayer) => number> = {
       name: (a, b) => name(a).localeCompare(name(b), locale),
       // Never played sorts after everyone either way.
@@ -526,6 +526,12 @@ export function PlayersAdmin({
         !last(a) !== !last(b)
           ? (last(a) ? -1 : 1) * sortDir
           : last(a).localeCompare(last(b)),
+      // No activity sorts after everyone either way too.
+      recent: (a, b) => {
+        const [x, y] = [recent(a), recent(b)];
+        if (x === null || y === null) return ((x === null ? 1 : 0) - (y === null ? 1 : 0)) * sortDir;
+        return x - y;
+      },
       missing: (a, b) => missingFields(a).length - missingFields(b).length,
     };
     return out.sort(
@@ -534,6 +540,12 @@ export function PlayersAdmin({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [named, test, activeSel, prof, login, missingParam, sortKey, sortDir, activity, locale]);
+  const sortLabel: Record<SortKey, string> = {
+    name: t.admin.colPlayer,
+    recent: t.admin.colRecent,
+    last: t.admin.colLastMatch,
+    missing: t.admin.colMissing,
+  };
   const label: Record<Group, Record<string, string>> = {
     act: { active: t.admin.showActive, inactive: t.admin.showInactive },
     prof: { complete: t.admin.showComplete, incomplete: t.admin.incompleteOnly },
@@ -564,6 +576,7 @@ export function PlayersAdmin({
         t.admin.colLogin,
         t.admin.colStatus,
         t.admin.colLastMatch,
+        t.admin.colRecent,
         t.admin.colMissing,
       ],
       ...list.map((p) => [
@@ -574,6 +587,7 @@ export function PlayersAdmin({
         p.registered ? t.admin.registered : t.admin.notRegistered,
         p.status === "deactivated" ? t.admin.deactivated : activity[p.id]?.active ? t.admin.showActive : t.admin.showInactive,
         activity[p.id]?.lastPlayed ?? "",
+        p.recent ? `${t.admin.recentKind[p.recent.kind]} ${clubDateTime(p.recent.at)}` : "",
         missingText(p),
       ]),
     ];
@@ -599,6 +613,16 @@ export function PlayersAdmin({
       ? dayFmt.format(new Date(`${a.lastPlayed}T00:00:00Z`))
       : t.admin.never;
   };
+  const timeFmt = useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale === "he" ? "he-IL" : "en-GB", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: CLUB_TZ,
+      }),
+    [locale],
+  );
+  const recentWhen = (p: AdminPlayer) => (p.recent ? timeFmt.format(new Date(p.recent.at)) : "");
   const missingText = (p: AdminPlayer) =>
     missingFields(p)
       .map((f) => t.admin.missingField[f])
@@ -765,6 +789,33 @@ export function PlayersAdmin({
         )}
       </div>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {/* Phone: the list has no column headers to sort by. */}
+      <div className="flex items-center gap-2 lg:hidden">
+        <Label htmlFor="player-sort" className="shrink-0">
+          {t.admin.sortBy}
+        </Label>
+        <select
+          id="player-sort"
+          value={sortKey}
+          onChange={(e) => sortBy(e.target.value as SortKey)}
+          className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-base"
+        >
+          {SORT_KEYS.map((k) => (
+            <option key={k} value={k}>
+              {sortLabel[k]}
+            </option>
+          ))}
+        </select>
+        <Button
+          size="icon"
+          variant="outline"
+          onClick={() => sortBy(sortKey)}
+          aria-label={sortDir === 1 ? t.admin.sortAsc : t.admin.sortDesc}
+          title={sortDir === 1 ? t.admin.sortAsc : t.admin.sortDesc}
+        >
+          {sortDir === 1 ? <ArrowUp className="size-4" aria-hidden /> : <ArrowDown className="size-4" aria-hidden />}
+        </Button>
+      </div>
 
       {list.length === 0 ? (
         <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
@@ -799,10 +850,15 @@ export function PlayersAdmin({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {p.registered ? t.admin.registered : t.admin.notRegistered}
-                    {activeSel &&
+                    {(activeSel || sortKey === "last") &&
                       ` · ${t.admin.colLastMatch}: ${lastMatch(p)}`}
                   </p>
-                  {(prof === "incomplete" || missingParam) && (
+                  {sortKey === "recent" && p.recent && (
+                    <p className="text-xs text-muted-foreground">
+                      {t.admin.recentKind[p.recent.kind]} · <bdi>{recentWhen(p)}</bdi>
+                    </p>
+                  )}
+                  {(prof === "incomplete" || missingParam || sortKey === "missing") && missingText(p) && (
                     <p className="text-xs text-destructive">
                       {t.admin.missing} {missingText(p)}
                     </p>
@@ -814,7 +870,7 @@ export function PlayersAdmin({
           </ul>
 
           {/* Desktop: a table with everything at a glance and Edit one click away. */}
-          <div className="hidden overflow-hidden rounded-xl border bg-card lg:block">
+          <div className="hidden overflow-x-auto rounded-xl border bg-card lg:block">
             <table className="w-full text-sm">
               <thead className="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                 <tr>
@@ -824,9 +880,9 @@ export function PlayersAdmin({
                   <th className="px-3 py-2 text-start font-medium">
                     {t.admin.colContact}
                   </th>
-                  <th className="px-3 py-2 text-start font-medium">
-                    {t.admin.colLogin}
-                  </th>
+                  <SortTh k="recent" by={sortKey} dir={sortDir} onSort={sortBy}>
+                    {t.admin.colRecent}
+                  </SortTh>
                   <SortTh k="last" by={sortKey} dir={sortDir} onSort={sortBy}>
                     {t.admin.colLastMatch}
                   </SortTh>
@@ -886,10 +942,17 @@ export function PlayersAdmin({
                           <span className="text-muted-foreground">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-xs text-muted-foreground">
-                        {p.registered
-                          ? t.admin.registered
-                          : t.admin.notRegistered}
+                      <td className="px-3 py-2 text-xs whitespace-nowrap">
+                        {p.recent ? (
+                          <>
+                            <p>{t.admin.recentKind[p.recent.kind]}</p>
+                            <p className="text-muted-foreground">{recentWhen(p)}</p>
+                          </>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            {p.registered ? t.admin.registered : t.admin.notRegistered}
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground">
                         {lastMatch(p)}
@@ -906,25 +969,27 @@ export function PlayersAdmin({
                       <td className="px-3 py-2">
                         <div className="flex justify-end gap-1">
                           {!p.registered && p.status === "active" && (
-                            <Button size="sm" variant="outline" asChild>
+                            <Button size="icon-sm" variant="outline" asChild>
                               <a
                                 href={inviteUrl(p)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                title={p.phone ? undefined : t.admin.inviteNoPhone}
+                                aria-label={`${t.admin.invite}: ${name(p)}`}
+                                title={p.phone ? t.admin.invite : `${t.admin.invite} (${t.admin.inviteNoPhone})`}
                               >
                                 <WhatsAppIcon className="size-4 text-[#25D366]" />
-                                {t.admin.invite}
                               </a>
                             </Button>
                           )}
                           <Button
-                            size="sm"
+                            size="icon-sm"
                             variant="outline"
                             disabled={pending}
                             onClick={() => setEditing(p)}
+                            aria-label={`${t.admin.editPlayer}: ${name(p)}`}
+                            title={t.admin.editPlayer}
                           >
-                            {t.admin.editPlayer}
+                            <Pencil className="size-4" aria-hidden />
                           </Button>
                           {actions(p)}
                         </div>

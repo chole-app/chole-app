@@ -1,6 +1,7 @@
 import "server-only";
+import { type ActivityLogin, type RecentActivity, recentActivity } from "@/lib/recent-activity";
 import { avatarUrl, db } from "./db";
-import { MATCH_COLUMNS, type PublicMatch, toPublicMatch } from "./queries";
+import { MATCH_COLUMNS, paginate, type PublicMatch, toPublicMatch } from "./queries";
 
 // Admin-only reads (callers must have passed requireAdminPage). These include private fields.
 
@@ -17,15 +18,56 @@ export interface AdminPlayer {
   legacyId: string | null;
   avatarUrl: string | null;
   createdAt: string;
+  /** The last thing they did in the app; null if nothing yet. */
+  recent: RecentActivity | null;
+}
+
+/** Login times by auth user id. The list still works without them, so a failure is only logged. */
+async function loginTimes(): Promise<Map<string, ActivityLogin>> {
+  const out = new Map<string, ActivityLogin>();
+  const perPage = 1000;
+  for (let page = 1; ; page++) {
+    const { data, error } = await db().auth.admin.listUsers({ page, perPage });
+    if (error) {
+      console.error("listUsers", error.message);
+      return out;
+    }
+    for (const u of data.users) out.set(u.id, { confirmedAt: u.email_confirmed_at ?? null, lastSignInAt: u.last_sign_in_at ?? null });
+    if (data.users.length < perPage) return out;
+  }
 }
 
 export async function adminPlayers(): Promise<AdminPlayer[]> {
-  const { data, error } = await db()
-    .from("players")
-    .select("id, display_name, display_name_he, email, phone, role, status, auth_user_id, preferred_lang, legacy_id, avatar_path, avatar_version, created_at")
-    .is("merged_into", null)
-    .order("display_name");
+  const [{ data, error }, logins, matches] = await Promise.all([
+    db()
+      .from("players")
+      .select("id, display_name, display_name_he, email, phone, role, status, auth_user_id, preferred_lang, legacy_id, avatar_path, avatar_version, created_at")
+      .is("merged_into", null)
+      .order("display_name"),
+    loginTimes(),
+    // Matches entered in the app (imported ones aren't anyone's activity here).
+    paginate("admin activity matches", (from, to) =>
+      db()
+        .from("matches")
+        .select("player_a_id, player_b_id, submitted_by, created_at, confirm_source, confirmed_at")
+        .not("submitted_by", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
   if (error) throw new Error(error.message);
+  const recent = recentActivity(
+    data.map((r) => ({ id: r.id, authUserId: r.auth_user_id, createdAt: r.created_at })),
+    logins,
+    matches.map((m) => ({
+      playerA: m.player_a_id,
+      playerB: m.player_b_id,
+      submittedBy: m.submitted_by,
+      createdAt: m.created_at,
+      confirmSource: m.confirm_source,
+      confirmedAt: m.confirmed_at,
+    })),
+  );
   return data.map((r) => ({
     id: r.id,
     displayName: r.display_name,
@@ -39,6 +81,7 @@ export async function adminPlayers(): Promise<AdminPlayer[]> {
     legacyId: r.legacy_id,
     avatarUrl: avatarUrl(r.avatar_path, r.avatar_version),
     createdAt: r.created_at,
+    recent: recent[r.id] ?? null,
   }));
 }
 
