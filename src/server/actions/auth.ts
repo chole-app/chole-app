@@ -83,8 +83,10 @@ export async function createProfile(_: WelcomeState, form: FormData): Promise<We
   const phoneRaw = String(form.get("phone") ?? "").trim();
   if (!nameEn && !nameHe) return { error: "name_required", field: "name_en" };
   if (nameEn.length > 60 || nameHe.length > 60) return { error: "name_required", field: "name_en" };
-  const phone = phoneRaw ? normalizePhone(phoneRaw) : null;
-  if (phoneRaw && !phone) return { error: "invalid_phone", field: "phone" };
+  // Required: match updates between players go through WhatsApp.
+  if (!phoneRaw) return { error: "phone_required", field: "phone" };
+  const phone = normalizePhone(phoneRaw);
+  if (!phone) return { error: "invalid_phone", field: "phone" };
 
   const lang = await getLocaleFromCookie();
   const { data, error } = await db()

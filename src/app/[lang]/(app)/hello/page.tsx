@@ -10,6 +10,7 @@ import { safeNext } from "@/lib/next-param";
 import { requirePlayerPage } from "@/server/auth";
 import { getT } from "@/server/i18n";
 import { getLadder } from "@/server/queries";
+import { PhoneForm } from "./phone-form";
 
 export const metadata: Metadata = { title: "Welcome" };
 
@@ -78,14 +79,19 @@ async function Hello({ searchParams }: { searchParams: PageProps<"/[lang]/hello"
         </>
       )}
 
-      <div className="space-y-2">
-        <Button asChild className="h-12 w-full text-base">
-          <Link href={next === "/" ? `/players/${me.id}` : next}>{next === "/" ? t.hello.seeProfile : t.hello.continue}</Link>
-        </Button>
-        <Button asChild variant="outline" className="h-12 w-full text-base">
-          <Link href="/log">{t.log.title}</Link>
-        </Button>
-      </div>
+      {/* Imported players never see /welcome, so a missing phone is asked for here. */}
+      {me.phone ? (
+        <div className="space-y-2">
+          <Button asChild className="h-12 w-full text-base">
+            <Link href={next === "/" ? `/players/${me.id}` : next}>{next === "/" ? t.hello.seeProfile : t.hello.continue}</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-12 w-full text-base">
+            <Link href="/log">{t.log.title}</Link>
+          </Button>
+        </div>
+      ) : (
+        <PhoneForm />
+      )}
     </div>
   );
 }

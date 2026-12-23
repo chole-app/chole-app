@@ -357,7 +357,7 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
             {locale === "he" ? [...nameFields].reverse() : nameFields}
             <div className="space-y-1.5">
               <Label htmlFor="s-phone">{t.settings.phone}</Label>
-              <PhoneInput id="s-phone" value={phone} onChange={setPhone} />
+              <PhoneInput id="s-phone" value={phone} onChange={setPhone} required />
               <p className="text-xs text-muted-foreground">
                 {t.settings.phoneHint}
               </p>

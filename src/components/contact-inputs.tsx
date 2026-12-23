@@ -18,7 +18,7 @@ import { Input } from "./ui/input";
 /**
  * Phone field for Israeli mobiles: a fixed "05" that can't be edited, then the remaining 8 digits
  * ("4-6336735"). The value passed in and out is the whole number ("054-6336735", or "" when empty).
- * A stored number that isn't an Israeli mobile (landline, abroad) gets a plain field instead, so it
+ * A number from abroad gets a plain field instead, so it
  * can still be seen and changed; once cleared, the field goes back to "05".
  * Checked when the field loses focus; the server validates again.
  */
@@ -27,12 +27,15 @@ export function PhoneInput({
   name,
   value,
   onChange,
+  required,
   className,
 }: {
   id: string;
   name?: string;
   value: string;
   onChange: (v: string) => void;
+  /** For screen readers only; the server enforces it, with a message in the app's language. */
+  required?: boolean;
   className?: string;
 }) {
   const { t } = useT();
@@ -57,6 +60,7 @@ export function PhoneInput({
         <Input
           id={id}
           type="tel"
+          aria-required={required}
           inputMode={mobile ? "numeric" : "tel"}
           autoComplete={mobile ? "tel-national" : "tel"}
           placeholder={mobile ? "0-1234567" : "+1 415 555 2671"}

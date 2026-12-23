@@ -5,6 +5,7 @@ import { formatWeight, glickoAsOf } from "@/lib/rating/replay";
 import { requirePlayerPage } from "@/server/auth";
 import { getT } from "@/server/i18n";
 import { getRatings } from "@/server/queries";
+import { PhoneForm } from "../hello/phone-form";
 import { LogMatch, type Opponent } from "./log-match";
 
 export const metadata: Metadata = { title: "Log" };
@@ -24,6 +25,8 @@ export default async function LogPage() {
 async function Logger() {
   // The ratings are public: read them while the login is checked.
   const [me, r] = await Promise.all([requirePlayerPage("/log"), getRatings()]);
+  // Saving the phone refreshes this page, which then shows the logger. logMatch checks it too.
+  if (!me.phone) return <PhoneForm reason="log" />;
   const g = (id: string) => {
     const s = r.result.players[id];
     const x = glickoAsOf(s, r.today);

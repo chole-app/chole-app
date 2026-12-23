@@ -1,11 +1,30 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { normalizePhone } from "@/lib/contact";
 import { type ActionResult, ActionError, requireAdmin, requirePlayer, run } from "../auth";
 import { avatarOriginalPath, avatarOwnPath, db } from "../db";
 
 // Own-profile settings (PLAN.md §8, §11.4). Only the player can change or remove their own photo.
+
+/** Players must have a phone (WhatsApp match updates); only admins can save a player without one. */
+function requiredPhone(raw: string): string {
+  if (!raw.trim()) throw new ActionError("phone_required");
+  const phone = normalizePhone(raw);
+  if (!phone) throw new ActionError("invalid_phone");
+  return phone;
+}
+
+/** First login of an imported player with no phone on file (/hello asks for it). */
+export async function saveMyPhone(raw: string): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requirePlayer();
+    const { error } = await db().from("players").update({ phone: requiredPhone(raw) }).eq("id", me.id);
+    if (error) throw new Error(error.message);
+    refresh();
+    return undefined;
+  });
+}
 
 export async function updateMyProfile(input: {
   displayName: string;
@@ -17,8 +36,7 @@ export async function updateMyProfile(input: {
     const displayName = input.displayName.trim().replace(/\s+/g, " ");
     const displayNameHe = input.displayNameHe.trim().replace(/\s+/g, " ") || null;
     if (!displayName || displayName.length > 60 || (displayNameHe?.length ?? 0) > 60) throw new ActionError("name_required");
-    const phone = input.phone.trim() ? normalizePhone(input.phone) : null;
-    if (input.phone.trim() && !phone) throw new ActionError("invalid_phone");
+    const phone = requiredPhone(input.phone);
     const { error } = await db()
       .from("players")
       .update({ display_name: displayName, display_name_he: displayNameHe, phone })

@@ -98,7 +98,10 @@ export function LogMatch({
     [opponents, query],
   );
 
-  const errText = (code: string) => (t.log.errors as Record<string, string>)[code] ?? (code === "already_updated" ? t.common.alreadyUpdated : t.common.error);
+  const errText = (code: string) =>
+    code === "phone_required"
+      ? t.log.phoneNeeded
+      : ((t.log.errors as Record<string, string>)[code] ?? (code === "already_updated" ? t.common.alreadyUpdated : t.common.error));
 
   const submit = (force = false) =>
     start(async () => {

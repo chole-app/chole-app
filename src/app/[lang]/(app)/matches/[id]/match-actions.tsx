@@ -31,6 +31,7 @@ export function errorText(t: Dict, code: string) {
   if (code === "email_taken") return t.admin.emailTaken;
   if (code === "both_logins") return t.admin.bothLogins;
   if (code === "email_locked") return t.admin.emailLocked;
+  if (code === "phone_required") return t.welcome.phoneRequired;
   if (code === "invalid_phone") return t.welcome.invalidPhone;
   if (code === "invalid_email") return t.login.invalidEmail;
   if (code === "name_required") return t.welcome.nameRequired;

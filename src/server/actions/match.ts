@@ -61,6 +61,7 @@ function check(me: string, input: Omit<LogInput, "force">, isAdmin: boolean) {
 export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>> {
   return run(async () => {
     const me = await requirePlayer();
+    if (!me.phone) throw new ActionError("phone_required");
     // Non-admins can backdate 7 days; admins logging their *own* match get the same rule here
     // (admin entry of any match lives in the admin screens).
     const games = check(me.id, input, false);

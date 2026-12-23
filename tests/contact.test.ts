@@ -20,11 +20,8 @@ describe("normalizePhone (to E.164)", () => {
     ["00972501234567", "+972501234567"],
     ["+1 (415) 555-2671", "+14155552671"],
   ])("%s -> %s", (raw, out) => expect(normalizePhone(raw)).toBe(out));
-  it.each([
-    ["03-1234567", "+97231234567"],
-    ["072-1234567", "+972721234567"],
-  ])("landline/VoIP %s -> %s", (raw, out) =>
-    expect(normalizePhone(raw)).toBe(out),
+  it.each(["03-1234567", "+97231234567", "072-1234567"])("rejects landline/VoIP %s", (raw) =>
+    expect(normalizePhone(raw)).toBeNull(),
   );
   it.each([
     "",

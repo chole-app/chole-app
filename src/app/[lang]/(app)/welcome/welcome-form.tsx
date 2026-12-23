@@ -22,13 +22,15 @@ export function WelcomeForm({ next }: { next: string }) {
   const err =
     state.error === "name_required"
       ? t.welcome.nameRequired
-      : state.error === "invalid_phone"
-        ? t.welcome.invalidPhone
-        : state.error === "deactivated"
-          ? t.login.deactivated
-          : state.error
-            ? t.common.error
-            : null;
+      : state.error === "phone_required"
+        ? t.welcome.phoneRequired
+        : state.error === "invalid_phone"
+          ? t.welcome.invalidPhone
+          : state.error === "deactivated"
+            ? t.login.deactivated
+            : state.error
+              ? t.common.error
+              : null;
   const nameFields = [
     <div key="en" className="space-y-2">
       <Label htmlFor="name_en">{t.welcome.nameEn}</Label>
@@ -61,14 +63,12 @@ export function WelcomeForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       {locale === "he" ? [...nameFields].reverse() : nameFields}
       <div className="space-y-2">
-        <Label htmlFor="phone">
-          {t.welcome.phone}{" "}
-          <span className="text-muted-foreground">({t.common.optional})</span>
-        </Label>
+        <Label htmlFor="phone">{t.welcome.phone}</Label>
         <PhoneInput
           id="phone"
           value={phone}
           onChange={setPhone}
+          required
           className="h-12 text-base"
         />
         <input

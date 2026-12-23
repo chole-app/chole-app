@@ -6,7 +6,7 @@ export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 /**
  * To E.164. Israeli local numbers ("050-123-4567", "0501234567") become "+972501234567".
- * Returns null if the result isn't a plausible E.164 number.
+ * Returns null if the result isn't a plausible E.164 number, or is an Israeli landline.
  */
 export function normalizePhone(raw: string): string | null {
   const trimmed = raw.trim();
@@ -18,12 +18,8 @@ export function normalizePhone(raw: string): string | null {
   else if (digits.startsWith("0")) digits = `+972${digits.slice(1)}`;
   else return null;
   if (!/^\+[1-9]\d{7,14}$/.test(digits)) return null;
-  // Israel: mobile/VoIP 05X/07X + 7 digits, landline 02/03/04/08/09 + 7 digits.
-  if (
-    digits.startsWith("+972") &&
-    !/^\+972(?:[57]\d{8}|[23489]\d{7})$/.test(digits)
-  )
-    return null;
+  // Israel: mobiles only (05X + 7 digits). The number is for WhatsApp, so landlines and VoIP are refused.
+  if (digits.startsWith("+972") && !/^\+9725\d{8}$/.test(digits)) return null;
   return digits;
 }
 

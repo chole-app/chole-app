@@ -195,7 +195,7 @@ erDiagram
 - set-score validity enforced in SQL: the winner has `(best_of+1)/2` sets and the loser fewer
 - an index on `(status, auto_confirm_at)`
 - `CHECK (email = lower(btrim(email)))`. Server Actions also normalize emails before every read and write.
-- `CHECK (phone ~ '^\+[1-9][0-9]{7,14}$')`. Israeli local numbers like `054-…` are normalized to `+97254…` on input.
+- `CHECK (phone ~ '^\+[1-9][0-9]{7,14}$')`. Israeli local numbers like `054-…` are normalized to `+97254…` on input; Israeli landlines and VoIP numbers are refused (the number is for WhatsApp).
 - `external_results`: `UNIQUE (player_id, legacy_result_id)`
 - `avatars` bucket, created in the migration: public read, `file_size_limit = 204800` (200 KB), `allowed_mime_types = {image/webp, image/png, image/jpeg}`
 
@@ -271,7 +271,7 @@ The import script is **insert-only**: it adds what's new and **never updates or 
 - **After a successful OTP**, a server action runs `linkOrCreatePlayer()` on the normalized (lowercased, trimmed) email:
   1. If a player row already has this `auth_user_id`: if it's **deactivated**, refuse with a clear message; otherwise continue as that player.
   2. Otherwise, if an unlinked player has this `email` (set by an admin): if it's deactivated, refuse; otherwise link it.
-  3. Otherwise, **self-signup**: a short onboarding screen (name EN, optional name HE, optional phone, optional photo) creates a player, active immediately and provisional at 1500. A deactivated player can never fall through to this step.
+  3. Otherwise, **self-signup**: a short onboarding screen (name EN, optional name HE, required phone, optional photo) creates a player, active immediately and provisional at 1500. A deactivated player can never fall through to this step.
      - `/welcome` shows a one-line hint: *"Played at Chole before this app? Finish signing up and tell an admin to merge your imported match history."*
      - Every self-signup sends admins a push ("New player: <name>"), so duplicates get caught the same night.
      - **Interrupted signup:** someone can pass the code step and close the tab before submitting `/welcome`, leaving a login with no player profile.
@@ -310,7 +310,7 @@ The import script is **insert-only**: it adds what's new and **never updates or 
 
 ## 9. Match flow
 
-- **Log** (`/log`, target under 10 seconds):
+- **Log** (`/log`, target under 10 seconds). A player with no phone must add one first (checked by the page and by `logMatch`):
   1. Pick an opponent: recent opponents as chips, plus search over registered players.
      - Search matches **both** `display_name` and `display_name_he`, whatever the UI language (also in admin player search).
      - Everywhere in the Hebrew UI, a player's name falls back to `display_name` when `display_name_he` is empty.
@@ -405,7 +405,7 @@ Each event goes out as push to every device of the player. **"Email" events go b
    - **On your own profile, a Settings drawer:**
      - change or remove your photo (§8)
      - edit your English and Hebrew display names (imported players never see `/welcome`, so this is where they add a Hebrew name)
-     - phone number (optional): used only to open WhatsApp chats about your matches, visible to admins
+     - phone number (required; can be changed but not cleared): used only to open WhatsApp chats about your matches, visible to admins
      - **Push notifications on/off.** Turning it on subscribes this device; on iOS Safari outside an installed app it shows the Add-to-Home-Screen hint.
      - language
      - **Sign out:** the client unsubscribes this device's push and the server deletes that `push_subscriptions` row by endpoint, so a shared phone stops getting your notifications. Then the session ends.
@@ -575,7 +575,7 @@ Decisions made while reviewing this plan, with the reasoning and consequences be
 | 30 | Brand | **Reuse cholesport.co.il's theme tokens, Rubik font, logo and icons** (`brand/`) | The club site is shadcn-style too, so the tokens drop straight into the theme. Replaces Heebo + Inter. |
 | 31 | Hosting accounts | **A new dedicated club Gmail** owns Supabase, Vercel, Resend and GitHub | The app doesn't depend on any one person. |
 | 32 | Linking imported players | **Keep admin-entered emails (#10); the club collects everyone's email** | No self-claim. Emails go into `data/legacy/roster.csv`, and the import fills empty fields only. |
-| 33 | Phone numbers | **Optional, private** (`players.phone`, E.164) | Set in `/welcome`, Settings, the admin panel or `roster.csv`. Used only for direct `wa.me/<phone>` match links. Never on public pages. |
+| 33 | Phone numbers | **Required from players, private** (`players.phone`, E.164; nullable, since admins can add a player without one) | Set in `/welcome`, `/hello` (first login of an imported player with no phone), Settings, the admin panel or `roster.csv`. Used only for direct `wa.me/<phone>` match links. Never on public pages. |
 | 34 | Friendlier and faster (2026-12-17) | **Confirm from the notification; home-screen shortcuts; "your rank moved" card; rivalries; first-login welcome; TV club night mode; notifications after the response** | "Match logged" and "match edited" pushes carry Confirm / View buttons: `public/sw.js` POSTs `/api/matches/[id]/confirm` (same-origin only, same checks as the action; iPhone shows no buttons). The manifest has Log / Matches / Profile shortcuts. The rank card compares a snapshot kept in `localStorage` with the ladder now and shows once per change (ladder, matches, match page). Profiles show Nemesis / Favorite opponent / Most played (`src/lib/rating/rivals.ts`). An imported player's first login lands on `/hello` with their history. `/tv` shows today's matches (pending too) and the day's biggest gain on a day with matches. Server actions send push and email in `after()`. |
 | 35 | Performance check (2026-12-17) | **Lighthouse, mobile, on production** | Ladder 99, matches 100, TV 99. Profile 83–91, with 3.0 s LCP: its photo was lazy-loaded. Now eager with high priority, the Storage origin is preconnected, and the Recharts chart loads after the page. |
 | 36 | Game night (2026-12-17) | **`/today` (phone) and `/tv/today` (club TV) for one calendar day** | The day's table (W-L including pending matches, rating change from counted ones only), awards (biggest gain, upset of the day by rating gap, most matches with at least 2) and every match of the day. `/today?d=YYYY-MM-DD` steps back through earlier days. The ladder links to it on days with matches; `/tv/today` refreshes every 30 s. Logic in `src/lib/rating/day.ts`. |
