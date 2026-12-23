@@ -5,7 +5,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   Download,
-  MessageCircle,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -47,6 +46,7 @@ import { Label } from "@/components/ui/label";
 import { useUrlString } from "@/lib/url-state";
 import { dictFor, matchesQuery, nameIn } from "@/lib/i18n";
 import { localizedPath, SITE_URL } from "@/lib/site";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { whatsappUrl } from "@/lib/whatsapp";
 import {
   adminAddPlayer,
@@ -632,6 +632,7 @@ export function PlayersAdmin({
         {!p.registered && p.status === "active" && (
           <DropdownMenuItem asChild className="lg:hidden">
             <a href={inviteUrl(p)} target="_blank" rel="noopener noreferrer">
+              <WhatsAppIcon className="size-4 text-[#25D366]" />
               {t.admin.invite}
             </a>
           </DropdownMenuItem>
@@ -912,7 +913,7 @@ export function PlayersAdmin({
                                 rel="noopener noreferrer"
                                 title={p.phone ? undefined : t.admin.inviteNoPhone}
                               >
-                                <MessageCircle className="size-4" aria-hidden />
+                                <WhatsAppIcon className="size-4 text-[#25D366]" />
                                 {t.admin.invite}
                               </a>
                             </Button>
