@@ -269,6 +269,9 @@ export const en = {
     startingRating: "Starting rating",
     startingRatingHint:
       "The rating every new player starts at. Changing it recalculates the whole ladder: every rating moves by the same amount, so the order stays the same.",
+    startingRd: "Starting uncertainty (RD)",
+    startingRdHint:
+      "How unsure the app is about a new player. Lower means their first matches move them less, but a strong or weak newcomer takes longer to reach their real level. 350 is the Glicko-2 standard. Changing it recalculates every rating from the match history, so the order can change.",
     bo5Weight: "Best of 5 weight (%)",
     bo7Weight: "Best of 7 weight (%)",
     formatWeightHint: (n: number) =>

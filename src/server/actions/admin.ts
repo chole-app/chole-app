@@ -321,6 +321,7 @@ export type ClubSetting =
   | "bo5_weight_pct"
   | "bo7_weight_pct"
   | "starting_rating"
+  | "starting_rd"
   | "confirm_hours_loser"
   | "confirm_hours_winner";
 const SETTING_RANGE: Record<ClubSetting, [number, number]> = {
@@ -329,6 +330,7 @@ const SETTING_RANGE: Record<ClubSetting, [number, number]> = {
   bo5_weight_pct: [100, 300],
   bo7_weight_pct: [100, 300],
   starting_rating: [100, 3000],
+  starting_rd: [50, 350],
   confirm_hours_loser: [1, 168],
   confirm_hours_winner: [1, 168],
 };

@@ -9,6 +9,7 @@ import {
   applyIdleDays,
   type Glicko,
   INITIAL_RATING,
+  INITIAL_RD,
   initialGlicko,
   toRating,
   toRd,
@@ -33,6 +34,8 @@ export interface ClubRules {
   bo7WeightPct: number;
   /** The rating every player starts at. */
   startingRating: number;
+  /** The uncertainty (RD) every player starts with. */
+  startingRd: number;
   /** Hours before a newly logged/edited match auto-confirms when the receiver lost / won. */
   confirmHoursLoser: number;
   confirmHoursWinner: number;
@@ -44,6 +47,7 @@ export const DEFAULT_RULES: ClubRules = {
   bo5WeightPct: 125,
   bo7WeightPct: 150,
   startingRating: INITIAL_RATING,
+  startingRd: INITIAL_RD,
   confirmHoursLoser: CONFIRM_HOURS_LOSER,
   confirmHoursWinner: CONFIRM_HOURS_WINNER,
 };
@@ -126,9 +130,9 @@ export interface ReplayResult {
   rules: ClubRules;
 }
 
-const newState = (id: string, startingRating: number): PlayerState => ({
+const newState = (id: string, startingRating: number, startingRd: number): PlayerState => ({
   id,
-  glicko: initialGlicko(startingRating),
+  glicko: initialGlicko(startingRating, startingRd),
   lastPlayed: null,
   rated: 0,
   wins: 0,
@@ -158,7 +162,7 @@ export function replay(
   const r: ClubRules = { ...DEFAULT_RULES, ...rules };
   const { provisionalMatches } = r;
   const players: Record<string, PlayerState> = {};
-  for (const id of playerIds) players[id] = newState(id, r.startingRating);
+  for (const id of playerIds) players[id] = newState(id, r.startingRating, r.startingRd);
   const deltas: Record<string, MatchDelta> = {};
 
   for (const m of [...matches].sort(compareMatches)) {

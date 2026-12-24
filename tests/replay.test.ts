@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { toRating } from "@/lib/rating/glicko2";
+import { toRating, toRd } from "@/lib/rating/glicko2";
 import {
   confirmHoursFor,
   countsNow,
   formatOf,
+  glickoAsOf,
   preview,
   replay,
   withNow,
@@ -104,6 +105,7 @@ describe("provisional cutoff is the club setting", () => {
       bo5WeightPct: 125,
       bo7WeightPct: 150,
       startingRating: 1500,
+      startingRd: 350,
       confirmHoursLoser: 4,
       confirmHoursWinner: 2,
     });
@@ -250,6 +252,24 @@ describe("starting rating is the club setting", () => {
     }
     expect(toRating(up.players.d.glicko)).toBeCloseTo(1200, 6);
     expect(up.deltas.m1.aAfter - up.deltas.m1.aBefore).toBeCloseTo(base.deltas.m1.aAfter - base.deltas.m1.aBefore, 6);
+  });
+});
+
+describe("starting RD is the club setting", () => {
+  const ms = [mk("m1", "a", "b", "2026-01-01")];
+  it("a lower value makes first matches move ratings less", () => {
+    const gain = (startingRd: number) => {
+      const d = replay(["a", "b"], ms, { startingRd }).deltas.m1;
+      return d.aAfter - d.aBefore;
+    };
+    expect(gain(350)).toBeCloseTo(replay(["a", "b"], ms).deltas.m1.aAfter - 1500, 6);
+    expect(gain(250)).toBeLessThan(gain(350));
+    expect(gain(200)).toBeLessThan(gain(250));
+  });
+  it("leaves the idle-time ceiling at 350", () => {
+    const r = replay(["a", "b", "c"], ms, { startingRd: 200 });
+    expect(toRd(r.players.c.glicko)).toBeCloseTo(200, 6);
+    expect(toRd(glickoAsOf(r.players.a, "2126-01-01"))).toBeCloseTo(350, 6);
   });
 });
 

@@ -209,7 +209,7 @@ erDiagram
 
 ## 5. Rating engine (`src/lib/rating/`)
 
-- **Glicko-2**, with every player starting at `r = 1500`, `RD = 350`, `σ = 0.06`, `τ = 0.5`.
+- **Glicko-2**, with every player starting at `r = 1500`, `RD = 350` (admin setting `starting_rd`), `σ = 0.06`, `τ = 0.5`.
 - **Each match is its own update**, applied in `(played_on, created_at, id)` order. The outcome is 1 or 0 (match win/loss only; the set margin is ignored).
 - **Idle-time uncertainty:** before a player's match, apply `φ² ← φ² + d·σ²` for the `d` whole days since their previous match. This is Glicko-2's own idle-period step, with one rating period per day, capped at RD 350. `withNow()` (§3) applies the same step up to today.
   - **Units:** `φ` and `σ` are on Glicko-2's internal scale, where `φ = RD / 173.7178`. Convert from RD, apply the step, convert back.

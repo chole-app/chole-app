@@ -8,8 +8,8 @@ import {
   applyIdleDays,
   type Glicko,
   INITIAL_RATING,
-  INITIAL_RD,
   INITIAL_SIGMA,
+  MAX_RD,
   SCALE,
   TAU,
   toRating,
@@ -59,12 +59,13 @@ function outcome(self: Glicko, opp: Glicko) {
   return { win: toRating(win) - toRating(self), loss: toRating(loss) - toRating(self), rdAfter: toRd(win) };
 }
 
-const EXAMPLES = [
-  { self: at(1500, 350), opp: at(1500, 350) },
+/** Worked examples; `rd` is what a brand-new player starts with. */
+const examples = (rd: number) => [
+  { self: at(1500, rd), opp: at(1500, rd) },
   { self: at(1600, 60), opp: at(1500, 60) },
   { self: at(1500, 60), opp: at(1600, 60) },
-  { self: at(1500, 350), opp: at(1700, 60) },
-  { self: at(1700, 60), opp: at(1500, 350) },
+  { self: at(1500, rd), opp: at(1700, 60) },
+  { self: at(1700, 60), opp: at(1500, rd) },
 ].map((e) => ({ ...e, ...outcome(e.self, e.opp) }));
 
 const IDLE = [7, 30, 90, 365].map((days) => ({ days, rd: toRd(applyIdleDays(at(1500, 60), days)) }));
@@ -195,7 +196,20 @@ const fmt = (g: Glicko) => (
   </>
 );
 
-function ExamplesTable({ labels, locale }: { labels: string[]; locale: Locale }) {
+function ExamplesTable(props: { labels: string[]; locale: Locale }) {
+  return (
+    <Suspense fallback={<ExamplesTableView {...props} rd={DEFAULT_RULES.startingRd} />}>
+      <ExamplesTableLive {...props} />
+    </Suspense>
+  );
+}
+
+async function ExamplesTableLive(props: { labels: string[]; locale: Locale }) {
+  const rules = await getClubRules();
+  return <ExamplesTableView {...props} rd={rules.startingRd} />;
+}
+
+function ExamplesTableView({ labels, locale, rd }: { labels: string[]; locale: Locale; rd: number }) {
   const h =
     locale === "he"
       ? { you: "את/ה", opp: "יריב/ה", win: "ניצחון", loss: "הפסד" }
@@ -212,7 +226,7 @@ function ExamplesTable({ labels, locale }: { labels: string[]; locale: Locale })
           </tr>
         </thead>
         <tbody className="divide-y">
-          {EXAMPLES.map((e, i) => (
+          {examples(rd).map((e, i) => (
             <tr key={i}>
               <td className="px-3 pt-2 align-top">
                 {fmt(e.self)}
@@ -267,7 +281,7 @@ function MathSteps({ he }: { he: boolean }) {
     ? {
         convert: "המרה לסקאלה הפנימית",
         idle: "זמן בלי משחקים",
-        idleText: `d הוא מספר הימים (לפי שעון ישראל) מאז המשחק הקודם של השחקן. אי-הוודאות גדלה, אבל לא יותר מ-RD ${INITIAL_RD}. הדירוג עצמו לא משתנה.`,
+        idleText: `d הוא מספר הימים (לפי שעון ישראל) מאז המשחק הקודם של השחקן. אי-הוודאות גדלה, אבל לא יותר מ-RD ${MAX_RD}. הדירוג עצמו לא משתנה.`,
         g: "משקל היריב",
         gText: "יריב עם אי-ודאות גדולה (φ גבוה) מקבל משקל קטן יותר: על התוצאה מולו פחות סומכים.",
         e: "התוצאה הצפויה",
@@ -288,7 +302,7 @@ function MathSteps({ he }: { he: boolean }) {
     : {
         convert: "Convert to the internal scale",
         idle: "Time without matches",
-        idleText: `d is the number of days (Israel time) since the player's previous match. Uncertainty grows, but never past RD ${INITIAL_RD}. The rating itself doesn't change.`,
+        idleText: `d is the number of days (Israel time) since the player's previous match. Uncertainty grows, but never past RD ${MAX_RD}. The rating itself doesn't change.`,
         g: "Opponent weight",
         gText: "An opponent with a lot of uncertainty (high φ) counts for less: their result is trusted less.",
         e: "Expected score",
@@ -308,7 +322,7 @@ function MathSteps({ he }: { he: boolean }) {
         <Formula>{`μ = (r − ${INITIAL_RATING}) / ${SCALE}\nφ = RD / ${SCALE}`}</Formula>
       </Step>
       <Step n={2} title={T.idle}>
-        <Formula>{`φ² ← min( φ² + d·σ² , (${INITIAL_RD} / ${SCALE})² )`}</Formula>
+        <Formula>{`φ² ← min( φ² + d·σ² , (${MAX_RD} / ${SCALE})² )`}</Formula>
         <p className="text-sm text-muted-foreground">{T.idleText}</p>
       </Step>
       <Step n={3} title={T.g}>
@@ -406,7 +420,7 @@ function English() {
 
       <Section id="examples" title="Examples">
         <p>
-          Calculated live with the same code that runs the ladder. &quot;RD 350&quot; is a brand-new player; &quot;RD
+          Calculated live with the same code that runs the ladder. &quot;RD <Rule name="startingRd" />&quot; is a brand-new player; &quot;RD
           60&quot; is a settled one.
         </p>
         <ExamplesTable
@@ -493,7 +507,7 @@ function English() {
         <Card>
           <p className="text-sm font-semibold">Settings</p>
           <Formula>
-            start: r = <Rule name="startingRating" />{`, RD = ${INITIAL_RD}, σ = ${INITIAL_SIGMA}\nτ = ${TAU}    scale = ${SCALE}`}
+            start: r = <Rule name="startingRating" />{", RD = "}<Rule name="startingRd" />{`, σ = ${INITIAL_SIGMA}\nτ = ${TAU}    scale = ${SCALE}`}
           </Formula>
           <p className="text-sm text-muted-foreground">
             Every match is its own rating period, processed one at a time in the order played. Both players are updated
@@ -644,7 +658,7 @@ function Hebrew() {
 
       <Section id="examples" title="דוגמאות">
         <p>
-          מחושב בזמן אמת, עם אותו קוד שמחשב את הטבלה. <Num>RD 350</Num> הוא שחקן חדש לגמרי; <Num>RD 60</Num> הוא שחקן
+          מחושב בזמן אמת, עם אותו קוד שמחשב את הטבלה. <Num>RD <Rule name="startingRd" /></Num> הוא שחקן חדש לגמרי; <Num>RD 60</Num> הוא שחקן
           מבוסס.
         </p>
         <ExamplesTable
@@ -725,7 +739,7 @@ function Hebrew() {
         <Card>
           <p className="text-sm font-semibold">הגדרות</p>
           <Formula>
-            start: r = <Rule name="startingRating" />{`, RD = ${INITIAL_RD}, σ = ${INITIAL_SIGMA}\nτ = ${TAU}    scale = ${SCALE}`}
+            start: r = <Rule name="startingRating" />{", RD = "}<Rule name="startingRd" />{`, σ = ${INITIAL_SIGMA}\nτ = ${TAU}    scale = ${SCALE}`}
           </Formula>
           <p className="text-sm text-muted-foreground">
             כל משחק הוא תקופת דירוג נפרדת, ומחושב בנפרד לפי סדר המשחקים. שני השחקנים מעודכנים לפי הערכים שלהם רגע לפני

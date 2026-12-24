@@ -3,11 +3,14 @@
 
 export const SCALE = 173.7178;
 export const INITIAL_RATING = 1500;
+/** Default RD of a new player; the club's value is in club_settings (admin). */
 export const INITIAL_RD = 350;
+/** RD never grows past this while a player is idle, whatever new players start at. */
+export const MAX_RD = 350;
 export const INITIAL_SIGMA = 0.06;
 export const TAU = 0.5;
 const EPSILON = 1e-6;
-export const MAX_PHI = INITIAL_RD / SCALE;
+export const MAX_PHI = MAX_RD / SCALE;
 
 export interface Glicko {
   mu: number;
@@ -15,13 +18,17 @@ export interface Glicko {
   sigma: number;
 }
 
-/** A new player. `rating` is the club's starting rating (club_settings); the scale stays anchored at 1500. */
-export const initialGlicko = (rating = INITIAL_RATING): Glicko => ({ mu: (rating - INITIAL_RATING) / SCALE, phi: MAX_PHI, sigma: INITIAL_SIGMA });
+/** A new player. `rating` and `rd` are the club's starting values (club_settings); the scale stays anchored at 1500. */
+export const initialGlicko = (rating = INITIAL_RATING, rd = INITIAL_RD): Glicko => ({
+  mu: (rating - INITIAL_RATING) / SCALE,
+  phi: rd / SCALE,
+  sigma: INITIAL_SIGMA,
+});
 
 export const toRating = (g: Glicko) => INITIAL_RATING + SCALE * g.mu;
 export const toRd = (g: Glicko) => SCALE * g.phi;
 
-/** Idle-period step: one rating period per day, phi² += days·sigma², capped at RD 350. */
+/** Idle-period step: one rating period per day, phi² += days·sigma², capped at MAX_RD. */
 export function applyIdleDays(g: Glicko, days: number): Glicko {
   const d = Math.max(0, days);
   if (d === 0) return g;

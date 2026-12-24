@@ -16,6 +16,14 @@ export default async function AdminSettingsPage() {
       max: 3000,
     },
     {
+      key: "starting_rd" as const,
+      title: t.admin.startingRd,
+      hint: t.admin.startingRdHint,
+      value: rules.startingRd,
+      min: 50,
+      max: 350,
+    },
+    {
       key: "provisional_matches" as const,
       title: t.admin.provisionalMatches,
       hint: t.admin.provisionalMatchesHint,
