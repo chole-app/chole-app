@@ -8,7 +8,7 @@ import { MatchRow } from "@/components/match-row";
 import { clubToday } from "@/lib/dates";
 import { longDay } from "@/lib/i18n";
 import { getT } from "@/server/i18n";
-import { getDay } from "@/server/queries";
+import { getDay, projectedDeltas } from "@/server/queries";
 import { TvRuntime } from "../tv-client";
 
 export const metadata: Metadata = { title: "Game night" };
@@ -52,6 +52,8 @@ async function DayLabel() {
 async function Board() {
   await connection();
   const [{ t, locale }, data] = await Promise.all([getT(), getDay(clubToday())]);
+  // Not counted yet: what confirming each would do.
+  const projected = projectedDeltas(data, data.matches.filter((m) => !data.countedIds.has(m.id)));
   if (data.matches.length === 0) {
     return (
       <div className="flex h-[700px] flex-col items-center justify-center gap-4 text-center">
@@ -81,6 +83,7 @@ async function Board() {
                 m={m}
                 byId={data.byId}
                 delta={data.countedIds.has(m.id) ? data.result.deltas[m.id] : undefined}
+                projected={projected[m.id]}
                 t={t}
                 locale={locale}
               />

@@ -11,7 +11,7 @@ import { addDays, clubToday, isIsoDate } from "@/lib/dates";
 import { longDay } from "@/lib/i18n";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
-import { getDay } from "@/server/queries";
+import { getDay, projectedDeltas } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -30,6 +30,7 @@ async function Today({ searchParams }: { searchParams: PageProps<"/[lang]/today"
   const today = clubToday();
   const asked = typeof sp.d === "string" && isIsoDate(sp.d) && sp.d < today ? sp.d : today;
   const [{ t, locale }, data, me] = await Promise.all([getT(), getDay(asked), getMe()]);
+  const projected = projectedDeltas(data, data.matches.filter((m) => !data.countedIds.has(m.id)));
   const isToday = asked === today;
   const href = (d: string) => (d === today ? "/today" : `/today?d=${d}`);
   const Prev = locale === "he" ? ChevronRight : ChevronLeft;
@@ -92,6 +93,7 @@ async function Today({ searchParams }: { searchParams: PageProps<"/[lang]/today"
                   m={m}
                   byId={data.byId}
                   delta={data.countedIds.has(m.id) ? data.result.deltas[m.id] : undefined}
+                projected={projected[m.id]}
                   t={t}
                   locale={locale}
                 />
