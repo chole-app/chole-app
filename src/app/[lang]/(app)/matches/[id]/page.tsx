@@ -18,7 +18,7 @@ import { localizedPath, previewMetadata, SITE_URL } from "@/lib/site";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
-import { getMatch, getOpenMatchesFor, getRatings, opponentPhone } from "@/server/queries";
+import { getMatch, getOpenMatchesFor, getRatings, opponentPhone, projectedDeltas } from "@/server/queries";
 import { AdminMatchActions, NextPendingMatch, PlayerMatchActions } from "./match-actions";
 
 // The link preview (WhatsApp etc.) names the players and the score, in the link's language (/he/ or /en/).
@@ -82,6 +82,8 @@ async function MatchView({
   if (!A || !B) notFound();
   const delta = r.result.deltas[m.id];
   const counted = m.status === "confirmed" || (m.status === "pending" && Boolean(delta));
+  const projected = counted ? undefined : projectedDeltas(r, [m])[m.id];
+  const shown = counted ? delta : projected;
   const isPlayer = me && (me.id === m.a || me.id === m.b);
   const isAdmin = me?.role === "admin" && me.status === "active";
   const isSubmitter = me && me.id === m.submittedBy;
@@ -100,7 +102,7 @@ async function MatchView({
       <PlayerAvatar id={p.id} name={nameIn(p, locale)} url={p.avatarUrl} size={64} className={won ? "ring-2 ring-accent" : ""} />
       <span className={`text-sm ${won ? "font-semibold" : "text-muted-foreground"}`}>{nameIn(p, locale)}</span>
       <Num className={`text-4xl font-bold ${won ? "" : "text-muted-foreground"}`}>{sets}</Num>
-      {d !== null && <Delta value={d} className="text-sm" />}
+      {d !== null && <Delta value={d} className={counted ? "text-sm" : "text-sm opacity-60"} />}
     </Link>
   );
 
@@ -151,10 +153,11 @@ async function MatchView({
       </div>
 
       <div className="flex items-start gap-2 rounded-xl border bg-card p-4">
-        {side(A, m.setsA, counted && delta ? delta.aAfter - delta.aBefore : null, aWon)}
+        {side(A, m.setsA, shown ? shown.aAfter - shown.aBefore : null, aWon)}
         <span className="pt-24 text-2xl text-muted-foreground">:</span>
-        {side(B, m.setsB, counted && delta ? delta.bAfter - delta.bBefore : null, !aWon)}
+        {side(B, m.setsB, shown ? shown.bAfter - shown.bBefore : null, !aWon)}
       </div>
+      {!counted && projected && <p className="-mt-3 text-center text-xs text-muted-foreground">{t.matches.ifConfirmedHint}</p>}
 
       {m.games && m.games.length > 0 && (
         <div className="space-y-1">

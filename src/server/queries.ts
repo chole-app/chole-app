@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { cache } from "react";
 import { clubToday } from "@/lib/dates";
 import { daySummary } from "@/lib/rating/day";
-import { type ClubRules, DEFAULT_RULES, type RatedMatch, type ReplayPlayer, type ReplayResult, replay, withNow } from "@/lib/rating/replay";
+import { type ClubRules, DEFAULT_RULES, type MatchDelta, type RatedMatch, type ReplayPlayer, type ReplayResult, replay, withNow } from "@/lib/rating/replay";
 import type { GameScore } from "@/lib/validation/match";
 import { avatarUrl, db } from "./db";
 
@@ -338,4 +338,22 @@ export async function getDay(day: string) {
     r.result.deltas,
   );
   return { ...r, day, matches, countedIds, summary };
+}
+
+/**
+ * What a pending (or disputed) match would do to both ratings if it were confirmed now: the full history
+ * replayed with just this match added. Matches that already count are left out (their real delta is in
+ * result.deltas).
+ */
+export function projectedDeltas(r: Ratings, matches: readonly PublicMatch[]): Record<string, MatchDelta> {
+  const out: Record<string, MatchDelta> = {};
+  const base = r.rated.map(toRated);
+  const ids = r.players.map((p) => p.id);
+  for (const m of matches) {
+    if (r.result.deltas[m.id] || (m.status !== "pending" && m.status !== "disputed")) continue;
+    if (!r.byId[m.a] || !r.byId[m.b]) continue;
+    const d = replay(ids, [...base, toRated(m)], r.result.rules).deltas[m.id];
+    if (d) out[m.id] = d;
+  }
+  return out;
 }

@@ -155,6 +155,8 @@ export const en = {
     waiting: "Waiting for opponent",
     feed: "Club feed",
     noMatches: "No matches yet.",
+    ifConfirmed: "points if confirmed",
+    ifConfirmedHint: "Points each player gets once this match is confirmed.",
     pending: "Pending",
     confirmed: "Confirmed",
     disputed: "Disputed",

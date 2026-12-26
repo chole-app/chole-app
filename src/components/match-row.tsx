@@ -42,6 +42,7 @@ export function MatchRow({
   m,
   byId,
   delta,
+  projected,
   t,
   locale,
   extra,
@@ -50,6 +51,8 @@ export function MatchRow({
   m: PublicMatch;
   byId: Record<string, PublicPlayer>;
   delta?: MatchDelta;
+  /** Not counted yet: what confirming it would do (projectedDeltas), shown lighter. */
+  projected?: MatchDelta;
   t: Dict;
   locale: Locale;
   extra?: React.ReactNode;
@@ -58,8 +61,10 @@ export function MatchRow({
   const aWon = m.setsA > m.setsB;
   const w = byId[aWon ? m.a : m.b];
   const l = byId[aWon ? m.b : m.a];
-  const wd = delta ? (aWon ? delta.aAfter - delta.aBefore : delta.bAfter - delta.bBefore) : null;
-  const ld = delta ? (aWon ? delta.bAfter - delta.bBefore : delta.aAfter - delta.aBefore) : null;
+  const shown = delta ?? projected;
+  const wd = shown ? (aWon ? shown.aAfter - shown.aBefore : shown.bAfter - shown.bBefore) : null;
+  const ld = shown ? (aWon ? shown.bAfter - shown.bBefore : shown.aAfter - shown.aBefore) : null;
+  const dCls = delta ? "text-xs" : "text-xs opacity-60";
   const games =
     showGames && m.games && m.games.length > 0
       ? m.games.map((g) => (aWon ? `${g.a}-${g.b}` : `${g.b}-${g.a}`)).join(", ")
@@ -71,11 +76,11 @@ export function MatchRow({
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <PlayerAvatar id={w.id} name={nameIn(w, locale)} url={w.avatarUrl} size={28} />
           <span className="truncate text-sm font-semibold">{nameIn(w, locale)}</span>
-          <Delta value={wd} className="text-xs" />
+          <Delta value={wd} className={dCls} />
         </span>
         <Score className="rounded-md bg-muted px-2 py-0.5 text-sm font-bold" winner={Math.max(m.setsA, m.setsB)} loser={Math.min(m.setsA, m.setsB)} />
         <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
-          <Delta value={ld} className="text-xs" />
+          <Delta value={ld} className={dCls} />
           <span className="truncate text-sm text-muted-foreground">{nameIn(l, locale)}</span>
           <PlayerAvatar id={l.id} name={nameIn(l, locale)} url={l.avatarUrl} size={28} />
         </span>
@@ -85,6 +90,7 @@ export function MatchRow({
         <MatchDate playedOn={m.playedOn} createdAt={m.createdAt} locale={locale} />
         <StatusBadge status={m.status} t={t} />
         {m.status === "pending" && m.autoConfirmAt && !delta && <Countdown at={m.autoConfirmAt} className="text-xs" />}
+        {!delta && projected && <span>· {t.matches.ifConfirmed}</span>}
         {extra}
       </div>
     </Link>

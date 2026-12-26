@@ -153,6 +153,8 @@ export const he: Dict = {
     waiting: "ממתין ליריב",
     feed: "פיד המועדון",
     noMatches: "אין עדיין משחקים.",
+    ifConfirmed: "נקודות אם יאושר",
+    ifConfirmedHint: "הנקודות שכל שחקן יקבל כשהמשחק יאושר.",
     pending: "ממתין",
     confirmed: "מאושר",
     disputed: "בערעור",

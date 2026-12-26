@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { requireAdminPage } from "@/server/auth";
 import { adminQueues, recentAllMatches } from "@/server/admin-queries";
 import { getT } from "@/server/i18n";
-import { getRatings } from "@/server/queries";
+import { getRatings, projectedDeltas } from "@/server/queries";
 import { EnterMatch } from "./admin-client";
 import { AdminMatchesTable, QuickActions, type TablePlayer } from "./admin-matches";
 
@@ -11,6 +11,7 @@ export default async function AdminMatchesPage() {
   const me = await requireAdminPage("/admin");
   const [{ t, locale }, r, q, all] = await Promise.all([getT(), getRatings(), adminQueues(), recentAllMatches(500)]);
   const registered = r.players.filter((p) => p.registered && p.status === "active" && !p.mergedInto);
+  const projected = projectedDeltas(r, [...q.disputed, ...q.pending]);
   const own = (m: { a: string; b: string }) => m.a === me.id || m.b === me.id;
   const ownBadge = <Badge variant="outline">{t.admin.ownMatch}</Badge>;
 
@@ -47,7 +48,7 @@ export default async function AdminMatchesPage() {
             <div className="divide-y rounded-xl border bg-card">
               {q.disputed.map((m) => (
                 <div key={m.id}>
-                  <MatchRow m={m} byId={r.byId} t={t} locale={locale} extra={own(m) ? ownBadge : undefined} />
+                  <MatchRow m={m} byId={r.byId} projected={projected[m.id]} t={t} locale={locale} extra={own(m) ? ownBadge : undefined} />
                   {m.disputeReason && <p className="px-3 pb-2 text-xs text-muted-foreground">“{m.disputeReason}”</p>}
                   <QuickActions
                     id={m.id}
@@ -71,7 +72,7 @@ export default async function AdminMatchesPage() {
             <div className="divide-y rounded-xl border bg-card">
               {q.pending.map((m) => (
                 <div key={m.id}>
-                  <MatchRow m={m} byId={r.byId} t={t} locale={locale} extra={own(m) ? ownBadge : undefined} />
+                  <MatchRow m={m} byId={r.byId} projected={projected[m.id]} t={t} locale={locale} extra={own(m) ? ownBadge : undefined} />
                   <QuickActions
                     id={m.id}
                     status={m.status}

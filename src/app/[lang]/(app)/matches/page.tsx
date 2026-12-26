@@ -7,7 +7,7 @@ import { PageLoader } from "@/components/ping-pong-loader";
 import { compareMatches } from "@/lib/rating/replay";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
-import { getOpenMatchesFor, getRatings, toRated } from "@/server/queries";
+import { getOpenMatchesFor, getRatings, projectedDeltas, toRated } from "@/server/queries";
 import { PendingActions } from "./pending-actions";
 
 export const metadata: Metadata = { title: "Matches" };
@@ -46,6 +46,7 @@ async function Feed() {
   const counted = new Set(r.rated.map((m) => m.id));
   const action = open.filter((m) => m.status === "pending" && m.submittedBy !== me?.id && !counted.has(m.id));
   const waiting = open.filter((m) => (m.status === "pending" && m.submittedBy === me?.id && !counted.has(m.id)) || m.status === "disputed");
+  const projected = projectedDeltas(r, [...action, ...waiting]);
   const feed = [...r.rated].sort((x, y) => compareMatches(toRated(y), toRated(x))).slice(0, FEED_SIZE);
 
   const list = (items: typeof feed, showGames = false) => (
@@ -56,6 +57,7 @@ async function Feed() {
           m={m}
           byId={r.byId}
           delta={r.result.deltas[m.id]}
+          projected={projected[m.id]}
           t={t}
           locale={locale}
           showGames={showGames}
@@ -71,7 +73,7 @@ async function Feed() {
           canAct={me?.status === "active"}
           items={action.map((m) => ({
             id: m.id,
-            row: <MatchRow m={m} byId={r.byId} t={t} locale={locale} showGames />,
+            row: <MatchRow m={m} byId={r.byId} projected={projected[m.id]} t={t} locale={locale} showGames />,
           }))}
         />
       )}
