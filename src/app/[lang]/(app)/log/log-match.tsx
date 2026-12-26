@@ -3,9 +3,10 @@
 import { Search, X } from "lucide-react";
 import { AppLink as Link } from "@/components/app-link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useLayoutEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
+import { BallFireworks } from "@/components/ball-fireworks";
 import { Delta } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { gamesFrom, ScoreFields, type ScoreValue } from "@/components/score-fields";
@@ -67,9 +68,18 @@ export function LogMatch({
   const [prevOppParam, setPrevOppParam] = useState(oppParam);
   const [error, setError] = useState<string | null>(null);
   const [modal, setModal] = useState<LogModal | null>(null);
+  // Ping-pong fireworks, when the player logging the match is the one who won it.
+  const [celebrate, setCelebrate] = useState(false);
+  const endCelebration = useCallback(() => setCelebrate(false), []);
   // Next.js <Activity> keeps this page mounted when navigating away: close transient dialogs on hide
   // so returning to /log (via Back or nav) never traps the player in a stale confirmation dialog.
-  useLayoutEffect(() => () => setModal(null), []);
+  useLayoutEffect(
+    () => () => {
+      setModal(null);
+      setCelebrate(false);
+    },
+    [],
+  );
   if (oppParam !== prevOppParam) {
     setPrevOppParam(oppParam);
     setValueState(oppParam ? decodeDraft((k) => sp.get(k), defaults) : blankScore());
@@ -145,6 +155,7 @@ export function LogMatch({
       setOppParam("");
       setQuery("");
       setModal(loggedModal);
+      setCelebrate(value.score[0] > value.score[1]);
     });
 
   const confirmTheirs = (id: string) =>
@@ -344,6 +355,7 @@ export function LogMatch({
           )}
         </DialogContent>
       </Dialog>
+      {celebrate && <BallFireworks onDone={endCelebration} />}
     </>
   );
 }
