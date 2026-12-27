@@ -2,62 +2,82 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import type { PresentPlayer } from "@/lib/active-now";
 
-// Which players are active now (a match in the last hour), shared by every PlayerAvatar on the page.
-// Kept outside React so pages stay cacheable and only the photos that change re-render.
+// Who is at the club now, shared by every PlayerAvatar, the bar on the ladder and the strip on Today.
+// Kept outside React so pages stay cacheable and only what changes re-renders.
 
 const POLL_MS = 60_000;
 /** Moving between pages refreshes too, but not more often than this. */
 const MIN_GAP_MS = 15_000;
 
-let until = new Map<string, number>();
+/** null: not loaded yet. */
+let present: PresentPlayer[] | null = null;
+let ids = new Set<string>();
+/** When each player drops off, by this device's clock. */
+let ends = new Map<string, number>();
 const listeners = new Set<() => void>();
 let expiry: ReturnType<typeof setTimeout> | undefined;
 let lastFetch = -Infinity;
+/** Counts updates, so a slow poll can't overwrite a newer answer (someone just tapped "I'm here"). */
+let version = 0;
 
-function publish(next: Map<string, number>) {
-  until = next;
+function show(next: PresentPlayer[] | null) {
+  version++;
+  present = next;
+  ids = new Set(next?.map((p) => p.id));
   listeners.forEach((l) => l());
   clearTimeout(expiry);
-  if (next.size === 0) return;
-  // Remove each line on time, even without a connection.
+  if (!next?.length) return;
+  // Remove players on time, even without a connection.
   expiry = setTimeout(
     () => {
       const now = Date.now();
-      publish(new Map([...until].filter(([, t]) => t > now)));
+      show(present?.filter((p) => (ends.get(p.id) ?? 0) > now) ?? null);
     },
-    Math.max(0, Math.min(...next.values()) - Date.now()) + 50,
+    Math.max(0, Math.min(...next.map((p) => ends.get(p.id) ?? 0)) - Date.now()) + 50,
   );
 }
 
-async function refresh() {
-  if (document.hidden || Date.now() - lastFetch < MIN_GAP_MS) return;
+/** A fresh list from the server. */
+export function setPresent(next: PresentPlayer[]) {
+  const now = Date.now();
+  ends = new Map(next.map((p) => [p.id, now + p.left]));
+  show(next);
+}
+
+async function refresh(force = false) {
+  if (document.hidden || (!force && Date.now() - lastFetch < MIN_GAP_MS)) return;
   lastFetch = Date.now();
+  const asked = version;
   try {
     const res = await fetch("/api/active");
     if (!res.ok) return;
-    const { active } = (await res.json()) as { active: Record<string, number> };
-    const now = Date.now();
-    publish(new Map(Object.entries(active).map(([id, left]) => [id, now + left])));
+    const body = (await res.json()) as { present: PresentPlayer[] };
+    if (version === asked) setPresent(body.present);
   } catch {
     // Offline: keep what we have until it expires.
   }
 }
 
-/** Keeps the list fresh while the app is open and visible. Rendered once, in the root layout. */
-export function ActiveNow() {
+/** Keeps the list fresh while the app is open and visible. `viewer`: the logged-in player, or nobody. */
+export function ActiveNow({ viewer }: { viewer: string | null }) {
   const path = usePathname();
   useEffect(() => {
-    void refresh();
-  }, [path]);
+    if (viewer) void refresh();
+  }, [path, viewer]);
   useEffect(() => {
-    const timer = setInterval(refresh, POLL_MS);
-    document.addEventListener("visibilitychange", refresh);
+    if (!viewer) return;
+    const poll = () => void refresh();
+    void refresh(true);
+    const timer = setInterval(poll, POLL_MS);
+    document.addEventListener("visibilitychange", poll);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", poll);
+      show(null); // logged out, or someone else logged in
     };
-  }, []);
+  }, [viewer]);
   return null;
 }
 
@@ -66,9 +86,17 @@ const subscribe = (l: () => void) => {
   return () => void listeners.delete(l);
 };
 
+/** Everyone at the club; `initial` (from the page) until the first answer. */
+export const usePresent = (initial: PresentPlayer[]): PresentPlayer[] =>
+  useSyncExternalStore(
+    subscribe,
+    () => present,
+    () => null,
+  ) ?? initial;
+
 export const useActiveNow = (playerId: string): boolean =>
   useSyncExternalStore(
     subscribe,
-    () => until.has(playerId),
+    () => ids.has(playerId),
     () => false,
   );

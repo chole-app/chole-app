@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { DayAwards, DayTable } from "@/components/day-board";
+import { ActiveNowGate } from "@/components/active-now-gate";
 import { MatchRow } from "@/components/match-row";
 import { clubToday } from "@/lib/dates";
 import { longDay } from "@/lib/i18n";
@@ -23,6 +24,9 @@ export default async function TvTodayPage() {
   return (
     <div className="dark min-h-screen bg-background p-8 text-foreground">
       <TvRuntime />
+      <Suspense fallback={null}>
+        <ActiveNowGate />
+      </Suspense>
       <header className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Image src="/logo.png" alt="CHOLE" width={240} height={42} unoptimized className="h-10 w-auto invert" />

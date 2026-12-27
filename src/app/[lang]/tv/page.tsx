@@ -3,6 +3,7 @@ import Image from "next/image";
 import QRCode from "qrcode";
 import { Suspense } from "react";
 import { HighlightsStrip } from "@/components/highlights";
+import { ActiveNowGate } from "@/components/active-now-gate";
 import { MatchRow } from "@/components/match-row";
 import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -25,6 +26,9 @@ export default async function TvPage() {
   return (
     <div className="dark min-h-screen bg-background p-8 text-foreground">
       <TvRuntime />
+      <Suspense fallback={null}>
+        <ActiveNowGate />
+      </Suspense>
       <header className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Image src="/logo.png" alt="CHOLE" width={240} height={42} unoptimized className="h-10 w-auto invert" />

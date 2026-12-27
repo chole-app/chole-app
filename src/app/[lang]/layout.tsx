@@ -6,7 +6,6 @@ import { Direction } from "radix-ui";
 import { preconnect } from "react-dom";
 import { dictFor, dirOf, isLocale, LOCALES } from "@/lib/i18n";
 import { previewMetadata, SITE_URL } from "@/lib/site";
-import { ActiveNow } from "@/components/active-now";
 import { I18nProvider } from "@/components/i18n-provider";
 import { LocaleUrl } from "@/components/locale-url";
 import { TEXT_SIZE_SCRIPT } from "@/lib/text-size";
@@ -65,7 +64,6 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           <I18nProvider locale={locale}>
             <Suspense>
               <LocaleUrl />
-              <ActiveNow />
             </Suspense>
             {children}
           </I18nProvider>

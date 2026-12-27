@@ -1,5 +1,6 @@
 import { AppLink as Link } from "@/components/app-link";
 import { Suspense } from "react";
+import { TodayBar } from "@/components/at-the-club";
 import { HighlightsStrip } from "@/components/highlights";
 import { LadderList } from "@/components/ladder";
 import { RankMoved } from "@/components/rank-moved";
@@ -18,6 +19,7 @@ import {
 import { monthHighlights } from "@/lib/rating/awards";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
+import { getPresentOrNone } from "@/server/presence";
 import { countAwaitingMe, getToday, getLadder, replayPlayers } from "@/server/queries";
 
 export default async function LadderPage() {
@@ -42,12 +44,14 @@ export default async function LadderPage() {
 
 async function Ladder() {
   const meP = getMe();
-  const [{ t, locale }, data, me, day, awaiting] = await Promise.all([
+  const [{ t, locale }, data, me, day, awaiting, present] = await Promise.all([
     getT(),
     getLadder(),
     meP,
     getToday(),
     meP.then((m) => (m && m.status === "active" ? countAwaitingMe(m.id) : 0)),
+    // Who is at the club: only for logged-in players.
+    meP.then((m) => (m?.status === "active" ? getPresentOrNone() : null)),
   ]);
   const month = monthOf(data.today);
   const hl = monthHighlights(data.result, replayPlayers(data.players), month, { excludeDeactivated: true });
@@ -95,7 +99,9 @@ async function Ladder() {
           <span aria-hidden className="text-accent rtl:rotate-180">→</span>
         </Link>
       )}
-      {day.matches.length > 0 && (
+      {present ? (
+        <TodayBar matches={day.matches.length} initial={present} />
+      ) : day.matches.length > 0 && (
         <Link
           href="/today"
           className="flex items-center justify-between rounded-xl border border-accent/40 bg-accent/10 px-3 py-2.5 text-sm font-medium"

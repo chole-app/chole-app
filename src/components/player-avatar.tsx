@@ -43,7 +43,7 @@ export function PlayerAvatar({
   enlarge?: boolean;
 }) {
   const { t } = useT();
-  /** Had a match in the last hour: probably at the club. */
+  /** At the club now: checked in, or had a match in the last hour. */
   const active = useActiveNow(id);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);

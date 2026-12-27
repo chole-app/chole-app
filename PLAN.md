@@ -315,11 +315,14 @@ The import script is **insert-only**: it adds what's new and **never updates or 
 - One message per match, also for someone who follows both players. The two players themselves get none.
 - Follows are private: nobody can see who follows them. Profile settings list the players you follow. Merging profiles moves follows.
 
-## 8c. Active now
+## 8c. At the club now
 
-- A thin green line, slowly fading between two shades, around a player's photo, everywhere photos appear (TV screen included), for one hour after a match of theirs is logged. It shows who is probably at the club.
+- A player is at the club if they tapped "I'm here" (two hours, or until "I left"), or for one hour after a match of theirs is logged.
 - Pending and confirmed matches count; disputed, cancelled and voided ones don't, and neither does a match logged for an earlier day. The hour runs from when the match was logged, not when it was confirmed.
-- `/api/active` returns only player ids and the time left. Open apps check it every minute and when changing pages, and remove each line on time by themselves.
+- "I left" takes a player off at once, even after a recent match. If an opponent logs a match within an hour after that, they stay off; logging one themselves, or tapping "I'm here", brings them back.
+- **Only logged-in players see any of this**, since it says where someone is. `/tv` shows it only if the TV's browser is logged in.
+- Shown as: a thin green line, slowly fading between two shades, around the player's photo everywhere; up to three photos in the ladder's "Today at the club" bar (for logged-in players the bar is always there, so the first to arrive can check in, and nothing else is added above the ladder); and the full list with the button at the top of Today.
+- `check_ins` has one row per player, overwritten each time and deleted by the daily cron: no history is kept. Open apps ask `/api/active` every minute and when changing pages, and remove players on time by themselves.
 
 ## 9. Match flow
 

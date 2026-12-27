@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AppLink as Link } from "@/components/app-link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AtTheClub } from "@/components/at-the-club";
 import { DayAwards, DayTable } from "@/components/day-board";
 import { MatchRow } from "@/components/match-row";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { addDays, clubToday, isIsoDate } from "@/lib/dates";
 import { longDay } from "@/lib/i18n";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
+import { getPresentOrNone } from "@/server/presence";
 import { getDay, projectedDeltas } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Today" };
@@ -32,6 +34,7 @@ async function Today({ searchParams }: { searchParams: PageProps<"/[lang]/today"
   const [{ t, locale }, data, me] = await Promise.all([getT(), getDay(asked), getMe()]);
   const projected = projectedDeltas(data, data.matches.filter((m) => !data.countedIds.has(m.id)));
   const isToday = asked === today;
+  const present = isToday && me?.status === "active" ? await getPresentOrNone() : null;
   const href = (d: string) => (d === today ? "/today" : `/today?d=${d}`);
   const Prev = locale === "he" ? ChevronRight : ChevronLeft;
   const Next = locale === "he" ? ChevronLeft : ChevronRight;
@@ -65,6 +68,8 @@ async function Today({ searchParams }: { searchParams: PageProps<"/[lang]/today"
           </Button>
         )}
       </div>
+
+      {me && present && <AtTheClub meId={me.id} initial={present} />}
 
       {data.matches.length === 0 ? (
         <div className="space-y-3 rounded-xl border bg-card p-6 text-center">

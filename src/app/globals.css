@@ -203,7 +203,7 @@
   .pp-ball-y { transform: translateY(20px); }
 }
 
-/* A player who had a match in the last hour (components/active-now.tsx): a green line around the photo that
+/* A player who is at the club now (components/active-now.tsx): a green line around the photo that
    slowly fades between two shades, to say "here now". Stays one shade when the device asks for less motion.
    An outline, not a ring: Tailwind's ring (the winner on the match page) uses box-shadow. */
 .active-now {

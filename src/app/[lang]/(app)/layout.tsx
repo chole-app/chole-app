@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ActiveNowGate } from "@/components/active-now-gate";
 import { NavTracker } from "@/components/back-button";
 import { BottomNav, BottomNavView } from "@/components/bottom-nav";
 import { InstallPrompt } from "@/components/install-prompt";
@@ -25,6 +26,9 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
       </Suspense>
       <Suspense fallback={null}>
         <InstallPromptGate />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ActiveNowGate />
       </Suspense>
     </>
   );
