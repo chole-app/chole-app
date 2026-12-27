@@ -16,7 +16,8 @@ export interface AdminTab {
 export function AdminTabs({ tabs }: { tabs: AdminTab[] }) {
   const path = usePathname().replace(/^\/(he|en)(?=\/|$)/, "") || "/";
   return (
-    <nav className="flex gap-1 rounded-lg bg-muted p-1 text-sm lg:max-w-md">
+    // Two by two on phones: in one row the tabs are wider than the screen.
+    <nav className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm sm:flex lg:max-w-md">
       {tabs.map((tab) => {
         const active = tab.href === "/admin" ? path === "/admin" : path.startsWith(tab.href);
         return (
