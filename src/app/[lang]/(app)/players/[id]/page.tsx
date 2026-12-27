@@ -7,6 +7,7 @@ import { formatDate, MatchRow } from "@/components/match-row";
 import { Num } from "@/components/num";
 import { FollowButton } from "@/components/follow-button";
 import { PlayerAvatar } from "@/components/player-avatar";
+import { WinLoss } from "@/components/score";
 import { RatingChart } from "@/components/rating-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -128,7 +129,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
       {s.rated > 0 ? (
         <div className="grid grid-cols-3 gap-2">
           {stat(t.profile.peak, <Num>{s.peak !== null ? Math.round(s.peak) : "—"}</Num>)}
-          {stat(t.profile.record, <Num>{`${s.wins}-${s.losses}`}</Num>)}
+          {stat(t.profile.record, <WinLoss wins={s.wins} losses={s.losses} />)}
           {stat(t.profile.winRate, <Num>{pct(s.wins, s.rated)}</Num>)}
           {stat(t.profile.matches, <Num>{s.rated}</Num>)}
           {stat(t.profile.gameWinRate, <Num>{pct(s.gamesWon, games)}</Num>)}
@@ -146,7 +147,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
           <div className="rounded-xl border bg-card p-3 space-y-3">
             {h2h.length ? (
               <p className="text-center text-2xl font-bold">
-                <Num>{`${h2hWins}-${h2h.length - h2hWins}`}</Num>
+                <WinLoss wins={h2hWins} losses={h2h.length - h2hWins} />
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">{t.profile.noH2h}</p>
@@ -188,7 +189,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
                   <span className="text-[0.6875rem] font-medium text-accent">{t.profile[kind]}</span>
                   <PlayerAvatar id={o.id} name={nameIn(o, locale)} url={o.avatarUrl} size={36} />
                   <span className="line-clamp-1 text-xs font-medium">{nameIn(o, locale)}</span>
-                  <Num className="text-[0.6875rem] text-muted-foreground">{`${x.wins}-${x.losses}`}</Num>
+                  <WinLoss wins={x.wins} losses={x.losses} className="text-[0.6875rem] text-muted-foreground" />
                 </Link>
               );
             })}

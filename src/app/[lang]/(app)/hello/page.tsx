@@ -3,6 +3,7 @@ import { AppLink as Link } from "@/components/app-link";
 import { Suspense } from "react";
 import { Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
+import { WinLoss } from "@/components/score";
 import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { nameIn } from "@/lib/i18n";
@@ -65,7 +66,7 @@ async function Hello({ searchParams }: { searchParams: PageProps<"/[lang]/hello"
           <div className="grid grid-cols-3 gap-2">
             {stat(t.profile.rating, <Num>{Math.round(entry.rating)}</Num>)}
             {stat(t.hello.rank, entry.rank ? <Num>#{entry.rank}</Num> : <span className="text-sm">{t.profile.provisional}</span>)}
-            {stat(t.profile.record, <Num>{`${s.wins}-${s.losses}`}</Num>)}
+            {stat(t.profile.record, <WinLoss wins={s.wins} losses={s.losses} />)}
           </div>
           <ul className="space-y-2 rounded-xl border bg-card p-3 text-sm">
             <li>{t.hello.matches(s.rated)}</li>

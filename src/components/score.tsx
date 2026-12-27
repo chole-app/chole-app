@@ -14,3 +14,8 @@ export function Score({ winner, loser, className }: { winner: number; loser: num
     </span>
   );
 }
+
+/** A win-loss record, "4-0". Follows the reading direction like <Score>: wins first, so on the right in Hebrew (נ-ה). */
+export function WinLoss({ wins, losses, className }: { wins: number; losses: number; className?: string }) {
+  return <Score winner={wins} loser={losses} className={className} />;
+}

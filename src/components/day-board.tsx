@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { PublicPlayer } from "@/server/queries";
 import { Delta, Num } from "./num";
 import { PlayerAvatar } from "./player-avatar";
+import { WinLoss } from "@/components/score";
 
 // The day's table and awards, shared by /today (phone) and /tv/today (club TV, `tv` sizes).
 
@@ -95,7 +96,7 @@ export function DayTable({
   tv?: boolean;
 }) {
   return (
-    <ol className={cn("rounded-xl border bg-card", tv ? "divide-y divide-border" : "divide-y")}>
+    <ol className={cn("overflow-hidden rounded-xl border bg-card", tv ? "divide-y divide-border" : "divide-y")}>
       <li className={cn("flex items-center gap-3 text-muted-foreground", tv ? "px-5 py-2 text-base" : "px-3 py-1.5 text-xs")}>
         <span className={tv ? "w-8" : "w-5"} />
         <span className="flex-1">{t.today.player}</span>
@@ -113,7 +114,7 @@ export function DayTable({
               </span>
               <PlayerAvatar id={p.id} name={nameIn(p, locale)} url={p.avatarUrl} size={tv ? 48 : 32} />
               <span className={cn("min-w-0 flex-1 truncate font-medium", tv ? "text-2xl" : "text-sm")}>{nameIn(p, locale)}</span>
-              <Num className={cn("text-center font-semibold", tv ? "w-24 text-2xl" : "w-12 text-sm")}>{`${r.wins}-${r.losses}`}</Num>
+              <WinLoss wins={r.wins} losses={r.losses} className={cn("justify-center font-semibold", tv ? "w-24 text-2xl" : "w-12 text-sm")} />
               <span className={cn("flex flex-col items-end leading-tight", tv ? "w-28" : "w-14")}>
                 {r.delta !== null ? (
                   <Delta value={r.delta} className={cn("font-semibold", tv ? "text-2xl" : "text-sm")} />
