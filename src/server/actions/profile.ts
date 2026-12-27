@@ -3,9 +3,10 @@
 import { refresh, updateTag } from "next/cache";
 import { normalizePhone } from "@/lib/contact";
 import { type ActionResult, ActionError, requireAdmin, requirePlayer, run } from "../auth";
-import { avatarOriginalPath, avatarOwnPath, db } from "../db";
+import { type AvatarUploadUrls, commitAvatar, signAvatarUploads } from "../avatar";
+import { avatarOriginalPath, db } from "../db";
 
-// Own-profile settings (PLAN.md §8, §11.4). Only the player can change or remove their own photo.
+// Own-profile settings (PLAN.md §8, §11.4). Admins can change a photo too (actions/admin); only the player can remove it.
 
 /** Players must have a phone (WhatsApp match updates); only admins can save a player without one. */
 function requiredPhone(raw: string): string {
@@ -47,46 +48,15 @@ export async function updateMyProfile(input: {
   });
 }
 
-const ownPath = avatarOwnPath;
-
-/**
- * Step 2: signed upload URLs for the caller's own files only: the cropped photo and, with `original`, the
- * full photo it was cropped from (so the crop can be changed later). One call, so the client can upload both
- * at once.
- */
-export async function avatarUploadUrls(
-  original: boolean,
-): Promise<ActionResult<{ avatar: string; original: string | null }>> {
-  return run(async () => {
-    const me = await requirePlayer();
-    const sign = async (path: string) => {
-      const { data, error } = await db().storage.from("avatars").createSignedUploadUrl(path, { upsert: true });
-      if (error || !data) throw new Error(error?.message ?? "no signed url");
-      return data.signedUrl;
-    };
-    const [avatar, orig] = await Promise.all([
-      sign(ownPath(me.id)),
-      // Best effort: without it, a later "Edit photo" just starts from the cropped photo.
-      original ? sign(avatarOriginalPath(me.id)).catch(() => null) : null,
-    ]);
-    return { avatar, original: orig };
-  });
+/** Step 2: signed upload URLs for the caller's own files only. */
+export async function avatarUploadUrls(original: boolean): Promise<ActionResult<AvatarUploadUrls>> {
+  return run(async () => signAvatarUploads((await requirePlayer()).id, original));
 }
 
-/** Step 3: point the profile at the uploaded file; delete an inherited file it replaced. */
+/** Step 3: point the profile at the uploaded file. */
 export async function avatarCommit(): Promise<ActionResult> {
   return run(async () => {
-    const me = await requirePlayer();
-    const path = ownPath(me.id);
-    // The bucket enforces size/type; make sure the upload actually landed.
-    const { data: list } = await db().storage.from("avatars").list("players", { search: `${me.id}.webp` });
-    if (!list?.some((f) => f.name === `${me.id}.webp`)) throw new ActionError("upload_missing");
-    if (me.avatarPath && me.avatarPath !== path) await db().storage.from("avatars").remove([me.avatarPath]);
-    const { error } = await db()
-      .from("players")
-      .update({ avatar_path: path, avatar_version: me.avatarVersion + 1 })
-      .eq("id", me.id);
-    if (error) throw new Error(error.message);
+    await commitAvatar(await requirePlayer());
     updateTag("ratings");
     return undefined;
   });

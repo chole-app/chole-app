@@ -19,6 +19,7 @@ import {
   PhoneInput,
   phoneForInput,
 } from "@/components/contact-inputs";
+import { AvatarEditor } from "@/components/avatar-editor";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { formatPhoneLocal, toCsv } from "@/lib/contact";
 import { CLUB_TZ, clubDateTime } from "@/lib/dates";
@@ -486,6 +487,8 @@ export function PlayersAdmin({
     setSortParam(k === DEFAULT_SORT && dir === SORT_FIRST[k] ? "" : `${dir === -1 ? "-" : ""}${k}`);
   };
   const [editing, setEditing] = useState<AdminPlayer | "new" | null>(null);
+  // From the live list, so a photo saved in the dialog shows there right away.
+  const editingPhoto = editing && editing !== "new" ? (players.find((p) => p.id === editing.id) ?? editing) : null;
   const [merging, setMerging] = useState<AdminPlayer | null>(null);
   useLayoutEffect(
     () => () => {
@@ -1012,6 +1015,17 @@ export function PlayersAdmin({
               {editing === "new" ? t.admin.addPlayer : t.admin.editPlayer}
             </DialogTitle>
           </DialogHeader>
+          {editingPhoto && (
+            <AvatarEditor
+              key={`photo-${editingPhoto.id}`}
+              id={editingPhoto.id}
+              name={name(editingPhoto)}
+              avatarUrl={editingPhoto.avatarUrl}
+              originalUrl={editingPhoto.originalUrl}
+              asAdmin
+              errorText={(code) => errorText(t, code)}
+            />
+          )}
           {editing && (
             <PlayerForm
               key={editing === "new" ? "new" : editing.id}

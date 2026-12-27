@@ -92,6 +92,10 @@ export const en = {
     logout: "Sign out",
   },
   welcome: {
+    photoTitle: "Add a profile photo",
+    photoHint: "It helps other players recognize you. You can add or change it any time in your profile settings.",
+    photoAdd: "Add a photo",
+    photoSkip: "Skip for now",
     title: "Welcome to Chole Rank",
     subtitle: "Set up your player profile.",
     nameEn: "Name (English)",

@@ -34,7 +34,7 @@ Build a mobile-first **PWA** that becomes the home of the Chole Sport table tenn
 | Match format | Singles; Bo3 / Bo5 / Bo7. **The logger remembers your last format** (first-time default Bo5). Game points are **optional**. |
 | Confirmation | The opponent confirms or disputes. Unanswered matches **auto-confirm after 24 h**. A 1-tap `wa.me` nudge is available, and admins resolve disputes. |
 | Admins | A `role` flag on a player (**admins must be players**). Initial admins: **Elan Perach and Hillel Isaacs**. All admin actions go to an audit log. |
-| Avatars | Imported with the match history. **Only players can change or remove their own photo.** |
+| Avatars | Imported with the match history. **Players can change or remove their own photo; admins can add or change any player's photo.** |
 | Notifications | In-app badges, `wa.me` links and **Web Push**; **email** for players with no push device (§10). |
 | v1 extras | What-If preview, head-to-head, Club TV `/tv`, monthly highlights & badges, Web Push |
 | Visibility | The ladder, profiles, match feed and `/tv` are public and read-only. Login is required to log, confirm, dispute, upload a photo or administer. |
@@ -299,14 +299,14 @@ The import script is **insert-only**: it adds what's new and **never updates or 
 
 - **Display:** an `<Avatar>` component that shows the photo (`rounded-full object-cover`) when `avatar_path` is set. Otherwise it shows initials on a color derived from a hash of the player's id. Hebrew names take the first letter of the first and last word. It falls back to initials if the image fails to load.
 - **URL:** `${SUPABASE_URL}/storage/v1/object/public/avatars/${avatar_path}?v=${avatar_version}`, rendered with `unoptimized` (no Vercel image optimization quota).
-- **Change photo (own profile only):**
+- **Change photo (own profile, or any player's by an admin from Admin > Players, with an audit row):**
   1. The phone crops and resizes the image to a 256×256 WebP of about 20 KB.
   2. A Server Action verifies the user and issues a signed upload URL for `players/<own id>.webp` with `{ upsert: true }` (without it, a second upload fails with 409).
   3. The client uploads, then the action **sets `avatar_path = 'players/<own id>.webp'`** and bumps `avatar_version`.
      - If the previous `avatar_path` pointed at a different file (inherited from a merged profile, §7), the action deletes that old file.
   4. Limits are enforced **by the bucket** (200 KB; webp/png/jpeg, §4), because the phone-side resize can't be trusted.
 - **Remove photo:** own profile only. It deletes the Storage object `avatar_path` points to (which may be an inherited file) and clears `avatar_path`.
-- **Per the decision, admins can't change or remove photos.**
+- **Admins can add or change photos, but not remove them.**
 
 ## 9. Match flow
 

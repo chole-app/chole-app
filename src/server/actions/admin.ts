@@ -6,6 +6,7 @@ import { isEmail, normalizeEmail, normalizePhone } from "@/lib/contact";
 import { clubToday } from "@/lib/dates";
 import { type GameScore, validateMatch } from "@/lib/validation/match";
 import { ActionError, type ActionResult, type Me, requireAdmin, run } from "../auth";
+import { type AvatarUploadUrls, commitAvatar, signAvatarUploads } from "../avatar";
 import { db } from "../db";
 import { formatDay, type Dict } from "@/lib/i18n";
 import { notify } from "../email";
@@ -244,6 +245,33 @@ export async function adminUpdatePlayer(id: string, input: PlayerInput): Promise
     if (isUniqueViolation(error)) throw new ActionError("email_taken");
     if (error) throw new Error(error.message);
     await audit(me, "player.edit", "player", id, before, data);
+    updateTag("ratings");
+    return undefined;
+  });
+}
+
+async function photoTarget(id: string) {
+  const { data } = await db().from("players").select("id, avatar_path, avatar_version, merged_into").eq("id", id).maybeSingle();
+  if (!data || data.merged_into) throw new ActionError("not_found");
+  return data;
+}
+
+/** An admin adds or changes a player's photo. Step 1: signed upload URLs for that player's files. */
+export async function adminAvatarUploadUrls(id: string, original: boolean): Promise<ActionResult<AvatarUploadUrls>> {
+  return run(async () => {
+    await requireAdmin();
+    return signAvatarUploads((await photoTarget(id)).id, original);
+  });
+}
+
+/** Step 2: point the player's profile at the uploaded photo. */
+export async function adminAvatarCommit(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requireAdmin();
+    const p = await photoTarget(id);
+    const before = { avatar_path: p.avatar_path, avatar_version: p.avatar_version };
+    const next = await commitAvatar({ id: p.id, avatarPath: p.avatar_path, avatarVersion: p.avatar_version });
+    await audit(me, "player.photo", "player", id, before, next);
     updateTag("ratings");
     return undefined;
   });

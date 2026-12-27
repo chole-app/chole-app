@@ -126,5 +126,6 @@ export async function createProfile(_: WelcomeState, form: FormData): Promise<We
       ),
     ]);
   });
-  redirect(next);
+  // Next: an optional profile photo, then on to where they were going.
+  redirect(`/welcome/photo?next=${encodeURIComponent(next)}`);
 }

@@ -1,0 +1,45 @@
+import type { ActionResult } from "@/server/auth";
+import { adminAvatarCommit, adminAvatarUploadUrls } from "@/server/actions/admin";
+import { avatarCommit, avatarUploadUrls } from "@/server/actions/profile";
+import { type CropRect, toAvatarWebp, toOriginalWebp } from "./push-client";
+
+/** Photo cache lifetime in seconds: a year, since the photo address carries ?v=<version>. */
+const AVATAR_MAX_AGE = 31_536_000;
+
+/** PUT a file to a signed upload URL. */
+const put = (signedUrl: string, blob: Blob) =>
+  fetch(signedUrl, {
+    method: "PUT",
+    // A year: the photo's address carries ?v=<version>, so a new photo is a new address.
+    headers: { "content-type": blob.type, "x-upsert": "true", "cache-control": `max-age=${AVATAR_MAX_AGE}` },
+    body: blob,
+  });
+
+/**
+ * Saves a photo, cropped; `fresh` = newly picked, so its full version is kept too. It's the signed-in
+ * player's own photo, or `playerId`'s when an admin changes it.
+ */
+export async function uploadAvatar(
+  file: File,
+  crop: CropRect,
+  { fresh, playerId }: { fresh: boolean; playerId?: string },
+): Promise<ActionResult> {
+  try {
+    // Both encodes, the signed URLs and both uploads run at the same time. The full photo is best
+    // effort: without it, a later "Edit photo" just starts from the cropped photo.
+    const [blob, original, urls] = await Promise.all([
+      toAvatarWebp(file, crop),
+      fresh ? toOriginalWebp(file).catch(() => null) : null,
+      playerId ? adminAvatarUploadUrls(playerId, fresh) : avatarUploadUrls(fresh),
+    ]);
+    if (!urls.ok) return urls;
+    const [res] = await Promise.all([
+      put(urls.data.avatar, blob),
+      original && urls.data.original ? put(urls.data.original, original).catch(() => null) : null,
+    ]);
+    if (!res.ok) return { ok: false, error: "unknown" };
+    return await (playerId ? adminAvatarCommit(playerId) : avatarCommit());
+  } catch {
+    return { ok: false, error: "unknown" };
+  }
+}

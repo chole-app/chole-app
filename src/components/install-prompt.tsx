@@ -61,7 +61,7 @@ async function computeState(signedIn: boolean): Promise<State> {
   return { install, push };
 }
 
-const HIDDEN_ON = /^\/(login|welcome)(\/|$)/;
+const HIDDEN_ON = /^\/(login|welcome|hello)(\/|$)/;
 
 /**
  * A floating card above the bottom nav suggesting the two things that make the app

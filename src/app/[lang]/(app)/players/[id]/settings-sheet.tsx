@@ -1,13 +1,12 @@
 "use client";
 
 import { Settings } from "lucide-react";
-import dynamic from "next/dynamic";
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { applyTextSize, TEXT_SIZES, type TextSize } from "@/lib/text-size";
-import { PlayerAvatar } from "@/components/player-avatar";
+import { AvatarEditor } from "@/components/avatar-editor";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,16 +26,11 @@ import {
   pushSupport,
   type PushSupport,
   subscribePush,
-  toAvatarWebp,
-  toOriginalWebp,
-  type CropRect,
   unsubscribePush,
 } from "@/lib/push-client";
 import { signOut } from "@/server/actions/auth";
 import {
-  avatarCommit,
   avatarRemove,
-  avatarUploadUrls,
   deletePushSubscription,
   savePushSubscription,
   setAdminEmails,
@@ -45,12 +39,6 @@ import {
   updateMyProfile,
 } from "@/server/actions/profile";
 import { errorText } from "../../matches/[id]/match-actions";
-
-// Only needed once a photo is picked: load it then, not with the profile page.
-const AvatarCropDialog = dynamic(() => import("@/components/avatar-crop-dialog").then((m) => m.AvatarCropDialog));
-
-/** Photo cache lifetime in seconds: a year, since the photo address carries ?v=<version>. */
-const AVATAR_MAX_AGE = 31_536_000;
 
 export interface MyProfile {
   id: string;
@@ -74,7 +62,6 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
   const [nameHe, setNameHe] = useState(me.displayNameHe ?? "");
   const [phone, setPhone] = useState(phoneForInput(me.phone));
   const [pending, start] = useTransition();
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [pushOn, setPushOn] = useState(false);
@@ -108,65 +95,7 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
       toast.success(t.settings.saved);
     });
 
-  /** A photo waiting in the crop dialog; `fresh` = newly picked (its full version gets kept too). */
-  const [cropping, setCropping] = useState<{ file: File; fresh: boolean } | null>(null);
-  useLayoutEffect(
-    () => () => {
-      setOpen(false);
-      setCropping(null);
-    },
-    [],
-  );
-
-  /** Change the crop of the current photo: from the kept full photo, or else the avatar itself. */
-  const editPhoto = () =>
-    start(async () => {
-      for (const url of [me.originalUrl, me.avatarUrl]) {
-        if (!url) continue;
-        try {
-          const res = await fetch(url, { mode: "cors" });
-          if (!res.ok) continue;
-          const blob = await res.blob();
-          return void setCropping({ file: new File([blob], "photo.webp", { type: blob.type }), fresh: false });
-        } catch {}
-      }
-      toast.error(t.common.error);
-    });
-
-  /** PUT a file to a signed upload URL. */
-  const put = async (signedUrl: string, blob: Blob) =>
-    fetch(signedUrl, {
-      method: "PUT",
-      // A year: the photo's address carries ?v=<version>, so a new photo is a new address.
-      headers: { "content-type": blob.type, "x-upsert": "true", "cache-control": `max-age=${AVATAR_MAX_AGE}` },
-      body: blob,
-    });
-
-  const upload = (file: File, crop: CropRect) =>
-    start(async () => {
-      const fresh = cropping?.fresh ?? true;
-      setCropping(null);
-      try {
-        // Both encodes, the signed URLs and both uploads run at the same time. The full photo is best
-        // effort: without it, a later "Edit photo" just starts from the cropped photo.
-        const [blob, original, urls] = await Promise.all([
-          toAvatarWebp(file, crop),
-          fresh ? toOriginalWebp(file).catch(() => null) : null,
-          avatarUploadUrls(fresh),
-        ]);
-        if (!urls.ok) return void toast.error(errorText(t, urls.error));
-        const [res] = await Promise.all([
-          put(urls.data.avatar, blob),
-          original && urls.data.original ? put(urls.data.original, original).catch(() => null) : null,
-        ]);
-        if (!res.ok) return void toast.error(t.common.error);
-        const c = await avatarCommit();
-        if (!c.ok) return void toast.error(errorText(t, c.error));
-        toast.success(t.settings.photoUpdated);
-      } catch {
-        toast.error(t.common.error);
-      }
-    });
+  useLayoutEffect(() => () => setOpen(false), []);
 
   const remove = () =>
     start(async () => {
@@ -275,52 +204,19 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
           <SheetTitle>{t.settings.title}</SheetTitle>
         </SheetHeader>
         <div className="space-y-5 px-4 pb-8">
-          <section className="flex items-center gap-4">
-            <PlayerAvatar
-              id={me.id}
-              name={name(me)}
-              url={me.avatarUrl}
-              size={64}
-            />
-            <div className="flex flex-wrap gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) setCropping({ file: f, fresh: true });
-                  e.target.value = "";
-                }}
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={pending}
-                onClick={() => fileRef.current?.click()}
-              >
-                {t.settings.changePhoto}
+          <AvatarEditor
+            id={me.id}
+            name={name(me)}
+            avatarUrl={me.avatarUrl}
+            originalUrl={me.originalUrl}
+            errorText={(code) => errorText(t, code)}
+          >
+            {me.avatarUrl && (
+              <Button size="sm" variant="ghost" disabled={pending} onClick={remove} className="text-destructive">
+                {t.settings.removePhoto}
               </Button>
-              {me.avatarUrl && (
-                <Button size="sm" variant="outline" disabled={pending} onClick={editPhoto}>
-                  {t.settings.editPhoto}
-                </Button>
-              )}
-              {me.avatarUrl && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={pending}
-                  onClick={remove}
-                  className="text-destructive"
-                >
-                  {t.settings.removePhoto}
-                </Button>
-              )}
-            </div>
-            {cropping && <AvatarCropDialog file={cropping.file} onCancel={() => setCropping(null)} onCrop={upload} />}
-          </section>
+            )}
+          </AvatarEditor>
 
           <Separator />
 

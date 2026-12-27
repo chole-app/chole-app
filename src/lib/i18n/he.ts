@@ -91,6 +91,10 @@ export const he: Dict = {
     logout: "יציאה",
   },
   welcome: {
+    photoTitle: "הוספת תמונת פרופיל",
+    photoHint: "כך יהיה קל יותר לזהות אתכם. אפשר להוסיף או להחליף תמונה בכל זמן בהגדרות הפרופיל.",
+    photoAdd: "הוספת תמונה",
+    photoSkip: "דילוג בינתיים",
     title: "ברוכים הבאים ל-Chole Rank",
     subtitle: "בואו ניצור את פרופיל השחקן שלך.",
     nameEn: "שם (באנגלית)",
