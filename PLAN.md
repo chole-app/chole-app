@@ -551,6 +551,8 @@ chole-rank/
 
 Round-robin club-night generator · challenge system · doubles ladder · WhatsApp Business API bot.
 
+Newer ideas are collected in [IDEAS.md](IDEAS.md).
+
 ---
 
 ## 17. Decision log (2026-12-16)
