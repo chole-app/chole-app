@@ -441,7 +441,7 @@ Each event goes out as push to every device of the player. **"Email" events go b
 ### Monthly highlights & badges (computed by replay, `Asia/Jerusalem` months)
 - **Most Improved:** largest rating gain in the month, minimum 3 matches, and the gain must be **above 0**. Only players who were **already established at the start of the month** are eligible. Ties: delta DESC, then matches DESC, then `display_name`.
 - **Most Active:** most rated matches (at least 1). Ties: matches DESC, then wins DESC, then `display_name`.
-- **Giant Killer:** biggest upset win, where the opponent was at least 100 points higher before the match. Ties: rating gap DESC, then `played_on` DESC (most recent wins).
+- **Giant Slayer:** biggest upset win, where the opponent was at least 100 points higher before the match. Ties: rating gap DESC, then `played_on` DESC (most recent wins).
 - **Empty states:** a highlight card with no qualifier yet (e.g. the first days of a month, before anyone has 3 matches) shows a quiet "In progress" state, never an empty slot. `/tv` hides the card instead.
 - **Hot Streak 🔥:** current run of 3 or more wins; shown live, not monthly.
 - **Deactivated players** are left out of current-month highlight cards. Badges they already won stay on their profile as history.

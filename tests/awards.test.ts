@@ -59,7 +59,7 @@ describe("monthHighlights", () => {
     expect(hl.mostActive).toMatchObject({ playerId: "a", value: 2 });
   });
 
-  it("Giant Killer needs a 100+ point gap and picks the biggest", () => {
+  it("Giant Slayer needs a 100+ point gap and picks the biggest", () => {
     const strong = [1, 2, 3, 4, 5, 6].map((i) => mk(`s${i}`, "s", "w", `2026-11-1${i}`));
     const r = replay(["s", "w", "x"], [...strong, mk("gk", "w", "s", "2026-12-01")]);
     const hl = monthHighlights(r, [P("s"), P("w"), P("x")], "2026-12", { excludeDeactivated: true });

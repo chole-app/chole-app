@@ -62,7 +62,7 @@ export const en = {
     title: "This month",
     mostImproved: "Most improved",
     mostActive: "Most active",
-    giantKiller: "Giant killer",
+    giantKiller: "Giant slayer",
     inProgress: "In progress",
     matches: (n: number) => (n === 1 ? "1 match" : `${n} matches`),
     beat: (gap: number) => `beat a player ${gap} pts higher`,
@@ -70,7 +70,7 @@ export const en = {
   badges: {
     mostImproved: "Most improved",
     mostActive: "Most active",
-    giantKiller: "Giant killer",
+    giantKiller: "Giant slayer",
     hotStreak: (n: number) => `${n} wins in a row`,
   },
   login: {
