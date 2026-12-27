@@ -16,14 +16,14 @@ function useNow(): number | null {
   return useSyncExternalStore(subscribe30s, snapshot30s, serverSnapshot);
 }
 
-/** Live "Auto-confirms in 5h 12m". */
+/** Live "Auto-confirms in 5h 12m"; under an hour just "12m", and "any moment" in the last minute. */
 export function Countdown({ at, className }: { at: string; className?: string }) {
   const { t } = useT();
   const now = useNow();
   if (now === null) return null;
   const ms = new Date(at).getTime() - now;
   const cls = cn("text-sm text-muted-foreground", className);
-  if (ms <= 0) return <span className={cls}>{t.matches.autoConfirmSoon}</span>;
+  if (ms < 60_000) return <span className={cls}>{t.matches.autoConfirmSoon}</span>;
   const h = Math.floor(ms / 3_600_000);
   const m = Math.floor((ms % 3_600_000) / 60_000);
   return <span className={cls}>{t.matches.autoConfirmIn(h, m)}</span>;

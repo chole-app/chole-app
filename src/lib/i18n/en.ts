@@ -167,7 +167,7 @@ export const en = {
     disputed: "Disputed",
     voided: "Voided",
     cancelled: "Cancelled",
-    autoConfirmIn: (h: number, m: number) => `Auto-confirms in ${h}h ${m}m`,
+    autoConfirmIn: (h: number, m: number) => `Auto-confirms in ${h > 0 ? `${h}h ` : ""}${m}m`,
     autoConfirmSoon: "Auto-confirms any moment",
     confirm: "Confirm",
     confirmAll: (n: number) => `Confirm all (${n})`,

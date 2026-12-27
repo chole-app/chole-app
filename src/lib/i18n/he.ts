@@ -165,7 +165,7 @@ export const he: Dict = {
     disputed: "בערעור",
     voided: "בוטל ע״י מנהל",
     cancelled: "בוטל",
-    autoConfirmIn: (h: number, m: number) => `אישור אוטומטי בעוד ${h} ש׳ ${m} ד׳`,
+    autoConfirmIn: (h: number, m: number) => `אישור אוטומטי בעוד ${h > 0 ? `${h} ש׳ ` : ""}${m} ד׳`,
     autoConfirmSoon: "יאושר אוטומטית בכל רגע",
     confirm: "אישור",
     confirmAll: (n: number) => `אישור הכל (${n})`,
