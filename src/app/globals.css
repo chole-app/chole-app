@@ -202,3 +202,24 @@
   .pp-ball-x { transform: translateX(60px); }
   .pp-ball-y { transform: translateY(20px); }
 }
+
+/* A player who had a match in the last hour (components/active-now.tsx): a green line around the photo that
+   slowly fades between two shades, to say "here now". Stays one shade when the device asks for less motion.
+   An outline, not a ring: Tailwind's ring (the winner on the match page) uses box-shadow. */
+.active-now {
+  outline: 2px solid var(--chart-2);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .active-now {
+    animation: active-now 1.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes active-now {
+  from {
+    outline-color: #2f8f5b;
+  }
+  to {
+    outline-color: #9ad4af;
+  }
+}

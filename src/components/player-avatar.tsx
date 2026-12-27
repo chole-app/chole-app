@@ -1,6 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
+import { useActiveNow } from "@/components/active-now";
+import { useT } from "@/components/i18n-provider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +42,9 @@ export function PlayerAvatar({
   /** Tap/click to view the photo enlarged in a dialog (only when not inside a link/button). */
   enlarge?: boolean;
 }) {
+  const { t } = useT();
+  /** Had a match in the last hour: probably at the club. */
+  const active = useActiveNow(id);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   useLayoutEffect(() => () => setOpen(false), []);
@@ -49,13 +54,14 @@ export function PlayerAvatar({
       // eslint-disable-next-line @next/next/no-img-element -- pre-sized 256px WebP from Storage; no Vercel image quota
       <img
         src={url}
-        alt=""
+        alt={active ? t.common.activeNow : ""}
+        title={active ? t.common.activeNow : undefined}
         width={size}
         height={size}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
         onError={() => setFailed(true)}
-        className={cn("shrink-0 rounded-full object-cover bg-muted", className)}
+        className={cn("shrink-0 rounded-full object-cover bg-muted", active && "active-now", className)}
         style={style}
       />
     );
@@ -88,8 +94,8 @@ export function PlayerAvatar({
   }
   return (
     <span
-      aria-hidden
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-medium text-white", className)}
+      {...(active ? { role: "img", "aria-label": t.common.activeNow, title: t.common.activeNow } : { "aria-hidden": true })}
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-medium text-white", active && "active-now", className)}
       style={{ ...style, backgroundColor: COLORS[hash(id) % COLORS.length] }}
     >
       {initials(name)}

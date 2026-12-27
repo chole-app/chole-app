@@ -26,6 +26,7 @@ export const he: Dict = {
     copied: "הקישור הועתק",
   },
   common: {
+    activeNow: "שיחק/ה בשעה האחרונה",
     save: "שמירה",
     cancel: "ביטול",
     back: "חזרה",

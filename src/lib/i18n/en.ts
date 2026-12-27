@@ -27,6 +27,7 @@ export const en = {
     copied: "Link copied",
   },
   common: {
+    activeNow: "Played in the last hour",
     save: "Save",
     cancel: "Cancel",
     back: "Back",

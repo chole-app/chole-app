@@ -315,6 +315,12 @@ The import script is **insert-only**: it adds what's new and **never updates or 
 - One message per match, also for someone who follows both players. The two players themselves get none.
 - Follows are private: nobody can see who follows them. Profile settings list the players you follow. Merging profiles moves follows.
 
+## 8c. Active now
+
+- A thin green line, slowly fading between two shades, around a player's photo, everywhere photos appear (TV screen included), for one hour after a match of theirs is logged. It shows who is probably at the club.
+- Pending and confirmed matches count; disputed, cancelled and voided ones don't, and neither does a match logged for an earlier day. The hour runs from when the match was logged, not when it was confirmed.
+- `/api/active` returns only player ids and the time left. Open apps check it every minute and when changing pages, and remove each line on time by themselves.
+
 ## 9. Match flow
 
 - **Log** (`/log`, target under 10 seconds). A player with no phone must add one first (checked by the page and by `logMatch`):
