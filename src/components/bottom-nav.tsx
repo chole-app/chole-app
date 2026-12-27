@@ -1,10 +1,11 @@
 "use client";
 
-import { ListOrdered, PlusCircle, Swords, UserRound } from "lucide-react";
+import { ListOrdered, PlusCircle, UserRound } from "lucide-react";
 import { AppLink as Link } from "@/components/app-link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useT } from "./i18n-provider";
+import { PaddlesIcon } from "./paddles-icon";
 
 export function BottomNav({ badge = 0, meId }: { badge?: number; meId?: string }) {
   const path = usePathname().replace(/^\/(he|en)(?=\/|$)/, "") || "/";
@@ -18,7 +19,7 @@ export function BottomNavView({ path, badge = 0, meId }: { path: string | null; 
   const items = [
     { id: "ladder", href: "/", label: t.nav.ladder, icon: ListOrdered, active: p === "/" },
     { id: "log", href: "/log", label: t.nav.log, icon: PlusCircle, active: p === "/log" || p.startsWith("/log/") },
-    { id: "matches", href: "/matches", label: t.nav.matches, icon: Swords, active: p.startsWith("/matches"), badge },
+    { id: "matches", href: "/matches", label: t.nav.matches, icon: PaddlesIcon, active: p.startsWith("/matches"), badge },
     // Straight to my profile when known: /me is a redirect (an extra round trip). Logged out, /me asks to log in.
     { id: "profile", href: meId ? `/players/${meId}` : "/me", label: t.nav.profile, icon: UserRound, active: p.startsWith("/players") || p === "/me" },
   ];
