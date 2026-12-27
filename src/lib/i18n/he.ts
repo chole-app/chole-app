@@ -436,7 +436,24 @@ export const he: Dict = {
     latest: "משחקים אחרונים",
     scan: "סרקו כדי לרשום משחק",
   },
+  follow: {
+    follow: "מעקב",
+    following: "במעקב",
+    unfollow: "הפסקת מעקב",
+    followed: (name: string) => `תישלח אליך התראה כש-${name} ינצח/תנצח או יפסיד/תפסיד`,
+    unfollowed: (name: string) => `המעקב אחרי ${name} הופסק`,
+    unreachable: "כדי לשמוע על המשחקים של השחקן/ית, הפעילו התראות בהגדרות הפרופיל",
+    unfollowQuestion: (name: string) => `להפסיק לעקוב אחרי ${name}? לא יישלחו אליך יותר התראות על המשחקים שלו/ה.`,
+    title: "שחקנים במעקב",
+    hint: "נעדכן אתכם על כל ניצחון והפסד: בטלפון אם ההתראות פעילות, ואחרת במייל. רק אתם רואים את הרשימה הזאת.",
+    none: "אפשר לעקוב אחרי שחקן/ית מדף הפרופיל שלהם ולקבל עדכון על כל ניצחון והפסד.",
+  },
   push: {
+    followedWon: (name: string, opp: string) => `${name} ניצח/ה את ${opp}`,
+    followedLost: (name: string, opp: string) => `${name} הפסיד/ה ל-${opp}`,
+    // Isolated left-to-right, so "3-1" and "+18" don't flip inside Hebrew.
+    followedBody: (score: string, name: string, change: string, now: string) =>
+      `\u2066${score}\u2069 · ${name} \u2066${change}\u2069, עכשיו ${now}`,
     confirmAction: "אישור",
     openAction: "צפייה",
     confirmedByYou: "המשחק אושר ✓",
@@ -468,6 +485,8 @@ export const he: Dict = {
       `המשחק האחרון שלך היה ב-${last}. שחקו משחק עד ${by}, אחרת תעברו לרשימת הלא פעילים. הדירוג שלך נשמר.`,
   },
   email: {
+    followFooter: (name: string) => `המייל הזה נשלח כי ${name} במעקב שלך.`,
+    unfollow: (name: string) => `הפסקת המעקב אחרי ${name}`,
     open: "פתיחה ב-Chole Rank",
     footer: "המייל הזה נשלח כי אין לך התראות פוש פעילות באף מכשיר.",
     unsubscribe: "הפסקת המיילים האלה",

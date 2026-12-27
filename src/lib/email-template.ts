@@ -13,6 +13,8 @@ export interface EmailContent {
   cta: string;
   /** Footer: why you get this, and the unsubscribe link. */
   footer: string;
+  /** Another link in the footer, before the unsubscribe one. */
+  footerLink?: { label: string; url: string };
   unsubscribeLabel: string;
   unsubscribeUrl: string;
   siteUrl: string;
@@ -44,14 +46,14 @@ ${c.body ? `<tr><td style="padding:8px 24px 0;font-size:16px;line-height:1.5;col
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="${dir}" style="max-width:480px;font-family:${font};text-align:${align};">
 <tr><td style="padding:12px 24px;font-size:12px;line-height:1.5;color:#777;">
-${esc(c.footer)} <a href="${esc(c.unsubscribeUrl)}" style="color:#777;">${esc(c.unsubscribeLabel)}</a>
+${esc(c.footer)} ${c.footerLink ? `<a href="${esc(c.footerLink.url)}" style="color:#777;">${esc(c.footerLink.label)}</a> · ` : ""}<a href="${esc(c.unsubscribeUrl)}" style="color:#777;">${esc(c.unsubscribeLabel)}</a>
 </td></tr>
 </table>
 </td></tr>
 </table>
 </body>
 </html>`;
-  const text = [c.title, c.body, "", `${c.cta}: ${c.url}`, "", c.footer, `${c.unsubscribeLabel}: ${c.unsubscribeUrl}`]
+  const text = [c.title, c.body, "", `${c.cta}: ${c.url}`, "", c.footer, c.footerLink && `${c.footerLink.label}: ${c.footerLink.url}`, `${c.unsubscribeLabel}: ${c.unsubscribeUrl}`]
     .filter((l) => l !== undefined)
     .join("\n");
   return { subject: c.title, html, text };

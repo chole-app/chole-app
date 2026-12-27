@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { dictFor, isLocale } from "@/lib/i18n";
 import { getT } from "@/server/i18n";
-import { UnsubscribeForm } from "./unsubscribe-form";
+import { nameIn } from "@/lib/i18n";
+import { playerNames } from "@/server/push";
+import { UnfollowForm, UnsubscribeForm } from "./unsubscribe-form";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/unsubscribe">): Promise<Metadata> {
   const { lang } = await params;
@@ -25,5 +27,10 @@ async function Form({ searchParams }: { searchParams: PageProps<"/[lang]/unsubsc
   const sp = await searchParams;
   const p = typeof sp.p === "string" ? sp.p : "";
   const token = typeof sp.t === "string" ? sp.t : "";
+  if (typeof sp.f === "string") {
+    const { locale } = await getT();
+    const who = /^[0-9a-f-]{36}$/i.test(sp.f) ? (await playerNames([sp.f])).get(sp.f) : undefined;
+    return <UnfollowForm followerId={p} followedId={sp.f} token={token} name={who ? nameIn(who, locale) : null} />;
+  }
   return <UnsubscribeForm playerId={p} token={token} kind={sp.k === "admin" || sp.k === "matches" ? sp.k : "notify"} />;
 }

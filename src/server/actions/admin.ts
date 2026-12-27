@@ -10,6 +10,7 @@ import { type AvatarUploadUrls, commitAvatar, signAvatarUploads } from "../avata
 import { db } from "../db";
 import { formatDay, type Dict } from "@/lib/i18n";
 import { notify } from "../email";
+import { notifyFollowersLater } from "../followers";
 import { assertAdminMatchEditable, assertPlayersUnmerged } from "../match-confirm";
 import { playerNames } from "../push";
 
@@ -105,6 +106,8 @@ export async function adminMatchTransition(id: string, kind: Transition): Promis
     await audit(me, `match.${kind}`, "match", id, before, data[0]);
     updateTag("ratings");
     notifyPlayers(me.id, data[0], TRANSITION_TITLE[kind]);
+    // Newly confirmed. A restored match (unvoid) was announced when it was first confirmed.
+    if (kind === "force_confirm" || kind === "resolve_confirm") notifyFollowersLater([id]);
     return undefined;
   });
 }
@@ -160,6 +163,7 @@ export async function adminEnterMatch(input: AdminMatchInput): Promise<ActionRes
     await audit(me, "match.enter", "match", data.id, null, data);
     updateTag("ratings");
     notifyPlayers(me.id, data, (t, o) => t.push.adminAdded(o));
+    notifyFollowersLater([data.id]);
     return { id: data.id as string };
   });
 }

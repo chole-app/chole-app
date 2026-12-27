@@ -157,7 +157,7 @@ export async function paginate<T>(
 }
 
 /** Reads the snapshot's tables. `version` must be read BEFORE them (a newer version only means a reload). */
-async function loadSnapshot(knownVersion?: string): Promise<Snapshot> {
+export async function loadSnapshot(knownVersion?: string): Promise<Snapshot> {
   // Sequential on purpose: data newer than its version only causes a reload; the reverse would be served stale.
   const version = knownVersion ?? (await rateState()).version;
   const [players, matches, c] = await Promise.all([

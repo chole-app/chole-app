@@ -66,6 +66,20 @@ select avatar_path || ':' || avatar_version from players where id = '10000000-00
     expect(out.trim().split("\n").at(-1)).toBe("players/tgt.webp:7");
   });
 
+  it("moves follows both ways, without duplicates or self-follows", () => {
+    const out = sqlRollback(`${SETUP}
+insert into follows (follower_id, followed_id) values
+  ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003'),
+  ('10000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000003'),
+  ('10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001'),
+  ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002'),
+  ('10000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001');
+select merge_players('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000099');
+select 'f:' || string_agg(right(follower_id::text, 1) || '>' || right(followed_id::text, 1), ',' order by follower_id) from follows
+  where follower_id::text like '10000000-%';`);
+    expect(out.trim().split("\n").at(-1)).toBe("f:2>3,3>2");
+  });
+
   it("refuses when both profiles have logins", () => {
     expect(() =>
       sqlRollback(`${SETUP}

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { notify } from "./email";
+import { notifyFollowers } from "./followers";
 
 /**
  * Confirms every overdue pending match in ONE atomic UPDATE … RETURNING (PLAN.md §3). Only the rows this
@@ -20,5 +21,6 @@ export async function finalizeOverdue(now: Date = new Date()): Promise<number> {
       email: false,
     });
   }
+  await notifyFollowers((data ?? []).map((m) => m.id));
   return data?.length ?? 0;
 }

@@ -7,6 +7,8 @@ import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { applyTextSize, TEXT_SIZES, type TextSize } from "@/lib/text-size";
 import { AvatarEditor } from "@/components/avatar-editor";
+import { FollowButton } from "@/components/follow-button";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +42,13 @@ import {
 } from "@/server/actions/profile";
 import { errorText } from "../../matches/[id]/match-actions";
 
+export interface FollowedPlayer {
+  id: string;
+  displayName: string;
+  displayNameHe: string | null;
+  avatarUrl: string | null;
+}
+
 export interface MyProfile {
   id: string;
   displayName: string;
@@ -50,9 +59,37 @@ export interface MyProfile {
   originalUrl: string | null;
   email: string | null;
   emailNotifications: boolean;
+  /** Players they follow (private to them). */
+  following: FollowedPlayer[];
   textSize: TextSize;
   /** Admins only (null for players): emails about sign-ups and first logins, and about logged matches. */
   admin: { alerts: boolean; matches: boolean } | null;
+}
+
+/** Remounts each time the sheet opens. Until then an unfollowed player stays listed, so a slip can be undone. */
+function FollowedPlayers({ following }: { following: FollowedPlayer[] }) {
+  const { t, name } = useT();
+  const [listed] = useState(following);
+  const now = new Set(following.map((p) => p.id));
+  return (
+    <section className="space-y-3">
+      <div>
+        <p className="font-medium">{t.follow.title}</p>
+        <p className="text-xs text-muted-foreground">{listed.length ? t.follow.hint : t.follow.none}</p>
+      </div>
+      {listed.length > 0 && (
+        <ul className="divide-y rounded-xl border bg-card px-3">
+          {listed.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 py-2">
+              <PlayerAvatar id={p.id} name={name(p)} url={p.avatarUrl} size={36} />
+              <span className="min-w-0 flex-1 truncate">{name(p)}</span>
+              <FollowButton playerId={p.id} name={name(p)} following={now.has(p.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 export function SettingsSheet({ me }: { me: MyProfile }) {
@@ -316,6 +353,10 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
               </section>
             </>
           )}
+
+          <Separator />
+
+          <FollowedPlayers following={me.following} />
 
           {me.email && me.admin && (
             <>

@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { ActionError, type Me, requirePlayer } from "./auth";
 import { db } from "./db";
 import { notify, notifyLater } from "./email";
+import { notifyFollowers, notifyFollowersLater } from "./followers";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -57,6 +58,7 @@ export async function confirmAsOpponent(id: string): Promise<Me> {
   if (isSubmitter) throw new ActionError("not_allowed");
   await updatePending(id, { status: "confirmed", confirm_source: "opponent", confirmed_at: new Date().toISOString() });
   notifyLater([opponentId], (t) => ({ title: t.push.matchConfirmed, url: `/matches/${id}` }), { email: false });
+  notifyFollowersLater([id]);
   return me;
 }
 
@@ -99,6 +101,7 @@ export async function confirmManyAsOpponent(ids: string[]): Promise<{ confirmed:
         notify([m.opponentId], (t) => ({ title: t.push.matchConfirmed, url: `/matches/${m.id}` }), { email: false }),
       ),
     );
+    await notifyFollowers(res.matches.map((m) => m.id));
   });
   return { confirmed: res.confirmed };
 }

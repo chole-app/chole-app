@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { formatDate, MatchRow } from "@/components/match-row";
 import { Num } from "@/components/num";
+import { FollowButton } from "@/components/follow-button";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { RatingChart } from "@/components/rating-chart";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ import { type Rival, rivals } from "@/lib/rating/rivals";
 import { monthOf } from "@/lib/dates";
 import { getMe } from "@/server/auth";
 import { avatarOriginalPath, avatarOwnPath, avatarUrl } from "@/server/db";
+import { followedBy } from "@/server/followers";
 import { getT } from "@/server/i18n";
 import { getExternalResults, getRatings, replayPlayers, toRated } from "@/server/queries";
 import { SettingsSheet } from "./settings-sheet";
@@ -45,6 +47,8 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
   const ladder = withNow(r.result, replayPlayers(r.players), r.today);
   const entry = ladder.find((e) => e.id === id);
   const isMe = me?.id === id;
+  const following = me?.status === "active" ? await followedBy(me.id) : [];
+  const canFollow = me?.status === "active" && !isMe && (p.status === "active" || following.includes(id));
   const name = nameIn(p, locale);
   const rawOther = locale === "he" ? (p.displayNameHe ? p.displayName : null) : p.displayNameHe;
   const otherName = rawOther && rawOther !== name ? rawOther : null;
@@ -96,7 +100,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
       <header className="flex items-center gap-4">
         <PlayerAvatar id={p.id} name={name} url={p.avatarUrl} size={80} priority enlarge />
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="truncate text-xl font-bold">{name}</h1>
+          <h1 className={`${canFollow ? "line-clamp-2 [overflow-wrap:anywhere]" : "truncate"} text-xl font-bold`}>{name}</h1>
           {otherName && <p className="truncate text-sm text-muted-foreground">{otherName}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Num className="text-2xl font-bold">{s.rated ? Math.round(entry?.rating ?? r.result.rules.startingRating) : "—"}</Num>
@@ -112,11 +116,12 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
             )}
           </div>
         </div>
+        {canFollow && <div className="self-start"><FollowButton playerId={id} name={name} following={following.includes(id)} /></div>}
       </header>
 
       {isMe && (
         <SettingsSheet
-          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, originalUrl: me.avatarPath === avatarOwnPath(me.id) ? avatarUrl(avatarOriginalPath(me.id), me.avatarVersion) : null, email: me.email, emailNotifications: me.emailNotifications, textSize: me.textSize, admin: me.role === "admin" ? { alerts: me.adminAlertEmails, matches: me.adminMatchEmails } : null }}
+          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, originalUrl: me.avatarPath === avatarOwnPath(me.id) ? avatarUrl(avatarOriginalPath(me.id), me.avatarVersion) : null, email: me.email, emailNotifications: me.emailNotifications, following: following.flatMap((f) => { const x = r.byId[f]; return x ? [{ id: x.id, displayName: x.displayName, displayNameHe: x.displayNameHe, avatarUrl: x.avatarUrl }] : []; }), textSize: me.textSize, admin: me.role === "admin" ? { alerts: me.adminAlertEmails, matches: me.adminMatchEmails } : null }}
         />
       )}
 

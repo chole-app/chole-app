@@ -308,6 +308,13 @@ The import script is **insert-only**: it adds what's new and **never updates or 
 - **Remove photo:** own profile only. It deletes the Storage object `avatar_path` points to (which may be an inherited file) and clears `avatar_path`.
 - **Admins can add or change photos, but not remove them.**
 
+## 8b. Following players
+
+- A Follow button on another player's profile (`follows` table). Following always covers wins and losses; there are no per-player options.
+- When a match is **first** confirmed (by the opponent, automatically or by an admin), followers of either player are told: push if they have a device with notifications on, otherwise email, per their profile settings. Later edits, voids and restores stay quiet.
+- One message per match, also for someone who follows both players. The two players themselves get none.
+- Follows are private: nobody can see who follows them. Profile settings list the players you follow. Merging profiles moves follows.
+
 ## 9. Match flow
 
 - **Log** (`/log`, target under 10 seconds). A player with no phone must add one first (checked by the page and by `logMatch`):

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
+import { unfollowByLink } from "@/server/actions/follow";
 import { unsubscribeEmail } from "@/server/actions/unsubscribe";
 
 /** A button, not an automatic unsubscribe on load: link scanners open email links too. */
@@ -33,6 +34,31 @@ export function UnsubscribeForm({ playerId, token, kind }: { playerId: string; t
         }
       >
         {u.confirm}
+      </Button>
+    </div>
+  );
+}
+
+/** The "Unfollow" link in a follow email. */
+export function UnfollowForm({ followerId, followedId, token, name }: { followerId: string; followedId: string; token: string; name: string | null }) {
+  const { t } = useT();
+  const [state, setState] = useState<"ask" | "done" | "invalid">("ask");
+  const [pending, start] = useTransition();
+  if (!name || state === "invalid") return <p className="text-muted-foreground">{t.unsubscribe.invalid}</p>;
+  if (state === "done") return <p>{t.follow.unfollowed(name)}</p>;
+  return (
+    <div className="space-y-4">
+      <p>{t.follow.unfollowQuestion(name)}</p>
+      <Button
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const r = await unfollowByLink(followerId, followedId, token);
+            setState(r.ok ? "done" : "invalid");
+          })
+        }
+      >
+        {t.follow.unfollow}
       </Button>
     </div>
   );

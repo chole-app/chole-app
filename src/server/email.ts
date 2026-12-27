@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 import { renderEmail } from "@/lib/email-template";
-import { dictFor, nameIn, type Locale } from "@/lib/i18n";
+import { type Dict, dictFor, nameIn, type Locale } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
 import { db } from "./db";
 import { type BuildMessage, pushTo } from "./push";
@@ -99,6 +99,31 @@ export const unsubscribeUrl = (playerId: string, lang: Locale, kind: Unsubscribe
 const oneClickUrl = (playerId: string, kind: UnsubscribeKind = "notify") =>
   `${SITE_URL}/api/unsubscribe?${unsubscribeQuery(playerId, kind)}`;
 
+/** "Unfollow <player>" in a follow email: `followerId` stops following `followedId`, without logging in. */
+const unfollowToken = (followerId: string, followedId: string) =>
+  createHmac("sha256", secret()).update(`unfollow:${followedId}:${followerId}`).digest("base64url").slice(0, 32);
+
+export function checkUnfollowToken(followerId: string, followedId: string, token: string): boolean {
+  const want = Buffer.from(unfollowToken(followerId, followedId));
+  const got = Buffer.from(token);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+export const unfollowUrl = (followerId: string, followedId: string, lang: Locale) =>
+  `${SITE_URL}/${lang}/unsubscribe?p=${followerId}&f=${followedId}&t=${unfollowToken(followerId, followedId)}`;
+
+/** An email footer other than the default: why this player gets it, and an extra link. */
+type Footer = (t: Dict, name: string, playerId: string, lang: Locale) => { text: string; link: { label: string; url: string } };
+type FooterFor = { about: { id: string; displayName: string; displayNameHe: string | null }; build: Footer };
+
+export const followFooter = (about: FooterFor["about"]): FooterFor => ({
+  about,
+  build: (t, name, playerId, lang) => ({
+    text: t.email.followFooter(name),
+    link: { label: t.email.unfollow(name), url: unfollowUrl(playerId, about.id, lang) },
+  }),
+});
+
 // ------------------------------------------------------------------ notify
 
 /**
@@ -106,7 +131,7 @@ const oneClickUrl = (playerId: string, kind: UnsubscribeKind = "notify") =>
  * instead (unless they turned email off, or have no email). Each in their own language.
  * `email: false` for "nice to know" events that only go out as push.
  */
-export async function notify(playerIds: string[], build: BuildMessage, opts: { email?: boolean } = {}) {
+export async function notify(playerIds: string[], build: BuildMessage, opts: { email?: boolean; footer?: FooterFor } = {}) {
   const ids = [...new Set(playerIds)];
   if (ids.length === 0) return;
   const reached = await pushTo(ids, build);
@@ -124,6 +149,7 @@ export async function notify(playerIds: string[], build: BuildMessage, opts: { e
     const t = dictFor(lang);
     const msg = build(t, (x) => nameIn(x, lang));
     const unsub = unsubscribeUrl(p.id, lang);
+    const footer = opts.footer?.build(t, nameIn(opts.footer.about, lang), p.id, lang);
     mails.push({
       to: p.email,
       oneClickUrl: oneClickUrl(p.id),
@@ -133,7 +159,8 @@ export async function notify(playerIds: string[], build: BuildMessage, opts: { e
         body: msg.body,
         url: `${SITE_URL}/${lang}${msg.url === "/" ? "" : msg.url}`,
         cta: t.email.open,
-        footer: t.email.footer,
+        footer: footer?.text ?? t.email.footer,
+        footerLink: footer?.link,
         unsubscribeLabel: t.email.unsubscribe,
         unsubscribeUrl: unsub,
         siteUrl: SITE_URL,
