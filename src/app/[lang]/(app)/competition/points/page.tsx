@@ -80,7 +80,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/compe
                       {m.skipped && (
                         <p className="text-sm leading-snug">
                           {m.skipped === "week" ? c.skipped.week(rules.weekly_limit) : c.skipped.opponent(rules.opponent_limit)}
-                          {m.points > 0 && <>. {c.upsetStill}</>}
+                          {m.points > 0 && <>. {c.bonusStill}</>}
                         </p>
                       )}
                       {m.parts.length > 0 && (

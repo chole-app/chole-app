@@ -22,6 +22,7 @@ export function monthName(t: Dict, month: string): string {
 
 export function PlacesRange({ rules, draw, t }: { rules: CompetitionRules; draw: DrawNo; t: Dict }) {
   const [from, to] = drawPlaces(rules, draw);
+  if (to === null) return <>{t.competition.placesFrom(from)}</>;
   if (from === to) return <>{t.competition.placeN(from)}</>;
   return (
     <>

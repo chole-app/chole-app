@@ -5,7 +5,6 @@ import { BackButton } from "@/components/back-button";
 import { DrawHeading } from "@/components/competition";
 import { Num } from "@/components/num";
 import { PageLoader } from "@/components/ping-pong-loader";
-import { drawPlaces } from "@/lib/competition";
 import { competitionPage } from "@/server/competition";
 import { getT } from "@/server/i18n";
 
@@ -28,12 +27,13 @@ async function Rules() {
     [config.match_points, r.match],
     [config.win_points, r.win],
     [config.first_opponent_points, r.first],
+    [config.week_opponent_points, r.weekFirst],
     [config.week_points, r.week],
     [config.upset_points, r.upset(config.upset_gap)],
   ];
   const upset = config.upset_points > 0;
   const lists: [string, string[]][] = [
-    [r.limits, [r.weekly(config.weekly_limit), r.opponent(config.opponent_limit), ...(upset ? [r.upsetAlways] : []), r.weeks]],
+    [r.limits, [r.weekly(config.weekly_limit), r.opponent(config.opponent_limit), ...(config.week_opponent_points > 0 ? [r.weekFirstAlways] : []), ...(upset ? [r.upsetAlways] : []), r.weeks]],
     [
       r.more,
       [
@@ -56,7 +56,7 @@ async function Rules() {
       </div>
       <section className="space-y-2">
         <h2 className="font-semibold">{r.prizes}</h2>
-        <p className="text-[0.9375rem]">{r.prizesBody(drawPlaces(config, 3)[1])}</p>
+        <p className="text-[0.9375rem]">{r.prizesBody}</p>
         <ul className="divide-y rounded-xl border bg-card">
           {([1, 2, 3] as const).map((n) => (
             <li key={n} className="px-3 py-2.5">

@@ -13,9 +13,9 @@ import { NumberSettingForm } from "../settings/settings-form";
 import { DrawButton, FirstMonthForm, PrizeSelect, StaffForm, VisibleSwitch } from "./competition-client";
 
 const GROUPS: ["points" | "limits" | "draws" | "prizes", CompetitionNumber[]][] = [
-  ["points", ["match_points", "win_points", "first_opponent_points", "week_points", "upset_points", "upset_gap"]],
+  ["points", ["match_points", "win_points", "first_opponent_points", "week_opponent_points", "week_points", "upset_points", "upset_gap"]],
   ["limits", ["weekly_limit", "opponent_limit"]],
-  ["draws", ["draw1_places", "draw2_places", "draw3_places", "rest_months"]],
+  ["draws", ["draw1_places", "draw2_places", "rest_months"]],
   ["prizes", ["membership_discount_pct", "drinks_ils", "replacement_ils"]],
 ];
 

@@ -138,12 +138,6 @@ async function Competition({ searchParams }: { searchParams: PageProps<"/[lang]/
           </section>
         );
       })}
-      {table.some((s) => s.draw === null) && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">{c.notInDraw}</h2>
-          <Rows rows={table.filter((s) => s.draw === null)} month={month} byId={byId} meId={me?.id} t={t} locale={locale} />
-        </section>
-      )}
       <p className="text-sm text-muted-foreground">{c.staff}</p>
     </div>
   );
@@ -170,25 +164,16 @@ function Mine({ s, data, today, live, t }: { s: Standing; data: CompetitionMonth
         ))}
       </dl>
       <div className="space-y-1.5 border-t border-primary-foreground/15 pt-3">
-        {s.draw ? (
-          <>
-            <p className={line}>
-              <Trophy aria-hidden />
-              {c.draw(s.draw)}: {prizeText(t, DRAW_PRIZE[s.draw], rules)}
-            </p>
-            {!data.draw && (
-              <p className={line}>
-                <Ticket aria-hidden />
-                <span>
-                  {c.chance} <Num>{Math.round(chanceOf(table, s) * 100)}%</Num>
-                </span>
-              </p>
-            )}
-          </>
-        ) : (
+        <p className={line}>
+          <Trophy aria-hidden />
+          {c.draw(s.draw)}: {prizeText(t, DRAW_PRIZE[s.draw], rules)}
+        </p>
+        {!data.draw && (
           <p className={line}>
-            <Trophy aria-hidden />
-            {c.notInDraw}
+            <Ticket aria-hidden />
+            <span>
+              {c.chance} <Num>{Math.round(chanceOf(table, s) * 100)}%</Num>
+            </span>
           </p>
         )}
         {gap && (
@@ -200,7 +185,7 @@ function Mine({ s, data, today, live, t }: { s: Standing; data: CompetitionMonth
         {live && (
           <p className={line}>
             <CircleCheck aria-hidden />
-            {c.leftThisWeek(Math.max(0, rules.weekly_limit - counted))}
+            {c.leftThisWeek(Math.max(0, rules.weekly_limit - counted), rules.week_opponent_points > 0)}
           </p>
         )}
       </div>

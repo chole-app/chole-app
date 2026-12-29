@@ -8,6 +8,7 @@ export const COMPETITION_NUMBERS = {
   match_points: { min: 0, max: 20, def: 2 },
   win_points: { min: 0, max: 20, def: 1 },
   first_opponent_points: { min: 0, max: 20, def: 2 },
+  week_opponent_points: { min: 0, max: 20, def: 1 },
   week_points: { min: 0, max: 20, def: 2 },
   upset_points: { min: 0, max: 20, def: 2 },
   upset_gap: { min: 1, max: 1000, def: 50 },
@@ -15,7 +16,6 @@ export const COMPETITION_NUMBERS = {
   opponent_limit: { min: 1, max: 50, def: 2 },
   draw1_places: { min: 1, max: 50, def: 3 },
   draw2_places: { min: 1, max: 50, def: 4 },
-  draw3_places: { min: 1, max: 50, def: 5 },
   rest_months: { min: 0, max: 12, def: 1 },
   membership_discount_pct: { min: 1, max: 100, def: 50 },
   drinks_ils: { min: 1, max: 1000, def: 30 },
@@ -41,7 +41,7 @@ export const DEFAULT_COMPETITION_RULES = Object.fromEntries(
   COMPETITION_NUMBER_KEYS.map((k) => [k, COMPETITION_NUMBERS[k].def]),
 ) as CompetitionRules;
 
-export type PartKind = "match" | "win" | "first" | "upset";
+export type PartKind = "match" | "win" | "first" | "weekFirst" | "upset";
 /** Why a match gave no match points: the weekly limit, or the limit against one opponent. */
 export type SkipReason = "week" | "opponent";
 export type DrawNo = 1 | 2 | 3;
@@ -84,7 +84,7 @@ export interface Score {
 
 export interface Standing extends Score {
   place: number;
-  draw: DrawNo | null;
+  draw: DrawNo;
   /** Won the membership recently, so not in draw 1. */
   resting: boolean;
 }
@@ -143,6 +143,8 @@ export function scoreMonth(
       vs[opp] = (vs[opp] ?? 0) + 1;
       week.counted++;
     }
+    // The week's first match against each opponent, also for a match over the limits.
+    if (!week.matches.some((x) => x.opponentId === opp)) parts.push({ kind: "weekFirst", points: rules.week_opponent_points });
     // Once a month per opponent, and also for a match over the limits.
     if (won && !upsets[me]?.has(opp)) {
       const mine = ratingAtStart(me);
@@ -169,11 +171,11 @@ export function scoreMonth(
   return scores;
 }
 
-/** Places of draw `n`: [first, last]. */
-export function drawPlaces(rules: CompetitionRules, n: DrawNo): [number, number] {
+/** Places of draw `n`: [first, last]. Draw 3 is everyone below draw 2, so it has no last place. */
+export function drawPlaces(rules: CompetitionRules, n: DrawNo): [number, number | null] {
   const a = rules.draw1_places;
   const b = a + rules.draw2_places;
-  return n === 1 ? [1, a] : n === 2 ? [a + 1, b] : [b + 1, b + rules.draw3_places];
+  return n === 1 ? [1, a] : n === 2 ? [a + 1, b] : [b + 1, null];
 }
 
 /**
@@ -198,15 +200,14 @@ export function standings(
     );
   const first = sorted.filter((s) => !resting.has(s.playerId)).slice(0, rules.draw1_places);
   const inFirst = new Set(first);
-  const last2 = drawPlaces(rules, 2)[1];
-  const last3 = drawPlaces(rules, 3)[1];
+  const last2 = rules.draw1_places + rules.draw2_places;
   return [
     ...first.map((s, i) => ({ ...s, place: i + 1, draw: 1 as const, resting: false })),
     ...sorted
       .filter((s) => !inFirst.has(s))
       .map((s, i) => {
         const place = rules.draw1_places + 1 + i;
-        const draw: DrawNo | null = place <= last2 ? 2 : place <= last3 ? 3 : null;
+        const draw: DrawNo = place <= last2 ? 2 : 3;
         return { ...s, place, draw, resting: resting.has(s.playerId) };
       }),
   ];
@@ -214,7 +215,6 @@ export function standings(
 
 /** A player's chance in their draw, 0–1: every point is a ticket. */
 export function chanceOf(table: readonly Standing[], s: Standing): number {
-  if (!s.draw) return 0;
   const total = table.reduce((sum, x) => (x.draw === s.draw ? sum + x.points : sum), 0);
   return total ? s.points / total : 0;
 }
@@ -225,8 +225,7 @@ export function gapToBetterDraw(
   s: Standing,
 ): { place: number; points: number } | null {
   if (s.draw === 1 || (s.draw === 2 && s.resting)) return null;
-  const better = s.draw === null ? 3 : ((s.draw - 1) as DrawNo);
-  const target = table.findLast((x) => x.draw === better);
+  const target = table.findLast((x) => x.draw === s.draw - 1);
   return target ? { place: target.place, points: Math.max(0, target.points - s.points) } : null;
 }
 

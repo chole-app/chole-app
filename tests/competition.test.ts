@@ -15,7 +15,8 @@ import { type RatedMatch, replay } from "@/lib/rating/replay";
 import { mk } from "./helpers";
 
 const IDS = ["me", "a", "b", "c", "d", "strong", "x", "y"];
-const rules = DEFAULT_COMPETITION_RULES;
+/** Most tests leave the weekly-opponent point out, to look at one rule at a time. */
+const rules = { ...DEFAULT_COMPETITION_RULES, week_opponent_points: 0 };
 const score = (ms: RatedMatch[], r: CompetitionRules = rules, month = "2027-02") => scoreMonth(month, ms, replay(IDS, ms), r);
 const kinds = (s: Score, week: number, i: number) => s.weeks.find((w) => w.week === week)!.matches[i].parts.map((p) => p.kind);
 
@@ -80,6 +81,20 @@ describe("scoreMonth", () => {
     expect(kinds(far.me, 0, 0)).toEqual(["match", "win", "first"]);
   });
 
+  it("gives a point for the week's first match against each opponent, also over both limits", () => {
+    const at = (d: number, o: string) => mk(`${d}${o}`, "me", o, `2027-02-${String(d).padStart(2, "0")}`, false);
+    const s = score(
+      [at(1, "a"), at(2, "b"), at(3, "c"), at(4, "d"), at(5, "d"), at(8, "a"), at(15, "a"), at(16, "a")],
+      DEFAULT_COMPETITION_RULES,
+    );
+    const got = s.me.weeks.map((w) => w.matches.map((m) => [m.points, m.skipped]));
+    expect(got[0]).toEqual([[5, null], [5, null], [5, null], [1, "week"], [0, "week"]]);
+    expect(got[1]).toEqual([[3, null]]);
+    // Third week, third match against a: over the monthly limit, still the week's first.
+    expect(got[2]).toEqual([[1, "opponent"], [0, "opponent"]]);
+    expect(s.me.points).toBe(16 + 3 + 1 + 3 * 2);
+  });
+
   it("follows changed settings", () => {
     const s = score([mk("1", "me", "a", "2027-02-01"), mk("2", "me", "b", "2027-02-02")], { ...rules, week_points: 0, win_points: 0, weekly_limit: 1 });
     expect(s.me.points).toBe(4);
@@ -92,12 +107,13 @@ describe("standings and draws", () => {
   const all = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i + 1}`, sc(`p${i + 1}`, 100 - i)]));
   const names = (s: Record<string, Score>) => new Map(Object.keys(s).map((k) => [k, k]));
 
-  it("puts places 1-3, 4-7 and 8-12 in the draws and the rest in none", () => {
+  it("puts places 1-3 and 4-7 in the first draws and everyone else in the third", () => {
     const s = all(14);
     const t = standings(s, rules, names(s), new Set());
-    expect(t.map((x) => x.draw)).toEqual([1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, null, null]);
+    expect(t.map((x) => x.draw)).toEqual([1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3]);
     expect(t.map((x) => x.place)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
-    expect(drawPlaces(rules, 3)).toEqual([8, 12]);
+    expect(drawPlaces(rules, 3)).toEqual([8, null]);
+    expect(gapToBetterDraw(t, t[13])).toEqual({ place: 7, points: 7 });
   });
 
   it("moves a resting membership winner to the second draw", () => {
