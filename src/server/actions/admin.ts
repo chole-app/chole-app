@@ -5,8 +5,10 @@ import { after } from "next/server";
 import { isEmail, normalizeEmail, normalizePhone } from "@/lib/contact";
 import { clubToday } from "@/lib/dates";
 import { type GameScore, validateMatch } from "@/lib/validation/match";
-import { ActionError, type ActionResult, type Me, requireAdmin, run } from "../auth";
+import { audit } from "../audit";
+import { ActionError, type ActionResult, requireAdmin, run } from "../auth";
 import { type AvatarUploadUrls, commitAvatar, signAvatarUploads } from "../avatar";
+import { COMPETITION_TAG } from "../competition";
 import { db } from "../db";
 import { formatDay, type Dict } from "@/lib/i18n";
 import { notify } from "../email";
@@ -15,20 +17,6 @@ import { assertAdminMatchEditable, assertPlayersUnmerged } from "../match-confir
 import { playerNames } from "../push";
 
 // Every admin action re-reads the role (requireAdmin) and writes an audit row (PLAN.md §7, §11).
-
-async function audit(
-  actor: Me,
-  action: string,
-  targetType: "match" | "player" | "system",
-  targetId: string | null,
-  before: unknown,
-  after: unknown,
-) {
-  const { error } = await db()
-    .from("admin_actions")
-    .insert({ actor_player_id: actor.id, action, target_type: targetType, target_id: targetId, before, after });
-  if (error) console.error("audit", error.message);
-}
 
 const MATCH_SELECT = "*";
 
@@ -339,6 +327,7 @@ export async function adminRefreshRatings(): Promise<ActionResult> {
   return run(async () => {
     const me = await requireAdmin();
     updateTag("ratings");
+    updateTag(COMPETITION_TAG);
     await audit(me, "ratings.refresh", "system", null, null, null);
     return undefined;
   });

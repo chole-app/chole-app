@@ -1,23 +1,43 @@
 "use client";
 
-import { ListOrdered, PlusCircle, UserRound } from "lucide-react";
+import { ListOrdered, PlusCircle, Trophy, UserRound } from "lucide-react";
 import { AppLink as Link } from "@/components/app-link";
 import { usePathname } from "next/navigation";
+import type { ComponentType } from "react";
 import { cn } from "@/lib/utils";
 import { useT } from "./i18n-provider";
 import { PaddlesIcon } from "./paddles-icon";
 
-export function BottomNav({ badge = 0, meId }: { badge?: number; meId?: string }) {
+interface NavItem {
+  id: string;
+  href: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  active: boolean;
+  badge?: number;
+}
+
+interface NavProps {
+  badge?: number;
+  meId?: string;
+  /** Show the monthly competition's tab: to admins, and to everyone once it is switched on. */
+  competition?: boolean;
+}
+
+export function BottomNav(props: NavProps) {
   const path = usePathname().replace(/^\/(he|en)(?=\/|$)/, "") || "/";
-  return <BottomNavView path={path} badge={badge} meId={meId} />;
+  return <BottomNavView path={path} {...props} />;
 }
 
 /** Hook-free view: also the static-shell fallback (no URL access while prerendering). */
-export function BottomNavView({ path, badge = 0, meId }: { path: string | null; badge?: number; meId?: string }) {
+export function BottomNavView({ path, badge = 0, meId, competition = false }: NavProps & { path: string | null }) {
   const { t } = useT();
   const p = path ?? "";
-  const items = [
+  const items: NavItem[] = [
     { id: "ladder", href: "/", label: t.nav.ladder, icon: ListOrdered, active: p === "/" },
+    ...(competition
+      ? [{ id: "competition", href: "/competition", label: t.competition.nav, icon: Trophy, active: p.startsWith("/competition") }]
+      : []),
     { id: "log", href: "/log", label: t.nav.log, icon: PlusCircle, active: p === "/log" || p.startsWith("/log/") },
     { id: "matches", href: "/matches", label: t.nav.matches, icon: PaddlesIcon, active: p.startsWith("/matches"), badge },
     // Straight to my profile when known: /me is a redirect (an extra round trip). Logged out, /me asks to log in.
@@ -25,7 +45,7 @@ export function BottomNavView({ path, badge = 0, meId }: { path: string | null; 
   ];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-lg grid-cols-4">
+      <ul className={cn("mx-auto grid max-w-lg", competition ? "grid-cols-5" : "grid-cols-4")}>
         {items.map(({ id, href, label, icon: Icon, active, badge: n }) => (
           <li key={id}>
             <Link

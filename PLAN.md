@@ -449,6 +449,24 @@ Each event goes out as push to every device of the player. **"Email" events go b
 
 ---
 
+## 11b. Monthly competition (`/competition`)
+
+A monthly race for points, separate from the rating. Its goal: more matches, against more opponents, without favouring those who come almost every day. Logic in `src/lib/competition.ts` (pure), data in `src/server/competition.ts`.
+
+- **Who sees it:** the Compete tab in the bottom navigation, and its pages, are for admins only until **Show to everyone** is switched on in Admin → Competition.
+- **Settings:** every number below, the first month and the club staff are in `competition_settings` (one row), edited in Admin → Competition. The rules page is written from them. A change applies at once to every month that hasn't been drawn.
+- **Points (defaults):** match 2; win +1; first counted match of the month against each opponent +2; each week with a match +2; beating someone rated 50+ above +2, once a month per opponent.
+- **Limits:** the first 3 matches of each week count (days 1–7, 8–14, 15–21, 22–end), and 2 a month against the same opponent. A match over the opponent limit doesn't use up a weekly one. The upset bonus is given even when the match itself doesn't count.
+- **Upset gap:** rounded ratings at the start of the month; both players must be ranked (not provisional) by then.
+- **Which matches:** the same ones that count for the rating, auto-confirmed included, by `played_on`.
+- **Draws:** places 1–3 (membership discount), 4–7 (T-shirt), 8–12 (drinks). Each point is a ticket (`crypto.randomInt`). Ties: more different opponents, then more wins, then name.
+- **Rest:** whoever got the membership can't take a place in draw 1 the next month and is placed from the second draw down. A draw 1 winner who took another prize doesn't rest.
+- **Club staff** don't compete, but matches against them count. They are picked in the admin tab, never named in the code.
+- **Running a draw:** an admin does it after the month ends, oldest month first. It stores the final table, the settings and the winners in `competition_draws`, so later edits can't change a drawn month. The month is the primary key: no second draw, and no undo.
+- **Prizes given:** the admin can change a winner's prize (no monthly membership → T-shirt; already has a T-shirt → ₪50 of drinks). A second T-shirt won through the app is replaced automatically.
+
+---
+
 ## 12. Codebase structure
 
 ```text

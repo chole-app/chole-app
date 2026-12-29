@@ -5,17 +5,18 @@ import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { adminSetClubSetting, type ClubSetting } from "@/server/actions/admin";
+import type { ActionResult } from "@/server/auth";
 import { errorText } from "../../matches/[id]/match-actions";
 
-export function ClubSettingForm({
-  settingKey,
+/** One whole-number setting. `save` is a Server Action bound to its key. */
+export function NumberSettingForm({
+  save,
   value,
   min,
   max,
   label,
 }: {
-  settingKey: ClubSetting;
+  save: (n: number) => Promise<ActionResult>;
   value: number;
   min: number;
   max: number;
@@ -39,7 +40,7 @@ export function ClubSettingForm({
         e.preventDefault();
         if (!valid) return void toast.error(t.admin.invalidNumber(min, max));
         start(async () => {
-          const r = await adminSetClubSetting(settingKey, parsed);
+          const r = await save(parsed);
           if (!r.ok) {
             return void toast.error(r.error === "invalid_number" ? t.admin.invalidNumber(min, max) : errorText(t, r.error));
           }

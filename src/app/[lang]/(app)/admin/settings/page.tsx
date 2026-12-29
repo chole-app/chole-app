@@ -1,7 +1,8 @@
+import { adminSetClubSetting } from "@/server/actions/admin";
 import { requireAdminPage } from "@/server/auth";
 import { getT } from "@/server/i18n";
 import { getClubRules } from "@/server/queries";
-import { ClubSettingForm } from "./settings-form";
+import { NumberSettingForm } from "./settings-form";
 
 export default async function AdminSettingsPage() {
   await requireAdminPage("/admin/settings");
@@ -78,7 +79,7 @@ export default async function AdminSettingsPage() {
         <section key={s.key} className="space-y-1 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <h2 className="text-sm font-medium">{title}</h2>
-            <ClubSettingForm settingKey={s.key} value={s.value} min={s.min} max={s.max} label={title} />
+            <NumberSettingForm save={adminSetClubSetting.bind(null, s.key)} value={s.value} min={s.min} max={s.max} label={title} />
           </div>
           <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
         </section>

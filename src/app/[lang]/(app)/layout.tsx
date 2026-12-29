@@ -7,16 +7,19 @@ import { ScrollRestore } from "@/components/scroll-restore";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { getMe } from "@/server/auth";
+import { canSeeCompetition, competitionIsPublic } from "@/server/competition";
 import { countAwaitingMe } from "@/server/queries";
 
-export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
+export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
+  // Cached, so the static shell already has the right number of tabs once the competition is public.
+  const competition = await competitionIsPublic();
   return (
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-28">
         {children}
       </main>
-      <Suspense fallback={<BottomNavView path={null} />}>
+      <Suspense fallback={<BottomNavView path={null} competition={competition} />}>
         <NavWithBadge />
       </Suspense>
       <Toaster position="top-center" />
@@ -37,9 +40,9 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
 /** In-app badge: matches waiting for *my* confirmation. */
 async function NavWithBadge() {
   const me = await getMe();
-  if (!me) return <BottomNav />;
-  const n = await countAwaitingMe(me.id);
-  return <BottomNav badge={n} meId={me.id} />;
+  if (!me) return <BottomNav competition={await competitionIsPublic()} />;
+  const [n, competition] = await Promise.all([countAwaitingMe(me.id), canSeeCompetition(me)]);
+  return <BottomNav badge={n} meId={me.id} competition={competition} />;
 }
 
 async function InstallPromptGate() {
