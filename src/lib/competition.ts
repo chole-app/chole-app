@@ -8,6 +8,7 @@ export const COMPETITION_NUMBERS = {
   match_points: { min: 0, max: 20, def: 2 },
   win_points: { min: 0, max: 20, def: 1 },
   first_opponent_points: { min: 0, max: 20, def: 2 },
+  first_ever_points: { min: 0, max: 20, def: 2 },
   week_opponent_points: { min: 0, max: 20, def: 1 },
   week_points: { min: 0, max: 20, def: 2 },
   upset_points: { min: 0, max: 20, def: 2 },
@@ -41,8 +42,8 @@ export const DEFAULT_COMPETITION_RULES = Object.fromEntries(
   COMPETITION_NUMBER_KEYS.map((k) => [k, COMPETITION_NUMBERS[k].def]),
 ) as CompetitionRules;
 
-export type PartKind = "match" | "win" | "first" | "weekFirst" | "upset";
-/** Why a match gave no match points: the weekly limit, or the limit against one opponent. */
+export type PartKind = "match" | "win" | "first" | "everFirst" | "weekFirst" | "upset";
+/** Why a match gave no match points: the weekly limit, or the weekly limit against one opponent. */
 export type SkipReason = "week" | "opponent";
 export type DrawNo = 1 | 2 | 3;
 export type Prize = "membership" | "shirt" | "drinks" | "replacement";
@@ -121,8 +122,11 @@ export function scoreMonth(
   const counted: Record<string, Record<string, number>> = {};
   const met: Record<string, Set<string>> = {};
   const upsets: Record<string, Set<string>> = {};
+  // Every pair that has already played each other, before this month and then as the month goes on.
+  const pair = (m: RatedMatch) => [m.playerA, m.playerB].sort().join(" ");
+  const everMet = new Set(matches.filter((m) => m.playedOn < start).map(pair));
 
-  const add = (m: RatedMatch, me: string, opp: string, setsFor: number, setsAgainst: number) => {
+  const add = (m: RatedMatch, me: string, opp: string, setsFor: number, setsAgainst: number, newPair: boolean) => {
     const s = (scores[me] ??= { playerId: me, points: 0, opponents: 0, wins: 0, weeks: [] });
     const vs = (counted[me] ??= {});
     const n = weekOfMonth(m.playedOn);
@@ -134,7 +138,7 @@ export function scoreMonth(
     }
     const won = setsFor > setsAgainst;
     const skipped: SkipReason | null =
-      week.counted >= rules.weekly_limit ? "week" : (vs[opp] ?? 0) >= rules.opponent_limit ? "opponent" : null;
+      week.counted >= rules.weekly_limit ? "week" : week.matches.filter((x) => x.opponentId === opp && !x.skipped).length >= rules.opponent_limit ? "opponent" : null;
     const parts: ScoredMatch["parts"] = [];
     if (!skipped) {
       parts.push({ kind: "match", points: rules.match_points });
@@ -143,6 +147,8 @@ export function scoreMonth(
       vs[opp] = (vs[opp] ?? 0) + 1;
       week.counted++;
     }
+    // Their first match ever, also over the limits.
+    if (newPair) parts.push({ kind: "everFirst", points: rules.first_ever_points });
     // The week's first match against each opponent, also for a match over the limits.
     if (!week.matches.some((x) => x.opponentId === opp)) parts.push({ kind: "weekFirst", points: rules.week_opponent_points });
     // Once a month per opponent, and also for a match over the limits.
@@ -165,8 +171,10 @@ export function scoreMonth(
   };
 
   for (const m of matches.filter((x) => monthOf(x.playedOn) === month).sort(compareMatches)) {
-    add(m, m.playerA, m.playerB, m.setsA, m.setsB);
-    add(m, m.playerB, m.playerA, m.setsB, m.setsA);
+    const newPair = !everMet.has(pair(m));
+    everMet.add(pair(m));
+    add(m, m.playerA, m.playerB, m.setsA, m.setsB, newPair);
+    add(m, m.playerB, m.playerA, m.setsB, m.setsA, newPair);
   }
   return scores;
 }

@@ -79,7 +79,7 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
     // February: b leads but won January's membership; staff is not in the table, though the match counted.
     const feb = buildMonth("2098-02", r, config, draws).table;
     expect(feb.map((s) => [s.playerId, s.draw])).toEqual([["c", 1], [b, 2]]);
-    expect(feb[1]).toMatchObject({ resting: true, points: 6 + 6 + 2 });
+    expect(feb[1]).toMatchObject({ resting: true, points: 8 + 8 + 2 });
     // March: one month later, back in draw 1.
     expect(buildMonth("2098-03", r, config, draws).table[0]).toMatchObject({ playerId: b, draw: 1, resting: false });
 

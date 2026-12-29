@@ -27,13 +27,20 @@ async function Rules() {
     [config.match_points, r.match],
     [config.win_points, r.win],
     [config.first_opponent_points, r.first],
+    [config.first_ever_points, r.everFirst],
     [config.week_opponent_points, r.weekFirst],
     [config.week_points, r.week],
     [config.upset_points, r.upset(config.upset_gap)],
   ];
   const upset = config.upset_points > 0;
+  // Given even when the match is over a limit.
+  const always = [
+    ...(config.first_ever_points > 0 ? [c.part.everFirst] : []),
+    ...(config.week_opponent_points > 0 ? [c.part.weekFirst] : []),
+    ...(upset ? [c.part.upset] : []),
+  ];
   const lists: [string, string[]][] = [
-    [r.limits, [r.weekly(config.weekly_limit), r.opponent(config.opponent_limit), ...(config.week_opponent_points > 0 ? [r.weekFirstAlways] : []), ...(upset ? [r.upsetAlways] : []), r.weeks]],
+    [r.limits, [r.weekly(config.weekly_limit), r.opponent(config.opponent_limit), ...(always.length ? [r.always(always.join(", "))] : []), r.weeks]],
     [
       r.more,
       [

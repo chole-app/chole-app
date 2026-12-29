@@ -15,8 +15,8 @@ import { type RatedMatch, replay } from "@/lib/rating/replay";
 import { mk } from "./helpers";
 
 const IDS = ["me", "a", "b", "c", "d", "strong", "x", "y"];
-/** Most tests leave the weekly-opponent point out, to look at one rule at a time. */
-const rules = { ...DEFAULT_COMPETITION_RULES, week_opponent_points: 0 };
+/** Most tests leave the first-ever and weekly-opponent points out, to look at one rule at a time. */
+const rules = { ...DEFAULT_COMPETITION_RULES, week_opponent_points: 0, first_ever_points: 0 };
 const score = (ms: RatedMatch[], r: CompetitionRules = rules, month = "2027-02") => scoreMonth(month, ms, replay(IDS, ms), r);
 const kinds = (s: Score, week: number, i: number) => s.weeks.find((w) => w.week === week)!.matches[i].parts.map((p) => p.kind);
 
@@ -81,18 +81,35 @@ describe("scoreMonth", () => {
     expect(kinds(far.me, 0, 0)).toEqual(["match", "win", "first"]);
   });
 
-  it("gives a point for the week's first match against each opponent, also over both limits", () => {
+  it("gives a point for the week's first match against each opponent, also over the limits", () => {
     const at = (d: number, o: string) => mk(`${d}${o}`, "me", o, `2027-02-${String(d).padStart(2, "0")}`, false);
     const s = score(
       [at(1, "a"), at(2, "b"), at(3, "c"), at(4, "d"), at(5, "d"), at(8, "a"), at(15, "a"), at(16, "a")],
-      DEFAULT_COMPETITION_RULES,
+      { ...rules, week_opponent_points: 1 },
     );
     const got = s.me.weeks.map((w) => w.matches.map((m) => [m.points, m.skipped]));
     expect(got[0]).toEqual([[5, null], [5, null], [5, null], [1, "week"], [0, "week"]]);
     expect(got[1]).toEqual([[3, null]]);
-    // Third week, third match against a: over the monthly limit, still the week's first.
-    expect(got[2]).toEqual([[1, "opponent"], [0, "opponent"]]);
-    expect(s.me.points).toBe(16 + 3 + 1 + 3 * 2);
+    // The limit against one opponent is weekly: both of these count.
+    expect(got[2]).toEqual([[3, null], [2, null]]);
+    expect(s.me.points).toBe(16 + 3 + 5 + 3 * 2);
+  });
+
+  it("the limit against one opponent starts again every week", () => {
+    const s = score([1, 2, 3, 8, 9, 10].map((d) => mk(`${d}`, "me", "a", `2027-02-${String(d).padStart(2, "0")}`, false)));
+    expect(s.me.weeks.map((w) => w.matches.map((m) => m.skipped))).toEqual([[null, null, "opponent"], [null, null, "opponent"]]);
+    // The month's first match against a is still once.
+    expect(s.me.points).toBe(4 + 2 + 0 + 2 + 2 + 0 + 2 * 2);
+  });
+
+  it("gives both players points for their first match ever, once, also over the limits", () => {
+    const r = { ...rules, first_ever_points: 2 };
+    const at = (d: number, o: string) => mk(`${d}${o}`, "me", o, `2027-02-0${d}`, false);
+    // They met a year ago: not new. b, c and d are; d comes after the 3 weekly matches.
+    const s = score([mk("old", "a", "me", "2026-02-01"), at(1, "a"), at(2, "b"), at(3, "c"), at(4, "d"), at(5, "d")], r);
+    expect(s.me.weeks[0].matches.map((m) => [m.points, m.skipped])).toEqual([[4, null], [6, null], [6, null], [2, "week"], [0, "week"]]);
+    expect(kinds(s.d, 0, 0)).toContain("everFirst");
+    expect(kinds(s.d, 0, 1)).not.toContain("everFirst");
   });
 
   it("follows changed settings", () => {
