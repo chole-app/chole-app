@@ -1,6 +1,6 @@
 "use client";
 
-import { ListOrdered, PlusCircle, Trophy, UserRound } from "lucide-react";
+import { Gift, ListOrdered, PlusCircle, UserRound } from "lucide-react";
 import { AppLink as Link } from "@/components/app-link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
@@ -36,7 +36,7 @@ export function BottomNavView({ path, badge = 0, meId, competition = false }: Na
   const items: NavItem[] = [
     { id: "ladder", href: "/", label: t.nav.ladder, icon: ListOrdered, active: p === "/" },
     ...(competition
-      ? [{ id: "competition", href: "/competition", label: t.competition.nav, icon: Trophy, active: p.startsWith("/competition") }]
+      ? [{ id: "competition", href: "/competition", label: t.competition.nav, icon: Gift, active: p.startsWith("/competition") }]
       : []),
     { id: "log", href: "/log", label: t.nav.log, icon: PlusCircle, active: p === "/log" || p.startsWith("/log/") },
     { id: "matches", href: "/matches", label: t.nav.matches, icon: PaddlesIcon, active: p.startsWith("/matches"), badge },

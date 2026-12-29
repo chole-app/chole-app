@@ -537,7 +537,7 @@ export const en = {
     dismiss: "Dismiss",
   },
   competition: {
-    nav: "Compete",
+    nav: "Prizes",
     title: "Monthly competition",
     description: "Play matches, collect points, get into the monthly draws.",
     monthYear: (month: string, y: number) => `${month} ${y}`,
@@ -618,7 +618,7 @@ export const en = {
     admin: {
       tab: "Competition",
       visible: "Show to everyone",
-      visibleHint: "Off: only admins see the Compete tab and its pages.",
+      visibleHint: "Off: only admins see the Prizes tab and its pages.",
       firstMonth: "First month",
       firstMonthHint: "Draws start from this month. Players can't open earlier months.",
       invalidMonth: "Enter a month like 2027-01.",

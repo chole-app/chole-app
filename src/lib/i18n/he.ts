@@ -537,7 +537,7 @@ export const he: Dict = {
     dismiss: "סגירה",
   },
   competition: {
-    nav: "תחרות",
+    nav: "פרסים",
     title: "התחרות החודשית",
     description: "משחקים, צוברים נקודות ונכנסים להגרלות החודשיות.",
     monthYear: (month: string, y: number) => `${month} ${y}`,
@@ -618,7 +618,7 @@ export const he: Dict = {
     admin: {
       tab: "תחרות",
       visible: "להציג לכולם",
-      visibleHint: "כבוי: רק מנהלים רואים את הלשונית ״תחרות״ ואת העמודים שלה.",
+      visibleHint: "כבוי: רק מנהלים רואים את הלשונית ״פרסים״ ואת העמודים שלה.",
       firstMonth: "החודש הראשון",
       firstMonthHint: "ההגרלות מתחילות מהחודש הזה. שחקנים לא יכולים לפתוח חודשים מוקדמים יותר.",
       invalidMonth: "יש להזין חודש, למשל 2027-01.",
