@@ -12,9 +12,11 @@ import { getRatings } from "@/server/queries";
 import { NumberSettingForm } from "../settings/settings-form";
 import { DrawButton, FirstMonthForm, PrizeSelect, StaffForm, VisibleSwitch } from "./competition-client";
 
-const GROUPS: ["points" | "limits" | "draws" | "prizes", CompetitionNumber[]][] = [
-  ["points", ["match_points", "win_points", "first_opponent_points", "week_opponent_points", "week_points", "upset_points", "upset_gap"]],
+const GROUPS: ["points" | "limits" | "overrides" | "draws" | "prizes", CompetitionNumber[]][] = [
+  ["points", ["match_points", "win_points", "first_opponent_points", "week_points"]],
   ["limits", ["weekly_limit", "opponent_limit"]],
+  // Given even when the match is over a limit (scoreMonth).
+  ["overrides", ["week_opponent_points", "upset_points", "upset_gap"]],
   ["draws", ["draw1_places", "draw2_places", "rest_months"]],
   ["prizes", ["membership_discount_pct", "drinks_ils", "replacement_ils"]],
 ];
@@ -103,6 +105,7 @@ export default async function AdminCompetitionPage() {
       {GROUPS.map(([group, keys]) => (
         <section key={group} className="space-y-2">
           <h2 className={heading}>{a.groups[group]}</h2>
+          {group === "overrides" && <p className="text-xs leading-snug text-muted-foreground">{a.overridesHint}</p>}
           <div className={card}>
             {keys.map((key) => {
               const [title, hint] = a.fields[key];
