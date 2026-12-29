@@ -62,17 +62,25 @@ describe("scoreMonth", () => {
     expect(s.me.weeks[0].counted).toBe(3);
   });
 
-  it("gives the upset bonus once per opponent, also after the weekly limit", () => {
+  it("gives the higher-rating bonus once per opponent, also after the weekly limit", () => {
     const fill = ["a", "b", "c"].map((o, i) => mk(`f${i}`, "me", o, `2027-02-0${i + 1}`));
     const s = score([...january, ...fill, mk("u1", "me", "strong", "2027-02-05"), mk("u2", "me", "strong", "2027-02-08")]);
     expect(s.me.weeks[0].matches[3]).toMatchObject({ skipped: "week", points: 2, parts: [{ kind: "upset", points: 2 }] });
-    // Its first counted match against `strong`, but the month's upset bonus is used.
+    // Its first counted match against `strong`, but the month's bonus is used.
     expect(kinds(s.me, 1, 0)).toEqual(["match", "win", "first"]);
-    // Losing to someone lower gives no bonus, and nor does beating someone lower.
+    // Playing someone lower gives no bonus.
     expect(s.strong.weeks[0].matches[0].parts.map((p) => p.kind)).toEqual(["match", "first"]);
   });
 
-  it("uses start-of-month ratings, and skips provisional players for the upset bonus", () => {
+  it("gives the higher-rating bonus for a loss too, and a later win doesn't add another", () => {
+    const s = score([...january, mk("1", "me", "strong", "2027-02-01", false), mk("2", "me", "strong", "2027-02-08")]);
+    expect(kinds(s.me, 0, 0)).toEqual(["match", "first", "upset"]);
+    expect(kinds(s.me, 1, 0)).toEqual(["match", "win"]);
+    // The higher-rated player gets no bonus, winning or losing.
+    expect(s.strong.weeks.flatMap((w) => w.matches.flatMap((m) => m.parts.map((p) => p.kind)))).not.toContain("upset");
+  });
+
+  it("uses start-of-month ratings, and skips provisional players for the higher-rating bonus", () => {
     // Both players are new this month: no rating to compare.
     const s = score([...january, mk("1", "a", "strong", "2027-02-01")]);
     expect(kinds(s.a, 0, 0)).toEqual(["match", "win", "first"]);

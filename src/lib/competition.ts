@@ -151,8 +151,8 @@ export function scoreMonth(
     if (newPair) parts.push({ kind: "everFirst", points: rules.first_ever_points });
     // The week's first match against each opponent, also for a match over the limits.
     if (!week.matches.some((x) => x.opponentId === opp)) parts.push({ kind: "weekFirst", points: rules.week_opponent_points });
-    // Once a month per opponent, and also for a match over the limits.
-    if (won && !upsets[me]?.has(opp)) {
+    // For playing someone rated well above, win or lose: once a month per opponent, also over the limits.
+    if (!upsets[me]?.has(opp)) {
       const mine = ratingAtStart(me);
       const theirs = ratingAtStart(opp);
       if (mine !== null && theirs !== null && theirs - mine >= rules.upset_gap) {
