@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { competitionPage, getCompetitionMonth } from "@/server/competition";
 import { getT } from "@/server/i18n";
 
-export const metadata: Metadata = { title: "Competition points" };
+export const metadata: Metadata = { title: "Prize points" };
 
 // Where a player's points came from, match by match. ?p= another player (default: me), ?m=YYYY-MM.
 export default function CompetitionPointsPage({ searchParams }: PageProps<"/[lang]/competition/points">) {

@@ -17,7 +17,9 @@ export default async function AdminLogPage() {
     const actor = r.byId[a.actorId];
     const href = a.targetId ? (a.targetType === "match" ? `/matches/${a.targetId}` : `/players/${a.targetId}`) : null;
     const target = a.targetType === "player" && a.targetId && r.byId[a.targetId] ? nameIn(r.byId[a.targetId], locale) : a.targetId?.slice(0, 8);
-    return { a, actor: actor ? nameIn(actor, locale) : "—", href, target, when: fmt.format(new Date(a.createdAt)) };
+    // Stored as "competition.…"; everyone knows it as the prizes.
+    const action = a.action.replace(/^competition\./, "prizes.");
+    return { a, action, actor: actor ? nameIn(actor, locale) : "—", href, target, when: fmt.format(new Date(a.createdAt)) };
   });
   const th = "px-3 py-2 text-start font-medium";
   return (
@@ -34,7 +36,7 @@ export default async function AdminLogPage() {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {view.map(({ a, actor, href, target, when }) => (
+            {view.map(({ a, action, actor, href, target, when }) => (
               <tr key={a.id} className="hover:bg-muted/40">
                 <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                   <span dir="ltr">{when}</span>
@@ -42,7 +44,7 @@ export default async function AdminLogPage() {
                 <td className="px-3 py-2">{actor}</td>
                 <td className="px-3 py-2">
                   <span className="font-mono text-xs" dir="ltr">
-                    {a.action}
+                    {action}
                   </span>
                 </td>
                 <td className="px-3 py-2">
@@ -61,10 +63,10 @@ export default async function AdminLogPage() {
       </div>
 
       <ul className="divide-y rounded-xl border bg-card text-sm lg:hidden">
-        {view.map(({ a, actor, href, target, when }) => (
+        {view.map(({ a, action, actor, href, target, when }) => (
           <li key={a.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2">
             <span className="font-mono text-xs" dir="ltr">
-              {a.action}
+              {action}
             </span>
             {href ? (
               <Link href={href} className="text-accent underline">

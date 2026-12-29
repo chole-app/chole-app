@@ -14,7 +14,7 @@ import { type CompetitionDraw, type CompetitionMonth, competitionPage, getCompet
 import { getT } from "@/server/i18n";
 import type { PublicPlayer } from "@/server/queries";
 
-export const metadata: Metadata = { title: "Monthly competition" };
+export const metadata: Metadata = { title: "Monthly prizes" };
 
 // The month's table, grouped by draw, with the reader's own place on top. ?m=YYYY-MM for earlier months.
 export default function CompetitionPage({ searchParams }: PageProps<"/[lang]/competition">) {

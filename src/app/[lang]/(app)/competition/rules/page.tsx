@@ -8,7 +8,7 @@ import { PageLoader } from "@/components/ping-pong-loader";
 import { competitionPage } from "@/server/competition";
 import { getT } from "@/server/i18n";
 
-export const metadata: Metadata = { title: "Competition rules" };
+export const metadata: Metadata = { title: "Prize rules" };
 
 // The rules, written from the current settings, so they always match how points are counted.
 export default function CompetitionRulesPage() {

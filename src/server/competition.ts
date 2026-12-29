@@ -28,7 +28,7 @@ export async function readCompetitionConfig(): Promise<CompetitionConfig> {
 
 /**
  * Cached for long, because every page's static shell reads it (the navigation). Every change in
- * Admin → Competition, and the admin "Refresh ratings" button, call updateTag('competition').
+ * Admin → Prizes, and the admin "Refresh ratings" button, call updateTag('competition').
  */
 export async function getCompetitionConfig(): Promise<CompetitionConfig> {
   "use cache";

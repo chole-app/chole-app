@@ -449,12 +449,12 @@ Each event goes out as push to every device of the player. **"Email" events go b
 
 ---
 
-## 11b. Monthly competition (`/competition`)
+## 11b. Monthly prizes (`/competition`)
 
 A monthly race for points, separate from the rating. Its goal: more matches, against more opponents, without favouring those who come almost every day. Logic in `src/lib/competition.ts` (pure), data in `src/server/competition.ts`.
 
-- **Who sees it:** the Prizes tab in the bottom navigation, and its pages, are for admins only until **Show to everyone** is switched on in Admin → Competition.
-- **Settings:** every number below, the first month and the club staff are in `competition_settings` (one row), edited in Admin → Competition. The rules page is written from them. A change applies at once to every month that hasn't been drawn.
+- **Who sees it:** the Prizes tab in the bottom navigation, and its pages, are for admins only until **Show to everyone** is switched on in Admin → Prizes.
+- **Settings:** every number below, the first month and the club staff are in `competition_settings` (one row), edited in Admin → Prizes. The rules page is written from them. A change applies at once to every month that hasn't been drawn.
 - **Points (defaults):** match 2; win +1; first counted match of the month against each opponent +2; first match ever between two players +2; first match of the week against each opponent +1; each week with a match +2; playing someone rated 50+ above +2, win or lose, once a month per opponent.
 - **Limits:** the first 3 matches of each week count (days 1–7, 8–14, 15–21, 22–end), and 2 a week against the same opponent. A match over the opponent limit doesn't use up a weekly one. The first-ever bonus, the weekly-opponent point and the higher-rating bonus are given even when the match itself doesn't count.
 - **Higher-rating gap:** rounded ratings at the start of the month; both players must be ranked (not provisional) by then.
