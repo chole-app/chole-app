@@ -12,6 +12,7 @@ export const COMPETITION_NUMBERS = {
   week_opponent_points: { min: 0, max: 20, def: 1 },
   week_points: { min: 0, max: 20, def: 2 },
   upset_points: { min: 0, max: 20, def: 2 },
+  upset_win_points: { min: 0, max: 20, def: 1 },
   upset_gap: { min: 1, max: 1000, def: 50 },
   weekly_limit: { min: 1, max: 50, def: 3 },
   opponent_limit: { min: 1, max: 50, def: 2 },
@@ -49,7 +50,7 @@ export const DEFAULT_COMPETITION_RULES = Object.fromEntries(
   COMPETITION_NUMBER_KEYS.map((k) => [k, COMPETITION_NUMBERS[k].def]),
 ) as CompetitionRules;
 
-export type PartKind = "match" | "win" | "first" | "everFirst" | "weekFirst" | "upset";
+export type PartKind = "match" | "win" | "first" | "everFirst" | "weekFirst" | "upset" | "upsetWin";
 /** Why a match gave no match points: the weekly limit, or the weekly limit against one opponent. */
 export type SkipReason = "week" | "opponent";
 
@@ -111,6 +112,7 @@ export function scoreMonth(
   const counted: Record<string, Record<string, number>> = {};
   const met: Record<string, Set<string>> = {};
   const upsets: Record<string, Set<string>> = {};
+  const upsetWins: Record<string, Set<string>> = {};
   // Every pair that has already played each other, before this month and then as the month goes on.
   const pair = (m: RatedMatch) => [m.playerA, m.playerB].sort().join(" ");
   const everMet = new Set(matches.filter((m) => m.playedOn < start).map(pair));
@@ -140,14 +142,18 @@ export function scoreMonth(
     if (newPair) parts.push({ kind: "everFirst", points: rules.first_ever_points });
     // The week's first match against each opponent, also for a match over the limits.
     if (!week.matches.some((x) => x.opponentId === opp)) parts.push({ kind: "weekFirst", points: rules.week_opponent_points });
-    // For playing someone rated well above, win or lose: once a month per opponent, also over the limits.
-    if (!upsets[me]?.has(opp)) {
-      const mine = ratingAtStart(me);
-      const theirs = ratingAtStart(opp);
-      if (mine !== null && theirs !== null && theirs - mine >= rules.upset_gap) {
-        (upsets[me] ??= new Set()).add(opp);
-        parts.push({ kind: "upset", points: rules.upset_points });
-      }
+    // For playing someone rated well above, win or lose, and more for beating them: each once a month per
+    // opponent, also over the limits. A loss doesn't use up the points for a later win.
+    const mine = ratingAtStart(me);
+    const theirs = ratingAtStart(opp);
+    if (mine !== null && theirs !== null && theirs - mine >= rules.upset_gap) {
+      const once = (given: Record<string, Set<string>>, kind: PartKind, points: number) => {
+        const opps = (given[me] ??= new Set());
+        if (!opps.has(opp)) parts.push({ kind, points });
+        opps.add(opp);
+      };
+      once(upsets, "upset", rules.upset_points);
+      if (won) once(upsetWins, "upsetWin", rules.upset_win_points);
     }
     const kept = parts.filter((p) => p.points > 0);
     const points = kept.reduce((sum, p) => sum + p.points, 0);

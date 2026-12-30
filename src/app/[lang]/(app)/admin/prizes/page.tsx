@@ -27,13 +27,14 @@ type ScoringField =
   | "first_ever_points"
   | "week_opponent_points"
   | "upset_points"
+  | "upset_win_points"
   | "upset_gap";
 
 const GROUPS: ["points" | "limits" | "overrides", ScoringField[]][] = [
   ["points", ["match_points", "win_points", "first_opponent_points", "week_points"]],
   ["limits", ["weekly_limit", "opponent_limit"]],
   // Given even when the match is over a limit (scoreMonth).
-  ["overrides", ["first_ever_points", "week_opponent_points", "upset_points", "upset_gap"]],
+  ["overrides", ["first_ever_points", "week_opponent_points", "upset_points", "upset_win_points", "upset_gap"]],
 ];
 
 export default async function AdminCompetitionPage() {

@@ -15,8 +15,8 @@ import { type RatedMatch, replay } from "@/lib/rating/replay";
 import { mk } from "./helpers";
 
 const IDS = ["me", "a", "b", "c", "d", "strong", "x", "y"];
-/** Most tests leave the first-ever and weekly-opponent points out, to look at one rule at a time. */
-const rules = { ...DEFAULT_COMPETITION_RULES, week_opponent_points: 0, first_ever_points: 0 };
+/** Most tests leave the first-ever, weekly-opponent and higher-rating win points out, to look at one rule at a time. */
+const rules = { ...DEFAULT_COMPETITION_RULES, week_opponent_points: 0, first_ever_points: 0, upset_win_points: 0 };
 const score = (ms: RatedMatch[], r: CompetitionRules = rules, month = "2027-02") => scoreMonth(month, ms, replay(IDS, ms), r);
 const kinds = (s: Score, week: number, i: number) => s.weeks.find((w) => w.week === week)!.matches[i].parts.map((p) => p.kind);
 
@@ -78,6 +78,21 @@ describe("scoreMonth", () => {
     expect(kinds(s.me, 1, 0)).toEqual(["match", "win"]);
     // The higher-rated player gets no bonus, winning or losing.
     expect(s.strong.weeks.flatMap((w) => w.matches.flatMap((m) => m.parts.map((p) => p.kind)))).not.toContain("upset");
+  });
+
+  it("gives more for beating a higher-rated player: once per opponent, after an earlier loss too, and over the limits", () => {
+    const r = { ...rules, upset_win_points: 3 };
+    const at = (d: number, o: string, won = true) => mk(`${d}${o}`, "me", o, `2027-02-${String(d).padStart(2, "0")}`, won);
+    // Lost, then won twice.
+    const s = score([...january, at(1, "strong", false), at(8, "strong"), at(15, "strong")], r);
+    expect(kinds(s.me, 0, 0)).toEqual(["match", "first", "upset"]);
+    expect(kinds(s.me, 1, 0)).toEqual(["match", "win", "upsetWin"]);
+    expect(kinds(s.me, 2, 0)).toEqual(["match", "win"]);
+    // A first win gives both, even as the week's fourth match.
+    const over = score([...january, at(1, "a"), at(2, "b"), at(3, "c"), at(4, "strong")], r);
+    expect(over.me.weeks[0].matches[3]).toMatchObject({ skipped: "week", points: 5, parts: [{ kind: "upset", points: 2 }, { kind: "upsetWin", points: 3 }] });
+    // Beating someone lower gives nothing more.
+    expect(kinds(s.strong, 0, 0)).toEqual(["match", "win", "first"]);
   });
 
   it("uses start-of-month ratings, and skips provisional players for the higher-rating bonus", () => {
