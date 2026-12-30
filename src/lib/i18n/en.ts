@@ -697,11 +697,11 @@ export const en = {
     },
     admin: {
       tab: "Prizes",
-      nav: { manage: "Prizes & settings", forecast: "Prize simulator" },
+      nav: { manage: "Prizes", settings: "Settings", forecast: "Prize simulator" },
       forecast: {
         intro: "How long it takes to earn each prize, starting from 0 points. It starts from the live settings. Change a number here to see what would happen: nothing is saved.",
         tryIt: "Try other numbers",
-        changed: "These aren't the live settings. To keep them, change them in Prizes & settings.",
+        changed: "These aren't the live settings. To keep them, change them in the Settings tab here.",
         reset: "Back to the live settings",
         typical: "Typical players",
         prize: "Prize",

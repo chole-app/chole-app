@@ -2,7 +2,7 @@
 
 import { Gift, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { Num } from "@/components/num";
@@ -133,18 +133,6 @@ export interface AdminRedemptionRow {
   costIls: number;
   status: "pending" | "delivered" | "cancelled";
   dateLabel: string;
-}
-
-/**
- * The message about a redeemed prize links to ?show=redemptions: go straight to the list. A query and not a
- * #hash, because a hash wouldn't reload the page for an admin who already has it open.
- */
-export function ScrollToRedemptions() {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("show") === "redemptions") ref.current?.parentElement?.scrollIntoView();
-  }, []);
-  return <span ref={ref} hidden />;
 }
 
 export function RedemptionsList({ rows }: { rows: AdminRedemptionRow[] }) {
