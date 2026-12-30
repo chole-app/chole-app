@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
+import { isNextControlFlowError, reloadIfStaleAction } from "@/lib/action-client";
 import { suggestEmailFix } from "@/lib/contact";
 import { sendCode, signOut, verifyCode } from "@/server/actions/auth";
 import { ButtonLoading } from "@/components/ping-pong-loader";
@@ -58,7 +59,16 @@ export function LoginForm({
   const send = () =>
     start(async () => {
       setError(undefined);
-      const r = await sendCode(email);
+      let r: Awaited<ReturnType<typeof sendCode>>;
+      try {
+        r = await sendCode(email);
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        if (reloadIfStaleAction(err)) return;
+        console.error(err);
+        setError("unknown");
+        return;
+      }
       if (r.error && r.error !== "rate_limited") return setError(r.error);
       if (r.error) setError(r.error);
       setStep("code");
@@ -69,7 +79,16 @@ export function LoginForm({
   const verify = (value: string) =>
     start(async () => {
       setError(undefined);
-      const r = await verifyCode(email, value, next);
+      let r: Awaited<ReturnType<typeof verifyCode>>;
+      try {
+        r = await verifyCode(email, value, next);
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        if (reloadIfStaleAction(err)) return;
+        console.error(err);
+        setError("unknown");
+        return;
+      }
       if (r?.error) {
         setError(r.error);
         setCode("");
@@ -144,7 +163,17 @@ export function LoginForm({
             variant="outline"
             className="h-11 w-full"
             disabled={pending}
-            onClick={() => start(() => signOut())}
+            onClick={() =>
+              start(async () => {
+                try {
+                  await signOut();
+                } catch (err) {
+                  if (isNextControlFlowError(err)) throw err;
+                  if (reloadIfStaleAction(err)) return;
+                  console.error(err);
+                }
+              })
+            }
           >
             {t.login.logout}
           </Button>

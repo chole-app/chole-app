@@ -1,6 +1,7 @@
 import type { ActionResult } from "@/server/auth";
 import { adminAvatarCommit, adminAvatarUploadUrls } from "@/server/actions/admin";
 import { avatarCommit, avatarUploadUrls } from "@/server/actions/profile";
+import { reloadIfStaleAction } from "./action-client";
 import { type CropRect, toAvatarWebp, toOriginalWebp } from "./push-client";
 
 /** Photo cache lifetime in seconds: a year, since the photo address carries ?v=<version>. */
@@ -23,7 +24,7 @@ export async function uploadAvatar(
   file: File,
   crop: CropRect,
   { fresh, playerId }: { fresh: boolean; playerId?: string },
-): Promise<ActionResult> {
+): Promise<ActionResult | null> {
   try {
     // Both encodes, the signed URLs and both uploads run at the same time. The full photo is best
     // effort: without it, a later "Edit photo" just starts from the cropped photo.
@@ -39,7 +40,9 @@ export async function uploadAvatar(
     ]);
     if (!res.ok) return { ok: false, error: "unknown" };
     return await (playerId ? adminAvatarCommit(playerId) : avatarCommit());
-  } catch {
+  } catch (err) {
+    if (reloadIfStaleAction(err)) return null;
+    console.error(err);
     return { ok: false, error: "unknown" };
   }
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { reloadIfStaleAction } from "@/lib/action-client";
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
+    if (reloadIfStaleAction(error)) return;
     console.error(error);
   }, [error]);
   return (

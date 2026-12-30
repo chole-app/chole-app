@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { reloadIfStaleAction } from "@/lib/action-client";
+import { errorText } from "@/lib/error-text";
 import { currentSubscription, pushSupport, subscribePush } from "@/lib/push-client";
 import { savePushSubscription } from "@/server/actions/profile";
 import { useT } from "./i18n-provider";
@@ -124,10 +126,11 @@ export function InstallPrompt({ signedIn }: { signedIn: boolean }) {
           return;
         }
         const r = await savePushSubscription(sub);
-        if (!r.ok) return void toast.error(t.common.error);
+        if (!r.ok) return void toast.error(errorText(t, r.error));
         toast.success(t.install.pushOn);
         setState((s) => s && { ...s, push: "done" });
       } catch (e) {
+        if (reloadIfStaleAction(e)) return;
         console.error("push subscribe failed", e);
         toast.error(t.common.error);
       }

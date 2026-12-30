@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { PresentPlayer } from "@/lib/active-now";
 
 // Who is at the club now, shared by every PlayerAvatar, the bar on the ladder and the strip on Today.
@@ -63,7 +63,10 @@ async function refresh(force = false) {
 /** Keeps the list fresh while the app is open and visible. `viewer`: the logged-in player, or nobody. */
 export function ActiveNow({ viewer }: { viewer: string | null }) {
   const path = usePathname();
+  const lastPath = useRef(path);
   useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
     if (viewer) void refresh();
   }, [path, viewer]);
   useEffect(() => {

@@ -60,8 +60,10 @@ import {
   adminSetRole,
   adminUpdatePlayer,
 } from "@/server/actions/admin";
+import { runAction } from "@/lib/action-client";
+import { errorText } from "@/lib/error-text";
+import type { ActionResult } from "@/server/auth";
 import type { AdminPlayer } from "@/server/admin-queries";
-import { errorText } from "../matches/[id]/match-actions";
 
 export function RefreshRatingsButton() {
   const { t } = useT();
@@ -73,7 +75,8 @@ export function RefreshRatingsButton() {
       disabled={pending}
       onClick={() =>
         start(async () => {
-          const r = await adminRefreshRatings();
+          const r = await runAction(() => adminRefreshRatings());
+          if (!r) return;
           if (!r.ok) return void toast.error(errorText(t, r.error));
           toast.success(t.admin.refreshed);
         })
@@ -246,15 +249,18 @@ export function EnterMatch({
                 start(async () => {
                   if (!A || !B || !value.score) return;
                   setError(null);
-                  const r = await adminEnterMatch({
-                    playerA: A.id,
-                    playerB: B.id,
-                    bestOf: value.bestOf,
-                    setsA: value.score[0],
-                    setsB: value.score[1],
-                    games: gamesFrom(value),
-                    playedOn: value.playedOn,
-                  });
+                  const r = await runAction(() =>
+                    adminEnterMatch({
+                      playerA: A.id,
+                      playerB: B.id,
+                      bestOf: value.bestOf,
+                      setsA: value.score![0],
+                      setsB: value.score![1],
+                      games: gamesFrom(value),
+                      playedOn: value.playedOn,
+                    }),
+                  );
+                  if (!r) return;
                   if (!r.ok) return void setError(errorText(t, r.error));
                   toast.success(t.admin.saved);
                   setOpen(false);
@@ -633,11 +639,10 @@ export function PlayersAdmin({
       .map((f) => t.admin.missingField[f])
       .join(", ");
 
-  const act = (
-    fn: () => Promise<{ ok: true } | { ok: false; error: string }>,
-  ) =>
+  const act = (fn: () => Promise<ActionResult<unknown>>) =>
     start(async () => {
-      const r = await fn();
+      const r = await runAction(fn);
+      if (!r) return;
       if (!r.ok) return void toast.error(errorText(t, r.error));
       toast.success(t.admin.saved);
     });
@@ -1041,10 +1046,12 @@ export function PlayersAdmin({
                     }
               }
               onSave={async (v) => {
-                const r =
+                const r = await runAction(() =>
                   editing === "new"
-                    ? await adminAddPlayer(v)
-                    : await adminUpdatePlayer(editing.id, v);
+                    ? adminAddPlayer(v)
+                    : adminUpdatePlayer(editing.id, v),
+                );
+                if (!r) return null;
                 if (!r.ok) return errorText(t, r.error);
                 toast.success(t.admin.saved);
                 setEditing(null);

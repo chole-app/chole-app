@@ -32,6 +32,7 @@ function PhotoButtons({ hasPhoto, onDone }: { hasPhoto: boolean; onDone: () => v
     start(async () => {
       setCropping(null);
       const r = await uploadAvatar(file, crop, { fresh: true });
+      if (!r) return;
       if (!r.ok) return void toast.error(errorText(t, r.error));
       toast.success(t.settings.photoUpdated);
       onDone();

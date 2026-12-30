@@ -38,6 +38,7 @@ export const en = {
     today: "Today",
     yesterday: "Yesterday",
     error: "Something went wrong. Please try again.",
+    sessionExpired: "Your session expired. Please log in again.",
     alreadyUpdated: "This match was already updated.",
     notAllowed: "You can't do that.",
     search: "Search players…",

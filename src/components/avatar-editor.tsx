@@ -65,6 +65,7 @@ export function AvatarEditor({
       const fresh = cropping?.fresh ?? true;
       setCropping(null);
       const r = await uploadAvatar(file, crop, { fresh, playerId: asAdmin ? id : undefined });
+      if (!r) return;
       if (!r.ok) return void toast.error(errorText(r.error));
       toast.success(t.settings.photoUpdated);
     });

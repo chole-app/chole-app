@@ -4,10 +4,12 @@ import { useEffect } from "react";
 import { AppLink as Link } from "@/components/app-link";
 import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
+import { reloadIfStaleAction } from "@/lib/action-client";
 
 export function RouteError({ error, retry }: { error: unknown; retry: () => void }) {
   const { t } = useT();
   useEffect(() => {
+    if (reloadIfStaleAction(error)) return;
     console.error(error);
   }, [error]);
   return (

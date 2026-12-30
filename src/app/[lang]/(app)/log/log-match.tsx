@@ -13,6 +13,8 @@ import { gamesFrom, ScoreFields, type ScoreValue } from "@/components/score-fiel
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { runAction } from "@/lib/action-client";
+import { errorText } from "@/lib/error-text";
 import { matchesQuery } from "@/lib/i18n";
 import { decodeDraft, DRAFT_KEYS, encodeDraft } from "@/lib/log-draft";
 import { type Glicko, toRating, update } from "@/lib/rating/glicko2";
@@ -98,34 +100,29 @@ export function LogMatch({
     [opponents, query],
   );
 
-  const errText = (code: string) =>
-    code === "phone_required"
-      ? t.log.phoneNeeded
-      : ((t.log.errors as Record<string, string>)[code] ?? (code === "already_updated" ? t.common.alreadyUpdated : t.common.error));
+  const errText = (code: string) => (code === "phone_required" ? t.log.phoneNeeded : errorText(t, code));
 
   const submit = (force = false) =>
     start(async () => {
       if (!opp || !value.score) return;
+      const score = value.score;
       setError(null);
       const games = gamesFrom(value);
       const local =
-        validateSetScore(value.bestOf, value.score[0], value.score[1]) ?? validateGames(value.score[0], value.score[1], games);
+        validateSetScore(value.bestOf, score[0], score[1]) ?? validateGames(score[0], score[1], games);
       if (local) { setError(errText(local)); return; }
-      let r: Awaited<ReturnType<typeof logMatch>>;
-      try {
-        r = await logMatch({
+      const r = await runAction(() =>
+        logMatch({
           opponentId: opp.id,
           bestOf: value.bestOf,
-          setsMe: value.score[0],
-          setsOpp: value.score[1],
+          setsMe: score[0],
+          setsOpp: score[1],
           games,
           playedOn: value.playedOn,
           force,
-        });
-      } catch {
-        setError(t.common.error);
-        return;
-      }
+        }),
+      );
+      if (!r) return;
       if (!r.ok) { setError(errText(r.error)); return; }
       if (r.data.kind === "duplicate") {
         setModal({ id: r.data.id, submittedByOpponent: r.data.submittedByOpponent });
@@ -138,19 +135,14 @@ export function LogMatch({
       setQuery("");
       setModal(null);
       // Ping-pong fireworks when the player logging the match won it; they play on over the match page.
-      if (value.score[0] > value.score[1]) startFireworks();
+      if (score[0] > score[1]) startFireworks();
       router.push(localizedPath(locale, `/matches/${r.data.id}`));
     });
 
   const confirmTheirs = (id: string) =>
     start(async () => {
-      let r: Awaited<ReturnType<typeof confirmMatch>>;
-      try {
-        r = await confirmMatch(id);
-      } catch {
-        toast.error(t.common.error);
-        return;
-      }
+      const r = await runAction(() => confirmMatch(id));
+      if (!r) return;
       if (!r.ok) { toast.error(errText(r.error)); return; }
       setModal(null);
       setValueState(blankScore());

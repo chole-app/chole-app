@@ -28,8 +28,9 @@ import {
   adminUpdatePrize,
   type PrizeInput,
 } from "@/server/actions/competition";
+import { runAction } from "@/lib/action-client";
+import { errorText } from "@/lib/error-text";
 import type { ActionResult } from "@/server/auth";
-import { errorText } from "../../matches/[id]/match-actions";
 
 /** Runs an action with a pending flag and a toast; resolves to whether it worked. */
 function useSave() {
@@ -38,7 +39,8 @@ function useSave() {
   const [pending, start] = useTransition();
   const save = (action: () => Promise<ActionResult<unknown>>, done: string = t.admin.saved, onOk?: () => void) =>
     start(async () => {
-      const r = await action();
+      const r = await runAction(action);
+      if (!r) return;
       if (!r.ok) return void toast.error(errorText(t, r.error));
       toast.success(done);
       router.refresh();
@@ -260,7 +262,8 @@ export function PrizeCatalog({
 
   const toggleActive = (prize: PrizeItem, active: boolean) => {
     start(async () => {
-      const r = await adminSetPrizePausedForMonth(prize.id, active);
+      const r = await runAction(() => adminSetPrizePausedForMonth(prize.id, active));
+      if (!r) return;
       if (!r.ok) return void toast.error(errorText(t, r.error));
       toast.success(t.admin.saved);
       router.refresh();
@@ -389,16 +392,20 @@ function PrizeDialog({ prize, onClose }: { prize: PrizeItem | null; onClose: () 
     start(async () => {
       let id = prize?.id;
       if (id) {
-        const res = await adminUpdatePrize(id, input);
+        const res = await runAction(() => adminUpdatePrize(id as string, input));
+        if (!res) return;
         if (!res.ok) return void toast.error(errorText(t, res.error));
       } else {
-        const res = await adminCreatePrize(input);
+        const res = await runAction(() => adminCreatePrize(input));
+        if (!res) return;
         if (!res.ok) return void toast.error(errorText(t, res.error));
         id = res.data.id;
       }
 
       if (pendingBlob && id) {
-        const sign = await adminSignPrizeImageUpload(id);
+        const targetId = id;
+        const sign = await runAction(() => adminSignPrizeImageUpload(targetId));
+        if (!sign) return;
         if (!sign.ok) {
           toast.error(errorText(t, sign.error));
           router.refresh();
@@ -414,14 +421,17 @@ function PrizeDialog({ prize, onClose }: { prize: PrizeItem | null; onClose: () 
           router.refresh();
           return;
         }
-        const commit = await adminCommitPrizeImage(id);
+        const commit = await runAction(() => adminCommitPrizeImage(targetId));
+        if (!commit) return;
         if (!commit.ok) {
           toast.error(errorText(t, commit.error));
           router.refresh();
           return;
         }
       } else if (removeExistingImage && id && prize?.imagePath) {
-        const rem = await adminRemovePrizeImage(id);
+        const targetId = id;
+        const rem = await runAction(() => adminRemovePrizeImage(targetId));
+        if (!rem) return;
         if (!rem.ok) {
           toast.error(errorText(t, rem.error));
           router.refresh();
@@ -438,7 +448,8 @@ function PrizeDialog({ prize, onClose }: { prize: PrizeItem | null; onClose: () 
   const handleArchive = () => {
     if (!prize) return;
     start(async () => {
-      const res = await adminArchivePrize(prize.id, true);
+      const res = await runAction(() => adminArchivePrize(prize.id, true));
+      if (!res) return;
       if (!res.ok) return void toast.error(errorText(t, res.error));
       toast.success(f.archived);
       router.refresh();

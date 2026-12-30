@@ -8,10 +8,11 @@ import { useT } from "@/components/i18n-provider";
 import { Num } from "@/components/num";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { runAction } from "@/lib/action-client";
 import { evaluatePrize, type PrizeItem } from "@/lib/competition";
+import { errorText } from "@/lib/error-text";
 import { cn } from "@/lib/utils";
 import { redeemPrize } from "@/server/actions/competition";
-import { errorText } from "../matches/[id]/match-actions";
 
 interface Props {
   prizes: PrizeItem[];
@@ -50,7 +51,8 @@ export function PrizeStoreClient({
     if (!selected) return;
     const prize = selected;
     start(async () => {
-      const res = await redeemPrize(prize.id);
+      const res = await runAction(() => redeemPrize(prize.id));
+      if (!res) return;
       if (!res.ok) {
         toast.error(errorText(t, res.error));
         return;

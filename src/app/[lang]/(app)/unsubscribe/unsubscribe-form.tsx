@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
+import { isNextControlFlowError, reloadIfStaleAction } from "@/lib/action-client";
 import { unfollowByLink } from "@/server/actions/follow";
 import { unsubscribeEmail } from "@/server/actions/unsubscribe";
 
@@ -28,8 +29,15 @@ export function UnsubscribeForm({ playerId, token, kind }: { playerId: string; t
         disabled={pending}
         onClick={() =>
           start(async () => {
-            const r = await unsubscribeEmail(playerId, token, kind);
-            setState(r.ok ? "done" : "invalid");
+            try {
+              const r = await unsubscribeEmail(playerId, token, kind);
+              setState(r.ok ? "done" : "invalid");
+            } catch (err) {
+              if (isNextControlFlowError(err)) throw err;
+              if (reloadIfStaleAction(err)) return;
+              console.error(err);
+              setState("invalid");
+            }
           })
         }
       >
@@ -53,8 +61,15 @@ export function UnfollowForm({ followerId, followedId, token, name }: { follower
         disabled={pending}
         onClick={() =>
           start(async () => {
-            const r = await unfollowByLink(followerId, followedId, token);
-            setState(r.ok ? "done" : "invalid");
+            try {
+              const r = await unfollowByLink(followerId, followedId, token);
+              setState(r.ok ? "done" : "invalid");
+            } catch (err) {
+              if (isNextControlFlowError(err)) throw err;
+              if (reloadIfStaleAction(err)) return;
+              console.error(err);
+              setState("invalid");
+            }
           })
         }
       >

@@ -5,8 +5,9 @@ import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { runAction } from "@/lib/action-client";
+import { errorText } from "@/lib/error-text";
 import type { ActionResult } from "@/server/auth";
-import { errorText } from "../../matches/[id]/match-actions";
 
 /** One whole-number setting. `save` is a Server Action bound to its key. */
 export function NumberSettingForm({
@@ -40,7 +41,8 @@ export function NumberSettingForm({
         e.preventDefault();
         if (!valid) return void toast.error(t.admin.invalidNumber(min, max));
         start(async () => {
-          const r = await save(parsed);
+          const r = await runAction(() => save(parsed));
+          if (!r) return;
           if (!r.ok) {
             return void toast.error(r.error === "invalid_number" ? t.admin.invalidNumber(min, max) : errorText(t, r.error));
           }

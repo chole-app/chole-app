@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { isNextControlFlowError, reloadIfStaleAction } from "@/lib/action-client";
 import { confirmMatch, confirmMatches, disputeMatch } from "@/server/actions/match";
 import { errorText } from "./[id]/match-actions";
 
@@ -47,7 +48,10 @@ export function PendingActions({
         }
         toast.error(errorText(t, r.error));
         router.refresh();
-      } catch {
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        if (reloadIfStaleAction(err)) return;
+        console.error(err);
         toast.error(t.common.error);
         router.refresh();
       } finally {
@@ -68,7 +72,10 @@ export function PendingActions({
         }
         toast.error(errorText(t, r.error));
         router.refresh();
-      } catch {
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        if (reloadIfStaleAction(err)) return;
+        console.error(err);
         toast.error(t.common.error);
         router.refresh();
       } finally {
@@ -92,7 +99,10 @@ export function PendingActions({
         }
         toast.error(errorText(t, r.error));
         router.refresh();
-      } catch {
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        if (reloadIfStaleAction(err)) return;
+        console.error(err);
         toast.error(t.common.error);
         router.refresh();
       } finally {

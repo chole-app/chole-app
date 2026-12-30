@@ -5,6 +5,8 @@ import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
+import { runAction } from "@/lib/action-client";
+import { errorText } from "@/lib/error-text";
 import { setFollow } from "@/server/actions/follow";
 
 /** Follow / Following: get a notification whenever this player wins or loses a match. */
@@ -26,15 +28,12 @@ export function FollowButton({ playerId, name, following }: { playerId: string; 
         start(async () => {
           const next = !on;
           setOn(next);
-          try {
-            const r = await setFollow(playerId, next);
-            if (!r.ok) return void toast.error(t.common.error);
-            if (!next) toast.success(t.follow.unfollowed(name));
-            else if (r.data.reachable) toast.success(t.follow.followed(name));
-            else toast.warning(t.follow.unreachable);
-          } catch {
-            toast.error(t.common.error);
-          }
+          const r = await runAction(() => setFollow(playerId, next));
+          if (!r) return;
+          if (!r.ok) return void toast.error(errorText(t, r.error));
+          if (!next) toast.success(t.follow.unfollowed(name));
+          else if (r.data.reachable) toast.success(t.follow.followed(name));
+          else toast.warning(t.follow.unreachable);
         })
       }
     >

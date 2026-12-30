@@ -20,32 +20,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import type { Dict } from "@/lib/i18n";
+import { isNextControlFlowError, reloadIfStaleAction, runAction } from "@/lib/action-client";
+import { errorText } from "@/lib/error-text";
 import type { BestOf, GameScore } from "@/lib/validation/match";
 import { adminEditMatch, adminMatchTransition } from "@/server/actions/admin";
 import { cancelMatch, confirmMatch, disputeMatch, editMatch } from "@/server/actions/match";
 
-export function errorText(t: Dict, code: string) {
-  if (code === "already_updated") return t.common.alreadyUpdated;
-  if (code === "dispute_closed") return t.matches.disputeClosed;
-  if (code === "not_allowed" || code === "not_admin") return t.common.notAllowed;
-  if (code === "last_admin") return t.admin.lastAdmin;
-  if (code === "email_taken") return t.admin.emailTaken;
-  if (code === "both_logins") return t.admin.bothLogins;
-  if (code === "email_locked") return t.admin.emailLocked;
-  if (code === "phone_required") return t.welcome.phoneRequired;
-  if (code === "invalid_phone") return t.welcome.invalidPhone;
-  if (code === "invalid_email") return t.login.invalidEmail;
-  if (code === "name_required") return t.welcome.nameRequired;
-  if (code === "prize_unavailable") return t.competition.errors.prizeUnavailable;
-  if (code === "budget_exhausted") return t.competition.errors.budgetExhausted;
-  if (code === "out_of_stock") return t.competition.errors.outOfStock;
-  if (code === "user_year_limit") return t.competition.errors.userYearLimit;
-  if (code === "user_lifetime_limit") return t.competition.errors.userLifetimeLimit;
-  if (code === "insufficient_points") return t.competition.errors.insufficientPoints;
-  if (code === "upload_missing") return t.competition.errors.uploadMissing;
-  return (t.log.errors as Record<string, string>)[code] ?? t.common.error;
-}
+export { errorText };
 
 interface MatchFields {
   bestOf: BestOf;
@@ -132,7 +113,10 @@ function usePlayerAction() {
       let r: { ok: boolean; error?: string };
       try {
         r = await fn();
-      } catch {
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        if (reloadIfStaleAction(err)) return;
+        console.error(err);
         toast.error(t.common.error);
         router.refresh();
         return;
@@ -307,14 +291,18 @@ export function PlayerMatchActions({
           b={opponent}
           today={today}
           onSave={async (v) => {
-            if (!v.score) return null;
-            const r = await editMatch(matchId, {
-              bestOf: v.bestOf,
-              setsMe: v.score[0],
-              setsOpp: v.score[1],
-              games: gamesFrom(v),
-              playedOn: v.playedOn,
-            });
+            const score = v.score;
+            if (!score) return null;
+            const r = await runAction(() =>
+              editMatch(matchId, {
+                bestOf: v.bestOf,
+                setsMe: score[0],
+                setsOpp: score[1],
+                games: gamesFrom(v),
+                playedOn: v.playedOn,
+              }),
+            );
+            if (!r) return null;
             if (!r.ok) return errorText(t, r.error);
             toast.success(t.admin.saved);
             return null;
@@ -354,7 +342,10 @@ export function AdminMatchActions({
       let r: Awaited<ReturnType<typeof adminMatchTransition>>;
       try {
         r = await adminMatchTransition(matchId, kind);
-      } catch {
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        if (reloadIfStaleAction(err)) return;
+        console.error(err);
         toast.error(t.common.error);
         router.refresh();
         return;
@@ -400,14 +391,18 @@ export function AdminMatchActions({
           today={today}
           minDate="2000-01-01"
           onSave={async (v) => {
-            if (!v.score) return null;
-            const r = await adminEditMatch(matchId, {
-              bestOf: v.bestOf,
-              setsA: v.score[0],
-              setsB: v.score[1],
-              games: gamesFrom(v),
-              playedOn: v.playedOn,
-            });
+            const score = v.score;
+            if (!score) return null;
+            const r = await runAction(() =>
+              adminEditMatch(matchId, {
+                bestOf: v.bestOf,
+                setsA: score[0],
+                setsB: score[1],
+                games: gamesFrom(v),
+                playedOn: v.playedOn,
+              }),
+            );
+            if (!r) return null;
             if (!r.ok) return errorText(t, r.error);
             toast.success(t.admin.saved);
             return null;

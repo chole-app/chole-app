@@ -37,6 +37,7 @@ export const he: Dict = {
     today: "היום",
     yesterday: "אתמול",
     error: "משהו השתבש. נסו שוב.",
+    sessionExpired: "פג תוקף ההתחברות. נא להתחבר מחדש.",
     alreadyUpdated: "המשחק הזה כבר עודכן.",
     notAllowed: "אין לך הרשאה לפעולה הזו.",
     search: "חיפוש שחקנים…",

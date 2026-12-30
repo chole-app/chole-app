@@ -11,12 +11,13 @@ import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { runAction } from "@/lib/action-client";
+import { errorText } from "@/lib/error-text";
 import { matchesQuery } from "@/lib/i18n";
 import { localizedPath } from "@/lib/site";
 import { useUrlString } from "@/lib/url-state";
 import { adminMatchTransition } from "@/server/actions/admin";
 import type { MatchStatus, PublicMatch } from "@/server/queries";
-import { errorText } from "../matches/[id]/match-actions";
 import { Score } from "@/components/score";
 
 type Transition = Parameters<typeof adminMatchTransition>[1];
@@ -73,7 +74,8 @@ export function QuickActions({
           disabled={pending}
           onClick={() =>
             start(async () => {
-              const r = await adminMatchTransition(id, kind);
+              const r = await runAction(() => adminMatchTransition(id, kind));
+              if (!r) return;
               if (r.ok) return void toast.success(t.admin.saved);
               // On success the action's response already carries the updated page.
               toast.error(errorText(t, r.error));

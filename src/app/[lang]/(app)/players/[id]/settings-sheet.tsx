@@ -24,6 +24,12 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import {
+  isNextControlFlowError,
+  reloadIfStaleAction,
+  runAction,
+} from "@/lib/action-client";
+import { errorText } from "@/lib/error-text";
+import {
   currentSubscription,
   pushSupport,
   type PushSupport,
@@ -40,7 +46,6 @@ import {
   setTextSize,
   updateMyProfile,
 } from "@/server/actions/profile";
-import { errorText } from "../../matches/[id]/match-actions";
 
 export interface FollowedPlayer {
   id: string;
@@ -123,11 +128,14 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
 
   const save = () =>
     start(async () => {
-      const r = await updateMyProfile({
-        displayName: nameEn,
-        displayNameHe: nameHe,
-        phone,
-      });
+      const r = await runAction(() =>
+        updateMyProfile({
+          displayName: nameEn,
+          displayNameHe: nameHe,
+          phone,
+        }),
+      );
+      if (!r) return;
       if (!r.ok) return void toast.error(errorText(t, r.error));
       toast.success(t.settings.saved);
     });
@@ -136,7 +144,8 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
 
   const remove = () =>
     start(async () => {
-      const r = await avatarRemove();
+      const r = await runAction(() => avatarRemove());
+      if (!r) return;
       if (!r.ok) return void toast.error(errorText(t, r.error));
       toast.success(t.settings.photoRemoved);
     });
@@ -149,12 +158,16 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
           setSupport(pushSupport());
           return;
         }
-        const r = await savePushSubscription(sub);
-        if (!r.ok) return void toast.error(t.common.error);
+        const r = await runAction(() => savePushSubscription(sub));
+        if (!r) return;
+        if (!r.ok) return void toast.error(errorText(t, r.error));
         setPushOn(true);
       } else {
         const endpoint = await unsubscribePush();
-        if (endpoint) await deletePushSubscription(endpoint);
+        if (endpoint) {
+          const r = await runAction(() => deletePushSubscription(endpoint));
+          if (!r) return;
+        }
         setPushOn(false);
       }
     });
@@ -166,11 +179,12 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
     setSize(size);
     applyTextSize(size);
     start(async () => {
-      const r = await setTextSize(size);
+      const r = await runAction(() => setTextSize(size));
+      if (!r) return;
       if (!r.ok) {
         setSize(before);
         applyTextSize(before);
-        toast.error(t.common.error);
+        toast.error(errorText(t, r.error));
       }
     });
   };
@@ -178,10 +192,11 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
   const toggleEmail = (on: boolean) =>
     start(async () => {
       setEmailOn(on);
-      const r = await setEmailNotifications(on);
+      const r = await runAction(() => setEmailNotifications(on));
+      if (!r) return;
       if (!r.ok) {
         setEmailOn(!on);
-        toast.error(t.common.error);
+        toast.error(errorText(t, r.error));
       }
     });
 
@@ -189,17 +204,25 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
     start(async () => {
       const set = kind === "matches" ? setAdminMatchesOn : setAdminOn;
       set(on);
-      const r = await setAdminEmails(kind, on);
+      const r = await runAction(() => setAdminEmails(kind, on));
+      if (!r) return;
       if (!r.ok) {
         set(!on);
-        toast.error(t.common.error);
+        toast.error(errorText(t, r.error));
       }
     });
 
   const doSignOut = () =>
     start(async () => {
       const endpoint = await unsubscribePush().catch(() => null);
-      await signOut(endpoint);
+      try {
+        await signOut(endpoint);
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        if (reloadIfStaleAction(err)) return;
+        console.error(err);
+        toast.error(t.common.error);
+      }
     });
 
   const nameFields = [

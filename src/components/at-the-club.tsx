@@ -9,8 +9,10 @@ import { useT } from "@/components/i18n-provider";
 import { Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
+import { runAction } from "@/lib/action-client";
 import type { PresentPlayer } from "@/lib/active-now";
 import { clubTime } from "@/lib/dates";
+import { errorText } from "@/lib/error-text";
 import { cn } from "@/lib/utils";
 import { setHere } from "@/server/actions/presence";
 
@@ -57,13 +59,10 @@ export function AtTheClub({ meId, initial }: { meId: string; initial: PresentPla
   const list = mine ? [mine, ...present.filter((p) => p !== mine)] : present;
   const toggle = () =>
     start(async () => {
-      try {
-        const r = await setHere(!mine);
-        if (r.ok) setPresent(r.data);
-        else toast.error(t.common.error);
-      } catch {
-        toast.error(t.common.error);
-      }
+      const r = await runAction(() => setHere(!mine));
+      if (!r) return;
+      if (r.ok) setPresent(r.data);
+      else toast.error(errorText(t, r.error));
     });
   return (
     <section className="space-y-3 rounded-xl border bg-card px-3.5 py-3">
