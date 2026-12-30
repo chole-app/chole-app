@@ -12,6 +12,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[lang]/adm
     { href: "/admin", label: t.admin.matches },
     { href: "/admin/players", label: t.admin.players },
     { href: "/admin/prizes", label: t.competition.admin.tab },
+    { href: "/admin/night", label: t.admin.clubNight.title },
     { href: "/admin/log", label: t.admin.log },
     { href: "/admin/settings", label: t.admin.settings },
   ];

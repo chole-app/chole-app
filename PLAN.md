@@ -410,7 +410,7 @@ Each event goes out as push to every device of the player. **"Email" events go b
   - Every email has an unsubscribe link: a page that asks first (link scanners open links), signed with an HMAC of the player id (`EMAIL_TOKEN_SECRET`, else `CRON_SECRET`). The `List-Unsubscribe` header points at a one-click `POST /api/unsubscribe`.
   - Resend free tier: 3,000 a month, 100 a day; email only goes to players push didn't reach.
 - **CholeX night reminder** (`src/server/club-night.ts`, date rules in `src/lib/club-night.ts`):
-  - Goes to every active player who has logged in, unless they turned it off. Admin → Settings has the on/off switch, the start time it mentions, and the next four Mondays to skip (`club_night`, `club_night_skips`).
+  - Goes to every active player who has logged in, unless they turned it off. Admin → CholeX night has the on/off switch, the start time it mentions, and the next four Mondays to skip (`club_night`, `club_night_skips`).
   - Vercel Hobby crons run at any minute of a UTC hour and have no time zone, so there are two Monday runs (08:xx and 09:xx UTC). The handler sends only when it is 11:xx or 12:xx at the club: normally 11:00–12:00, with a 12:xx backup in summer only.
   - `club_night.last_sent_on` is claimed atomically before sending, so a second run or a duplicate cron call sends nothing.
   - The push expires at the start time, and at most 60 reminder emails go out, to leave room for login codes.

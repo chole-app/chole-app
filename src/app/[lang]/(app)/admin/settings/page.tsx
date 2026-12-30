@@ -1,18 +1,14 @@
-import { upcomingMondays } from "@/lib/club-night";
 import { adminSetClubSetting } from "@/server/actions/admin";
 import { requireAdminPage } from "@/server/auth";
 import { readClubDetails } from "@/server/club-details";
-import { readClubNight } from "@/server/club-night";
 import { getT } from "@/server/i18n";
 import { getClubRules } from "@/server/queries";
 import { ClubDetailsForm } from "./club-details-form";
-import { ClubNightForm } from "./club-night-form";
 import { NumberSettingForm } from "./settings-form";
 
 export default async function AdminSettingsPage() {
   await requireAdminPage("/admin/settings");
-  const [{ t }, rules, details, night] = await Promise.all([getT(), getClubRules(), readClubDetails(), readClubNight()]);
-  const mondays = upcomingMondays(new Date(), night.lastSentOn).map((day) => ({ day, on: !night.skips.includes(day) }));
+  const [{ t }, rules, details] = await Promise.all([getT(), getClubRules(), readClubDetails()]);
   const settings = [
     {
       key: "provisional_matches" as const,
@@ -103,10 +99,6 @@ export default async function AdminSettingsPage() {
           </section>
         ))}
       </div>
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-muted-foreground">{t.admin.clubNight.title}</h2>
-        <ClubNightForm enabled={night.enabled} startTime={night.startTime} days={mondays} />
-      </section>
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground">{t.admin.clubDetails.title}</h2>
         <ClubDetailsForm details={details} />
