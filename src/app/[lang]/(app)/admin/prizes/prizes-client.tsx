@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import type { PrizeItem } from "@/lib/competition";
+import { pointsFor, type PrizeItem } from "@/lib/competition";
 import { isIsoMonth } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
@@ -248,10 +248,12 @@ export function PrizeCatalog({
   prizes,
   currentMonth,
   monthlyUsed,
+  ilsPerPoint,
 }: {
   prizes: PrizeItem[];
   currentMonth: string;
   monthlyUsed: Record<string, number>;
+  ilsPerPoint: number;
 }) {
   const { t, locale } = useT();
   const router = useRouter();
@@ -322,6 +324,7 @@ export function PrizeCatalog({
       {editing !== null && (
         <PrizeDialog
           prize={editing === "new" ? null : editing}
+          ilsPerPoint={ilsPerPoint}
           onClose={() => setEditing(null)}
         />
       )}
@@ -329,7 +332,7 @@ export function PrizeCatalog({
   );
 }
 
-function PrizeDialog({ prize, onClose }: { prize: PrizeItem | null; onClose: () => void }) {
+function PrizeDialog({ prize, ilsPerPoint, onClose }: { prize: PrizeItem | null; ilsPerPoint: number; onClose: () => void }) {
   const { t } = useT();
   const router = useRouter();
   const a = t.competition.admin;
@@ -339,7 +342,6 @@ function PrizeDialog({ prize, onClose }: { prize: PrizeItem | null; onClose: () 
   const [nameHe, setNameHe] = useState(prize?.nameHe ?? "");
   const [descriptionEn, setDescriptionEn] = useState(prize?.descriptionEn ?? "");
   const [descriptionHe, setDescriptionHe] = useState(prize?.descriptionHe ?? "");
-  const [pointsCost, setPointsCost] = useState(String(prize?.pointsCost ?? 50));
   const [costIls, setCostIls] = useState(String(prize?.costIls ?? 10));
   const [monthlyLimit, setMonthlyLimit] = useState(prize?.monthlyLimit !== null && prize?.monthlyLimit !== undefined ? String(prize.monthlyLimit) : "");
   const [perUserYearLimit, setPerUserYearLimit] = useState(prize?.perUserYearLimit !== null && prize?.perUserYearLimit !== undefined ? String(prize.perUserYearLimit) : "");
@@ -381,7 +383,6 @@ function PrizeDialog({ prize, onClose }: { prize: PrizeItem | null; onClose: () 
       nameHe: nameHe.trim(),
       descriptionEn: descriptionEn.trim(),
       descriptionHe: descriptionHe.trim(),
-      pointsCost: Number(pointsCost),
       costIls: Number(costIls),
       monthlyLimit: toIntOrNull(monthlyLimit),
       perUserYearLimit: toIntOrNull(perUserYearLimit),
@@ -486,16 +487,11 @@ function PrizeDialog({ prize, onClose }: { prize: PrizeItem | null; onClose: () 
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1">
-              <span className="font-medium">{f.pointsCost}</span>
-              <Input type="number" min={1} max={100000} required value={pointsCost} onChange={(e) => setPointsCost(e.target.value)} dir="ltr" />
-            </label>
-            <label className="space-y-1">
-              <span className="font-medium">{f.costIls}</span>
-              <Input type="number" min={0} max={100000} required value={costIls} onChange={(e) => setCostIls(e.target.value)} dir="ltr" />
-            </label>
-          </div>
+          <label className="block space-y-1">
+            <span className="font-medium">{f.costIls}</span>
+            <Input type="number" min={1} max={100000} required value={costIls} onChange={(e) => setCostIls(e.target.value)} dir="ltr" />
+            <span className="block text-xs text-muted-foreground">{Number(costIls) >= 1 ? f.pointsFromIls(pointsFor(Number(costIls), ilsPerPoint)) : null}</span>
+          </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1">

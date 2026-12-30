@@ -1,8 +1,8 @@
 import { monthName } from "@/components/competition";
-import { COMPETITION_NUMBERS } from "@/lib/competition";
+import { COMPETITION_NUMBERS, ILS_PER_POINT } from "@/lib/competition";
 import { clubToday, monthOf } from "@/lib/dates";
 import { formatDay, nameIn } from "@/lib/i18n";
-import { adminSetCompetitionNumber } from "@/server/actions/competition";
+import { adminSetCompetitionNumber, adminSetIlsPerPoint } from "@/server/actions/competition";
 import { requireAdminPage } from "@/server/auth";
 import { getPrizes, getRedemptions, readCompetitionConfig } from "@/server/competition";
 import { getT } from "@/server/i18n";
@@ -85,6 +85,16 @@ export default async function AdminCompetitionPage() {
         <Setting title={a.firstMonth} hint={a.firstMonthHint}>
           <FirstMonthForm month={config.first_month} />
         </Setting>
+        <Setting title={a.ilsPerPoint} hint={a.ilsPerPointHint}>
+          <NumberSettingForm
+            save={adminSetIlsPerPoint}
+            value={config.ils_per_point}
+            min={ILS_PER_POINT.min}
+            max={ILS_PER_POINT.max}
+            decimals={2}
+            label={a.ilsPerPoint}
+          />
+        </Setting>
         <section className="space-y-2 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <h3 className="text-sm font-medium">{a.budget}</h3>
@@ -122,7 +132,7 @@ export default async function AdminCompetitionPage() {
       </section>
 
       <section className="space-y-2">
-        <PrizeCatalog prizes={prizes} currentMonth={currentMonth} monthlyUsed={monthlyUsed} />
+        <PrizeCatalog prizes={prizes} currentMonth={currentMonth} monthlyUsed={monthlyUsed} ilsPerPoint={config.ils_per_point} />
       </section>
 
       <p className="text-xs leading-snug text-muted-foreground">{a.settingsHint}</p>

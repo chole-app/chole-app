@@ -3,6 +3,8 @@ import {
   type CompetitionRules,
   DEFAULT_COMPETITION_RULES,
   evaluatePrize,
+  isIlsPerPoint,
+  pointsFor,
   type Score,
   scoreMonth,
   scoreYear,
@@ -166,6 +168,13 @@ describe("scoreYear and evaluatePrize", () => {
     expect(spendablePoints("me", year(ms), year([old]))).toBe(7);
     expect(spendablePoints("me", year(ms), year(ms))).toBe(14);
     expect(spendablePoints("me", year(ms), year([]))).toBe(0);
+  });
+
+  it("prices prizes from the value of a point, in whole agorot", () => {
+    expect([10, 20, 50, 100, 160].map((ils) => pointsFor(ils, 0.2))).toEqual([50, 100, 250, 500, 800]);
+    expect(pointsFor(1, 10)).toBe(1);
+    for (const ok of [0.01, 0.07, 0.2, 0.29, 0.57, 1.15, 10]) expect(isIlsPerPoint(ok), String(ok)).toBe(true);
+    for (const bad of [0, -0.2, 0.005, 0.125, 10.01, NaN, Infinity]) expect(isIlsPerPoint(bad), String(bad)).toBe(false);
   });
 
   it("evaluates prize availability against all limits", () => {

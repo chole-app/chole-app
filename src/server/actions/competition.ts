@@ -7,6 +7,7 @@ import {
   COMPETITION_NUMBER_KEYS,
   COMPETITION_NUMBERS,
   type CompetitionNumber,
+  isIlsPerPoint,
   spendablePoints,
 } from "@/lib/competition";
 import { clubToday, isIsoMonth, monthOf } from "@/lib/dates";
@@ -33,6 +34,16 @@ export async function adminSetCompetitionNumber(key: CompetitionNumber, n: numbe
     const { min, max } = COMPETITION_NUMBERS[key];
     if (!Number.isInteger(n) || n < min || n > max) throw new ActionError("invalid_number");
     await save(me, key, n);
+    return undefined;
+  });
+}
+
+/** What one point is worth in shekels. The database reprices every prize in the same transaction. */
+export async function adminSetIlsPerPoint(n: number): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requireAdmin();
+    if (typeof n !== "number" || !isIlsPerPoint(n)) throw new ActionError("invalid_number");
+    await save(me, "ils_per_point", n);
     return undefined;
   });
 }
@@ -137,8 +148,7 @@ const prizeInputSchema = z.object({
   nameHe: z.string().trim().min(1).max(120),
   descriptionEn: z.string().trim().max(400).default(""),
   descriptionHe: z.string().trim().max(400).default(""),
-  costIls: z.number().int().min(0).max(100000),
-  pointsCost: z.number().int().min(1).max(100000),
+  costIls: z.number().int().min(1).max(100000),
   monthlyLimit: z.number().int().min(0).max(10000).nullable(),
   perUserYearLimit: z.number().int().min(1).max(1000).nullable(),
   perUserLifetimeLimit: z.number().int().min(1).max(1000).nullable(),
@@ -157,7 +167,6 @@ function parsePrizeInput(input: PrizeInput) {
     description_en: v.descriptionEn,
     description_he: v.descriptionHe,
     cost_ils: v.costIls,
-    points_cost: v.pointsCost,
     monthly_limit: v.monthlyLimit,
     per_user_year_limit: v.perUserYearLimit,
     per_user_lifetime_limit: v.perUserLifetimeLimit,

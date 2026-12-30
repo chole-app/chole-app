@@ -24,7 +24,7 @@ import { getRatings, type PublicPlayer, type Ratings, toRated } from "./queries"
 
 export const COMPETITION_TAG = "competition";
 
-const COLUMNS = ["visible", "first_month", "excluded_players", "month_rules", ...COMPETITION_NUMBER_KEYS].join(", ");
+const COLUMNS = ["visible", "first_month", "excluded_players", "ils_per_point", "month_rules", ...COMPETITION_NUMBER_KEYS].join(", ");
 
 export async function readCompetitionConfig(): Promise<CompetitionConfig> {
   const { data, error } = await db().from("competition_settings").select(COLUMNS).single();

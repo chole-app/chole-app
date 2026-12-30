@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { COMPETITION_NUMBER_KEYS, COMPETITION_NUMBERS } from "@/lib/competition";
+import { COMPETITION_NUMBER_KEYS, COMPETITION_NUMBERS, ILS_PER_POINT, pointsFor } from "@/lib/competition";
 import { dbAvailable, sqlRollback as psql } from "./psql";
 
 // The competition's tables and server code against the local Supabase stack.
@@ -49,6 +49,27 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
     }
   });
 
+  it("a new value of a point reprices every prize like the admin form shows, and keeps finished months as they are", async () => {
+    const { min, max, def } = ILS_PER_POINT;
+    expect(psql("select column_default from information_schema.columns where column_name='ils_per_point';")).toContain(String(def));
+    for (const bad of [0, max + 1]) {
+      const { error } = await db().from("competition_settings").update({ ils_per_point: bad }).eq("id", true);
+      expect(error?.code, String(bad)).toBe("23514");
+    }
+    for (const rate of [min, 0.13, def, 0.29, 0.4, max]) {
+      const out = psql(`
+        update public.competition_settings set month_rules = '{}', ils_per_point = 1;
+        insert into public.prizes (name_en, name_he, cost_ils, points_cost) values ('Test Prize Rate', 'בדיקה', 1, 999), ('Test Prize Rate', 'בדיקה', 77, 999);
+        update public.competition_settings set ils_per_point = ${rate};
+        select 'price:' || cost_ils || '=' || points_cost from public.prizes;
+        select 'months:' || month_rules::text from public.competition_settings;`);
+      const prices = [...out.matchAll(/price:(\d+)=(\d+)/g)];
+      expect(prices.length).toBeGreaterThanOrEqual(2);
+      for (const [, ils, points] of prices) expect(Number(points), `₪${ils} at ${rate}`).toBe(pointsFor(Number(ils), rate));
+      expect(out).toContain("months:{}");
+    }
+  });
+
   it("keeps the old scoring values for finished months, once, when one changes", () => {
     const out = psql(`
       update public.competition_settings set first_month = to_char((now() at time zone 'Asia/Jerusalem') - interval '2 months', 'YYYY-MM'), week_points = 5, month_rules = '{}';
@@ -86,13 +107,12 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
         name_en: "Test Prize Drink",
         name_he: "בדיקה משקה",
         cost_ils: 200,
-        points_cost: 30,
         monthly_limit: 2,
         per_user_year_limit: 1,
         per_user_lifetime_limit: null,
         sort_order: 999,
       })
-      .select("id")
+      .select("id, points_cost")
       .single();
     expect(e1).toBeNull();
 
@@ -102,7 +122,6 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
         name_en: "Test Prize Shirt",
         name_he: "בדיקה חולצה",
         cost_ils: 150,
-        points_cost: 40,
         monthly_limit: 5,
         per_user_year_limit: null,
         per_user_lifetime_limit: 1,
@@ -112,13 +131,18 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
       .single();
     expect(e2).toBeNull();
 
+    // The points price always follows the shekel value
+    const { ils_per_point } = await readCompetitionConfig();
+    const { data: prices } = await db().from("prizes").select("cost_ils, points_cost");
+    for (const p of prices!) expect(p.points_cost).toBe(pointsFor(p.cost_ils, ils_per_point));
+
     // Insufficient points
     const lowPts = await db().rpc("redeem_prize", {
       p_player_id: p1,
       p_prize_id: drink!.id,
       p_month: "2098-04",
       p_year: 2098,
-      p_earned_points: 20,
+      p_earned_points: drink!.points_cost - 1,
       p_merged_player_ids: [p1, p1Old],
     });
     expect(lowPts.error?.message).toBe("insufficient_points");
@@ -129,7 +153,7 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
       p_prize_id: drink!.id,
       p_month: "2098-04",
       p_year: 2098,
-      p_earned_points: 100,
+      p_earned_points: 5000,
       p_merged_player_ids: [p1, p1Old],
     });
     expect(ok1.error).toBeNull();
@@ -141,7 +165,7 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
       p_prize_id: drink!.id,
       p_month: "2098-05",
       p_year: 2098,
-      p_earned_points: 100,
+      p_earned_points: 5000,
       p_merged_player_ids: [p1, p1Old],
     });
     expect(yrLim.error?.message).toBe("user_year_limit");
@@ -152,7 +176,7 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
       p_prize_id: shirt!.id,
       p_month: "2098-04",
       p_year: 2098,
-      p_earned_points: 100,
+      p_earned_points: 5000,
       p_merged_player_ids: [p1, p1Old],
     });
     expect(overBudget.error?.message).toBe("budget_exhausted");
@@ -171,7 +195,7 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
       p_prize_id: shirt!.id,
       p_month: "2098-04",
       p_year: 2098,
-      p_earned_points: 100,
+      p_earned_points: 5000,
       p_merged_player_ids: [p1, p1Old],
     });
     expect(ok2.error).toBeNull();
@@ -182,7 +206,7 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
       p_prize_id: shirt!.id,
       p_month: "2098-06",
       p_year: 2099,
-      p_earned_points: 100,
+      p_earned_points: 5000,
       p_merged_player_ids: [p1, p1Old],
     });
     expect(lifeLim.error?.message).toBe("user_lifetime_limit");
@@ -194,7 +218,7 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
       p_prize_id: drink!.id,
       p_month: "2098-04",
       p_year: 2098,
-      p_earned_points: 100,
+      p_earned_points: 5000,
       p_merged_player_ids: [p1, p1Old],
     });
     expect(paused.error?.message).toBe("prize_unavailable");

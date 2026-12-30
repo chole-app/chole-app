@@ -31,6 +31,8 @@ export interface CompetitionConfig extends CompetitionRules {
   first_month: string;
   /** Club staff: don't compete, but matches against them count. */
   excluded_players: string[];
+  /** What one point is worth in shekels: sets every prize's price in points. */
+  ils_per_point: number;
   /** Finished months keep the scoring values they had ('YYYY-MM' → values), filled in by the database. */
   month_rules: MonthRules;
 }
@@ -244,6 +246,17 @@ export function yearlyStandings(
     )
     .map((s, i) => ({ ...s, place: i + 1 }));
 }
+
+/** What one point is worth in shekels: the allowed range (the database checks the same bounds) and the default. */
+export const ILS_PER_POINT = { min: 0.01, max: 10, def: 0.2 } as const;
+
+/** Whole agorot only. Rounded, because 0.29 * 100 isn't exactly 29. */
+export const isIlsPerPoint = (n: number): boolean =>
+  Number.isFinite(n) && n >= ILS_PER_POINT.min && n <= ILS_PER_POINT.max && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
+
+/** A prize's price in points. The database sets prizes.points_cost the same way; this is for the admin form's preview. */
+export const pointsFor = (costIls: number, ilsPerPoint: number): number =>
+  Math.max(1, Math.round((costIls * 100) / Math.round(ilsPerPoint * 100)));
 
 export interface PrizeItem {
   id: string;
