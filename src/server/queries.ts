@@ -257,7 +257,7 @@ export const getMatch = cache(async (id: string): Promise<(PublicMatch & { dispu
 
 /**
  * Not a public shape: a player's phone, for the WhatsApp reminder the submitter of a pending match sends
- * their opponent (the same number the "Match logged" dialog already links to). Call it only for that case.
+ * their opponent. Call it only for that case.
  */
 export async function opponentPhone(playerId: string): Promise<string | null> {
   const { data } = await db().from("players").select("phone").eq("id", playerId).maybeSingle();

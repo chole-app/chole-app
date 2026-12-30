@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /** Real ball colours, each with a shaded edge so white balls also show on the light theme. */
@@ -57,7 +57,7 @@ function ballSprite({ light, base, edge }: (typeof COLOURS)[number]): HTMLCanvas
  * Never blocks taps, and is skipped for players who ask their device for less motion.
  * `onDone` must be stable: a new function restarts the show.
  */
-export function BallFireworks({ onDone }: { onDone: () => void }) {
+function BallFireworks({ onDone }: { onDone: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -158,4 +158,21 @@ export function BallFireworks({ onDone }: { onDone: () => void }) {
     <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] size-full" />,
     document.body,
   );
+}
+
+const START_EVENT = "chole:fireworks";
+
+/** Starts the fireworks from anywhere in the app. */
+export const startFireworks = () => window.dispatchEvent(new Event(START_EVENT));
+
+/** Sits in the app layout, so a show goes on while the player moves to another page. */
+export function FireworksHost() {
+  const [show, setShow] = useState(0); // 0 = nothing playing; a new number restarts the show
+  const end = useCallback(() => setShow(0), []);
+  useEffect(() => {
+    const start = () => setShow((n) => n + 1);
+    window.addEventListener(START_EVENT, start);
+    return () => window.removeEventListener(START_EVENT, start);
+  }, []);
+  return show > 0 ? <BallFireworks key={show} onDone={end} /> : null;
 }

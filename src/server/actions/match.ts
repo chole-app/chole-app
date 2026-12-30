@@ -34,13 +34,13 @@ export interface LogInput {
 }
 
 export type LogResult =
-  | { kind: "logged"; id: string; opponentPhone: string | null; confirmHours: number }
+  | { kind: "logged"; id: string }
   | { kind: "duplicate"; id: string; submittedByOpponent: boolean };
 
 async function registeredOpponent(id: string) {
   const { data } = await db()
     .from("players")
-    .select("id, status, auth_user_id, merged_into, phone, display_name, display_name_he")
+    .select("id, status, auth_user_id, merged_into, display_name, display_name_he")
     .eq("id", id)
     .maybeSingle();
   if (!data || data.status !== "active" || !data.auth_user_id || data.merged_into) throw new ActionError("not_registered");
@@ -131,7 +131,7 @@ export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>
         { except: [me.id, opp.id] },
       ),
     );
-    return { kind: "logged", id: data.id, opponentPhone: opp.phone, confirmHours } as const;
+    return { kind: "logged", id: data.id } as const;
   });
 }
 

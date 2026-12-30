@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ActiveNowGate } from "@/components/active-now-gate";
 import { NavTracker } from "@/components/back-button";
+import { FireworksHost } from "@/components/ball-fireworks";
 import { BottomNav, BottomNavView } from "@/components/bottom-nav";
 import { InstallPrompt } from "@/components/install-prompt";
 import { ScrollRestore } from "@/components/scroll-restore";
@@ -23,6 +24,7 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
         <NavWithBadge />
       </Suspense>
       <Toaster position="top-center" />
+      <FireworksHost />
       <ScrollRestore />
       <Suspense fallback={null}>
         <NavTracker />

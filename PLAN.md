@@ -336,7 +336,7 @@ The import script is **insert-only**: it adds what's new and **never updates or 
      - **"[Opponent] won":** `3-0` `3-1` `3-2`
      - The groups follow the chosen format (Bo3 shows `2-0` `2-1`). Numbers are wrapped in `dir="ltr"`. The format row defaults to your `last_best_of`.
   4. Optionally add game points.
-  5. Submit, then the confirmation sheet offers "Send on WhatsApp" with a link to `/matches/[id]`.
+  5. Submit, and the match page opens (no pop-up), with ball fireworks if you won. "Remind on WhatsApp" there sends a link to `/matches/[id]`.
      - If the opponent has a `phone`, it opens a chat with them directly: `wa.me/<digits>?text=…`.
      - Otherwise it opens the generic share (`wa.me/?text=…`) and you pick the chat.
      - The number is used only to build this link, for players who share a match. It's never shown on any public page.

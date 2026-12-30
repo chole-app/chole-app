@@ -3,15 +3,14 @@
 import { Search, X } from "lucide-react";
 import { AppLink as Link } from "@/components/app-link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useLayoutEffect, useMemo, useState, useTransition } from "react";
+import { useLayoutEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
-import { BallFireworks } from "@/components/ball-fireworks";
+import { startFireworks } from "@/components/ball-fireworks";
 import { Delta } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { gamesFrom, ScoreFields, type ScoreValue } from "@/components/score-fields";
 import { Button } from "@/components/ui/button";
-import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { matchesQuery } from "@/lib/i18n";
@@ -20,7 +19,6 @@ import { type Glicko, toRating, update } from "@/lib/rating/glicko2";
 import { type BestOf, validateGames, validateSetScore } from "@/lib/validation/match";
 import { useUrlString, writeUrlParams } from "@/lib/url-state";
 import { localizedPath } from "@/lib/site";
-import { whatsappUrl } from "@/lib/whatsapp";
 import { confirmMatch, logMatch } from "@/server/actions/match";
 import { ButtonLoading } from "@/components/ping-pong-loader";
 
@@ -32,9 +30,11 @@ export interface Opponent {
   g: Glicko;
 }
 
-type LogModal =
-  | { kind: "dup"; id: string; submittedByOpponent: boolean }
-  | { kind: "logged"; id: string; phone: string | null; opponentName: string; scoreText: string; confirmHours: number };
+/** There's already a pending match between these two on that day. */
+interface DuplicateModal {
+  id: string;
+  submittedByOpponent: boolean;
+}
 
 const CLEAR_ALL = Object.fromEntries(["opp", "q", ...DRAFT_KEYS].map((k) => [k, null]));
 
@@ -67,25 +67,15 @@ export function LogMatch({
   );
   const [prevOppParam, setPrevOppParam] = useState(oppParam);
   const [error, setError] = useState<string | null>(null);
-  const [modal, setModal] = useState<LogModal | null>(null);
-  // Ping-pong fireworks, when the player logging the match is the one who won it.
-  const [celebrate, setCelebrate] = useState(false);
-  const endCelebration = useCallback(() => setCelebrate(false), []);
+  const [modal, setModal] = useState<DuplicateModal | null>(null);
   // Next.js <Activity> keeps this page mounted when navigating away: close transient dialogs on hide
   // so returning to /log (via Back or nav) never traps the player in a stale confirmation dialog.
-  useLayoutEffect(
-    () => () => {
-      setModal(null);
-      setCelebrate(false);
-    },
-    [],
-  );
+  useLayoutEffect(() => () => setModal(null), []);
   if (oppParam !== prevOppParam) {
     setPrevOppParam(oppParam);
     setValueState(oppParam ? decodeDraft((k) => sp.get(k), defaults) : blankScore());
     setError(null);
-    // Clearing ?opp= after logging must leave the "Match logged" confirmation dialog open.
-    setModal((m) => (m?.kind === "dup" ? null : m));
+    setModal(null);
   }
   const setValue = (v: ScoreValue) => {
     setValueState(v);
@@ -138,24 +128,18 @@ export function LogMatch({
       }
       if (!r.ok) { setError(errText(r.error)); return; }
       if (r.data.kind === "duplicate") {
-        setModal({ kind: "dup", id: r.data.id, submittedByOpponent: r.data.submittedByOpponent });
+        setModal({ id: r.data.id, submittedByOpponent: r.data.submittedByOpponent });
         return;
       }
-      const loggedModal: LogModal = {
-        kind: "logged",
-        id: r.data.id,
-        phone: r.data.opponentPhone,
-        opponentName: name(opp),
-        scoreText: `${value.score[0]}-${value.score[1]}`,
-        confirmHours: r.data.confirmHours,
-      };
       // Logged: reset the form and URL immediately so Back or a reload lands on a fresh picker.
       setValueState(blankScore());
       writeUrlParams(CLEAR_ALL);
       setOppParam("");
       setQuery("");
-      setModal(loggedModal);
-      setCelebrate(value.score[0] > value.score[1]);
+      setModal(null);
+      // Ping-pong fireworks when the player logging the match won it; they play on over the match page.
+      if (value.score[0] > value.score[1]) startFireworks();
+      router.push(localizedPath(locale, `/matches/${r.data.id}`));
     });
 
   const confirmTheirs = (id: string) =>
@@ -294,7 +278,7 @@ export function LogMatch({
       {content}
       <Dialog open={modal !== null} onOpenChange={(o) => !o && setModal(null)}>
         <DialogContent>
-          {modal?.kind === "dup" && (
+          {modal && (
             <>
               <DialogHeader>
                 <DialogTitle>{t.log.duplicateTitle}</DialogTitle>
@@ -316,46 +300,8 @@ export function LogMatch({
               </DialogFooter>
             </>
           )}
-          {modal?.kind === "logged" && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{t.log.logged}</DialogTitle>
-                <DialogDescription>{t.log.loggedBody(modal.opponentName, modal.confirmHours)}</DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="flex-col gap-2 sm:flex-col">
-                <Button asChild className="bg-[#25D366] text-white hover:bg-[#1ebe5b]">
-                  <a
-                    href={whatsappUrl(
-                      t.log.whatsappText(
-                        modal.opponentName,
-                        modal.scoreText,
-                        `${window.location.origin}${localizedPath(locale, `/matches/${modal.id}`)}`,
-                      ),
-                      modal.phone,
-                    )}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <WhatsAppIcon className="size-5" />
-                    <span className="min-w-0 truncate">{t.log.askToApprove(modal.opponentName)}</span>
-                  </a>
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    const id = modal.id;
-                    setModal(null);
-                    router.push(localizedPath(locale, `/matches/${id}`));
-                  }}
-                >
-                  {t.log.done}
-                </Button>
-              </DialogFooter>
-            </>
-          )}
         </DialogContent>
       </Dialog>
-      {celebrate && <BallFireworks onDone={endCelebration} />}
     </>
   );
 }

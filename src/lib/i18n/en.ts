@@ -129,10 +129,6 @@ export const en = {
     whatIf: "What's at stake",
     ifWin: "If you win",
     ifLose: "If you lose",
-    logged: "Match logged",
-    loggedBody: (name: string, hours: number) => `${name} has ${hoursEn(hours)} to confirm or dispute.`,
-    askToApprove: (name: string) => `Ask ${name} to approve`,
-    done: "Done",
     whatsappText: (name: string, score: string, url: string) =>
       `Hi ${name}, I logged our match (${score}) on Chole Rank. Please confirm: ${url}`,
     duplicateTitle: "There's already a pending match between you today",
