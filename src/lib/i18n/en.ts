@@ -179,6 +179,9 @@ export const en = {
     dispute: "Dispute",
     disputeReason: "What's wrong with this result?",
     sendDispute: "Send dispute",
+    disputeUntil: (h: number, m: number) => `You can dispute this result for another ${h > 0 ? `${h}h ` : ""}${m}m`,
+    disputeClosed: "This match can no longer be disputed.",
+    lateDisputeNote: "The match stops counting in the ratings until an admin decides. A match can be disputed only once.",
     edit: "Edit",
     cancelMatch: "Cancel match",
     cancelConfirm: "Cancel this match?",
@@ -289,6 +292,9 @@ export const en = {
     confirmHoursWinner: "Hours to confirm (receiver won)",
     confirmHoursWinnerHint:
       "Hours the opponent has to confirm or dispute a match when they won, before it auto-confirms. Applies to matches logged or edited from now on.",
+    disputeHours: "Hours to dispute a confirmed match",
+    disputeHoursHint:
+      "Hours after a match is confirmed (by the opponent, automatically or by an admin) in which either player can still dispute it. Applies right away, also to matches already confirmed. 0 turns it off.",
     clearFilters: "Clear filters",
     clearSearch: "Clear search",
     invalidNumber: (min: number, max: number) => `Enter a whole number from ${min} to ${max}.`,

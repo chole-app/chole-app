@@ -11,7 +11,7 @@ describe.skipIf(!enabled)("server against local Supabase", async () => {
   const { db } = await import("@/server/db");
   const { finalizeOverdue } = await import("@/server/finalize");
   const { ActionError, linkOrCreatePlayer } = await import("@/server/auth");
-  const { assertAdminMatchEditable, assertPlayersUnmerged, confirmManyAsOpponentFor, updatePending } = await import("@/server/match-confirm");
+  const { assertAdminMatchEditable, assertPlayersUnmerged, confirmManyAsOpponentFor, disputeAs, updatePending } = await import("@/server/match-confirm");
   const { getExternalResults, paginate, readClubRules } = await import("@/server/queries");
 
   const tag = randomUUID().slice(0, 8);
@@ -224,6 +224,52 @@ describe.skipIf(!enabled)("server against local Supabase", async () => {
           confirm_hours_winner: original.confirm_hours_winner,
         })
         .eq("id", true);
+    }
+  });
+
+  it("disputeAs: opponent only while pending, either player for the dispute hours after, and only once", async () => {
+    const cols = "id, status, confirm_source, auto_confirm_at, confirmed_at, disputed_at";
+    const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    const mk = async (patch: Record<string, unknown>) => {
+      const { data, error } = await db()
+        .from("matches")
+        .insert({ player_a_id: a, player_b_id: b, submitted_by: a, best_of: 5, sets_a: 3, sets_b: 0, played_on: "2026-12-01", ...patch })
+        .select(cols)
+        .single();
+      if (error) throw error;
+      return data;
+    };
+    const waiting = await mk({ status: "pending", auto_confirm_at: ago(-1) });
+    await expect(disputeAs(waiting, true, null, 48)).rejects.toMatchObject({ code: "not_allowed" });
+    await expect(disputeAs(waiting, false, null, 0)).resolves.toEqual({ counted: false });
+
+    const recent = await mk({ status: "confirmed", confirm_source: "opponent", confirmed_at: ago(47) });
+    await expect(disputeAs(recent, true, "typo", 0)).rejects.toMatchObject({ code: "dispute_closed" });
+    await expect(disputeAs(recent, true, "typo", 48)).resolves.toEqual({ counted: true });
+    const { data: after } = await db().from("matches").select(`${cols}, dispute_reason`).eq("id", recent.id).single();
+    expect(after).toMatchObject({ status: "disputed", dispute_reason: "typo" });
+    expect(after!.disputed_at).not.toBeNull();
+    // A stale read of the same match can't dispute it again, nor can a fresh one after an admin confirmed it.
+    await expect(disputeAs(recent, false, null, 48)).rejects.toMatchObject({ code: "already_updated" });
+    const { data: resolved } = await db()
+      .from("matches")
+      .update({ status: "confirmed", confirm_source: "admin", confirmed_at: ago(0) })
+      .eq("id", recent.id)
+      .select(cols)
+      .single();
+    await expect(disputeAs(resolved!, false, null, 48)).rejects.toMatchObject({ code: "dispute_closed" });
+
+    const old = await mk({ status: "confirmed", confirm_source: "opponent", confirmed_at: ago(49) });
+    await expect(disputeAs(old, false, null, 48)).rejects.toMatchObject({ code: "dispute_closed" });
+    const overdue = await mk({ status: "pending", auto_confirm_at: ago(1) });
+    await expect(disputeAs(overdue, true, null, 48)).resolves.toEqual({ counted: true });
+  });
+
+  it("dispute_hours defaults to 48 and must be 0..168", async () => {
+    expect((await readClubRules()).disputeHours).toBe(48);
+    for (const bad of [-1, 169]) {
+      const { error } = await db().from("club_settings").update({ dispute_hours: bad }).eq("id", true);
+      expect(error).not.toBeNull();
     }
   });
 });

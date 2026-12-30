@@ -72,6 +72,14 @@ export default async function AdminSettingsPage() {
       min: 1,
       max: 168,
     },
+    {
+      key: "dispute_hours" as const,
+      title: t.admin.disputeHours,
+      hint: t.admin.disputeHoursHint,
+      value: rules.disputeHours,
+      min: 0,
+      max: 168,
+    },
   ];
   return (
     <div className="divide-y rounded-xl border bg-card lg:max-w-2xl">

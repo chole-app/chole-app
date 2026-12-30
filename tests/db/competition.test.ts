@@ -65,7 +65,7 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
 
     const m = (id: string, x: string, y: string, d: string) => ({
       id, a: x, b: y, bestOf: 5 as const, setsA: 3, setsB: 1, games: null, status: "confirmed" as const, confirmSource: null,
-      playedOn: d, createdAt: `${d}T12:00:00Z`, submittedBy: null, autoConfirmAt: null, confirmedAt: null, cancelledAt: null,
+      playedOn: d, createdAt: `${d}T12:00:00Z`, submittedBy: null, autoConfirmAt: null, confirmedAt: null, cancelledAt: null, disputedAt: null,
     });
     const rated = [m("1", b, "c", "2098-02-01"), m("2", b, "staff", "2098-02-02"), m("3", b, "c", "2098-03-01")];
     const ids = players.map((p) => p.id);

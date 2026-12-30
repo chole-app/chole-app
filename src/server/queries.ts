@@ -39,12 +39,13 @@ export interface PublicMatch {
   autoConfirmAt: string | null;
   confirmedAt: string | null;
   cancelledAt: string | null;
+  disputedAt: string | null;
 }
 
 export const PLAYER_COLUMNS =
   "id, display_name, display_name_he, avatar_path, avatar_version, status, auth_user_id, merged_into";
 export const MATCH_COLUMNS =
-  "id, player_a_id, player_b_id, best_of, sets_a, sets_b, game_scores, status, confirm_source, played_on, created_at, submitted_by, auto_confirm_at, confirmed_at, cancelled_at";
+  "id, player_a_id, player_b_id, best_of, sets_a, sets_b, game_scores, status, confirm_source, played_on, created_at, submitted_by, auto_confirm_at, confirmed_at, cancelled_at, disputed_at";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const toPublicPlayer = (r: any): PublicPlayer => ({
@@ -73,6 +74,7 @@ export const toPublicMatch = (r: any): PublicMatch => ({
   autoConfirmAt: r.auto_confirm_at,
   confirmedAt: r.confirmed_at,
   cancelledAt: r.cancelled_at,
+  disputedAt: r.disputed_at,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -104,7 +106,7 @@ async function rateState(): Promise<{ version: string; overdue: string[] }> {
 }
 
 const CLUB_SETTINGS_COLUMNS =
-  "provisional_matches, inactive_after_days, bo5_weight_pct, bo7_weight_pct, starting_rating, starting_rd, confirm_hours_loser, confirm_hours_winner";
+  "provisional_matches, inactive_after_days, bo5_weight_pct, bo7_weight_pct, starting_rating, starting_rd, confirm_hours_loser, confirm_hours_winner, dispute_hours";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const toRules = (c: any): ClubRules => ({
@@ -116,6 +118,7 @@ const toRules = (c: any): ClubRules => ({
   startingRd: c?.starting_rd ?? DEFAULT_RULES.startingRd,
   confirmHoursLoser: c?.confirm_hours_loser ?? DEFAULT_RULES.confirmHoursLoser,
   confirmHoursWinner: c?.confirm_hours_winner ?? DEFAULT_RULES.confirmHoursWinner,
+  disputeHours: c?.dispute_hours ?? DEFAULT_RULES.disputeHours,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

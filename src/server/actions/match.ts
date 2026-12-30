@@ -9,7 +9,7 @@ import { type GameScore, validateMatch } from "@/lib/validation/match";
 import { ActionError, type ActionResult, requirePlayer, run } from "../auth";
 import { db } from "../db";
 import { emailAdmins, notify, notifyLater } from "../email";
-import { confirmAsOpponent, confirmManyAsOpponent, loadForPlayer, updatePending } from "../match-confirm";
+import { confirmAsOpponent, confirmManyAsOpponent, disputeAs, loadForPlayer, updatePending } from "../match-confirm";
 import { adminIds } from "../push";
 import { readClubRules } from "../queries";
 
@@ -153,11 +153,11 @@ export async function confirmMatches(ids: string[]): Promise<ActionResult<{ conf
 
 export async function disputeMatch(id: string, reason: string): Promise<ActionResult> {
   return run(async () => {
-    const { me, isSubmitter, opponentId } = await loadForPlayer(id);
-    if (isSubmitter) throw new ActionError("not_allowed");
+    const [{ me, m, isSubmitter, opponentId }, rules] = await Promise.all([loadForPlayer(id), readClubRules()]);
     const why = reason.trim().slice(0, 500);
-    await updatePending(id, { status: "disputed", dispute_reason: why || null });
-    refresh(); // pending matches aren't in the cached snapshot: re-render the page in this response
+    const { counted } = await disputeAs(m, isSubmitter, why || null, rules.disputeHours);
+    if (counted) updateTag("ratings"); // it leaves the ladder until an admin decides
+    else refresh(); // pending matches aren't in the cached snapshot: re-render the page in this response
     notifyLater([opponentId], (t, name) => ({ title: t.push.matchDisputed(name(me)), url: `/matches/${id}` }));
     after(async () => {
       const admins = (await adminIds()).filter((a) => a !== me.id && a !== opponentId);

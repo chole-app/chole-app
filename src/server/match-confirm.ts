@@ -1,5 +1,6 @@
 import "server-only";
 import { after } from "next/server";
+import { disputeDeadline } from "@/lib/dispute";
 import { ActionError, type Me, requirePlayer } from "./auth";
 import { db } from "./db";
 import { notify, notifyLater } from "./email";
@@ -14,7 +15,7 @@ export async function loadForPlayer(id: string) {
   const me = await requirePlayer();
   const { data: m } = await db()
     .from("matches")
-    .select("id, player_a_id, player_b_id, submitted_by, status, sets_a, sets_b")
+    .select("id, player_a_id, player_b_id, submitted_by, status, sets_a, sets_b, confirm_source, auto_confirm_at, confirmed_at, disputed_at")
     .eq("id", id)
     .maybeSingle();
   if (!m) throw new ActionError("not_found");
@@ -35,6 +36,54 @@ export async function updatePending(id: string, patch: Record<string, unknown>) 
     .select("id");
   if (error) throw new Error(error.message);
   if (!data || data.length !== 1) throw new ActionError("already_updated");
+}
+
+/** The columns a dispute depends on. */
+export interface DisputeRow {
+  id: string;
+  status: string;
+  confirm_source: string | null;
+  auto_confirm_at: string | null;
+  confirmed_at: string | null;
+  disputed_at: string | null;
+}
+
+/**
+ * Disputes a match. While it waits for confirmation only the opponent can; once it counts, either player
+ * can, for `hours` after it was confirmed. Returns whether the match counted in the ratings.
+ */
+export async function disputeAs(m: DisputeRow, isSubmitter: boolean, reason: string | null, hours: number): Promise<{ counted: boolean }> {
+  const now = new Date();
+  const patch = { status: "disputed", dispute_reason: reason, disputed_at: now.toISOString() };
+  if (m.status === "pending" && m.auto_confirm_at && new Date(m.auto_confirm_at) > now) {
+    if (isSubmitter) throw new ActionError("not_allowed");
+    await updatePending(m.id, patch);
+    return { counted: false };
+  }
+  if (m.status !== "pending" && m.status !== "confirmed") throw new ActionError("already_updated");
+  const deadline = disputeDeadline(
+    {
+      status: m.status,
+      confirmSource: m.confirm_source,
+      autoConfirmAt: m.auto_confirm_at,
+      confirmedAt: m.confirmed_at,
+      disputedAt: m.disputed_at,
+    },
+    hours,
+    now,
+  );
+  if (!deadline) throw new ActionError("dispute_closed");
+  // An overdue pending match may be finalized between the read and this write: both states are fine.
+  const { data, error } = await db()
+    .from("matches")
+    .update(patch)
+    .eq("id", m.id)
+    .in("status", ["pending", "confirmed"])
+    .is("disputed_at", null)
+    .select("id");
+  if (error) throw new Error(error.message);
+  if (!data || data.length !== 1) throw new ActionError("already_updated");
+  return { counted: true };
 }
 
 /** Ensures neither player in a match was merged away into another profile. */

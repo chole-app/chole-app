@@ -51,6 +51,7 @@ ${check("new player", `insert into players (display_name) values ('Version C')`,
 ${check("club setting", `update club_settings set provisional_matches = provisional_matches`, true)}
 ${check("confirm hours loser", `update club_settings set confirm_hours_loser = confirm_hours_loser`, true)}
 ${check("confirm hours winner", `update club_settings set confirm_hours_winner = confirm_hours_winner`, true)}
+${check("dispute hours", `update club_settings set dispute_hours = dispute_hours`, true)}
 select 'ok';`);
     expect(out.trim().split("\n").at(-1)).toBe("ok");
   });

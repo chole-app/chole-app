@@ -5,6 +5,7 @@ import { useLayoutEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AppLink } from "@/components/app-link";
 import { markReplaceNav } from "@/components/back-button";
+import { DisputeCountdown } from "@/components/countdown";
 import { useT } from "@/components/i18n-provider";
 import { ButtonLoading } from "@/components/ping-pong-loader";
 import { Score } from "@/components/score";
@@ -26,6 +27,7 @@ import { cancelMatch, confirmMatch, disputeMatch, editMatch } from "@/server/act
 
 export function errorText(t: Dict, code: string) {
   if (code === "already_updated") return t.common.alreadyUpdated;
+  if (code === "dispute_closed") return t.matches.disputeClosed;
   if (code === "not_allowed" || code === "not_admin") return t.common.notAllowed;
   if (code === "last_admin") return t.admin.lastAdmin;
   if (code === "email_taken") return t.admin.emailTaken;
@@ -113,37 +115,11 @@ function EditDialog({
   );
 }
 
-export function PlayerMatchActions({
-  matchId,
-  role,
-  match,
-  me,
-  opponent,
-  today,
-}: {
-  matchId: string;
-  role: "submitter" | "opponent";
-  match: MatchFields;
-  me: Side;
-  opponent: Side;
-  today: string;
-}) {
+/** Runs a player's match action with its toasts. */
+function usePlayerAction() {
   const { t } = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [disputeOpen, setDisputeOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  useLayoutEffect(
-    () => () => {
-      setDisputeOpen(false);
-      setCancelOpen(false);
-      setEditOpen(false);
-    },
-    [],
-  );
-
   const act = (fn: () => Promise<{ ok: boolean; error?: string }>, success: string) =>
     start(async () => {
       let r: { ok: boolean; error?: string };
@@ -160,6 +136,108 @@ export function PlayerMatchActions({
       toast.error(errorText(t, (r as { error: string }).error));
       router.refresh();
     });
+  return { pending, act };
+}
+
+function DisputeDialog({
+  open,
+  onOpenChange,
+  pending,
+  onSend,
+  note,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  pending: boolean;
+  onSend: (reason: string) => void;
+  note?: string;
+}) {
+  const { t } = useT();
+  const [reason, setReason] = useState("");
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t.matches.dispute}</DialogTitle>
+          <DialogDescription>{t.matches.disputeReason}</DialogDescription>
+        </DialogHeader>
+        <Textarea
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={500}
+          rows={3}
+          aria-label={t.matches.disputeReason}
+        />
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+        <DialogFooter>
+          <Button
+            variant="destructive"
+            disabled={pending}
+            onClick={() => {
+              onOpenChange(false);
+              onSend(reason);
+            }}
+          >
+            {t.matches.sendDispute}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A match that already counts: either player can still dispute it until the club's deadline. */
+export function LateDispute({ matchId, until }: { matchId: string; until: string }) {
+  const { t } = useT();
+  const { pending, act } = usePlayerAction();
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => () => setOpen(false), []);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <DisputeCountdown at={until} />
+      <Button variant="outline" className="h-11" disabled={pending} onClick={() => setOpen(true)}>
+        {pending ? <ButtonLoading /> : t.matches.dispute}
+      </Button>
+      <DisputeDialog
+        open={open}
+        onOpenChange={setOpen}
+        pending={pending}
+        onSend={(reason) => act(() => disputeMatch(matchId, reason), t.matches.disputedToast)}
+        note={t.matches.lateDisputeNote}
+      />
+    </div>
+  );
+}
+
+export function PlayerMatchActions({
+  matchId,
+  role,
+  match,
+  me,
+  opponent,
+  today,
+}: {
+  matchId: string;
+  role: "submitter" | "opponent";
+  match: MatchFields;
+  me: Side;
+  opponent: Side;
+  today: string;
+}) {
+  const { t } = useT();
+  const { pending, act } = usePlayerAction();
+  const [disputeOpen, setDisputeOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  useLayoutEffect(
+    () => () => {
+      setDisputeOpen(false);
+      setCancelOpen(false);
+      setEditOpen(false);
+    },
+    [],
+  );
+
 
   if (role === "opponent") {
     return (
@@ -172,27 +250,12 @@ export function PlayerMatchActions({
             {t.matches.dispute}
           </Button>
         </div>
-        <Dialog open={disputeOpen} onOpenChange={setDisputeOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t.matches.dispute}</DialogTitle>
-              <DialogDescription>{t.matches.disputeReason}</DialogDescription>
-            </DialogHeader>
-            <Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} />
-            <DialogFooter>
-              <Button
-                variant="destructive"
-                disabled={pending}
-                onClick={() => {
-                  setDisputeOpen(false);
-                  act(() => disputeMatch(matchId, reason), t.matches.disputedToast);
-                }}
-              >
-                {t.matches.sendDispute}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <DisputeDialog
+          open={disputeOpen}
+          onOpenChange={setDisputeOpen}
+          pending={pending}
+          onSend={(reason) => act(() => disputeMatch(matchId, reason), t.matches.disputedToast)}
+        />
       </div>
     );
   }

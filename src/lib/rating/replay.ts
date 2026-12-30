@@ -24,6 +24,8 @@ export const INACTIVE_AFTER_DAYS = 60;
 export const CONFIRM_HOURS_LOSER = 4;
 /** Default hours to auto-confirm when the receiver (opponent) won the match; club_settings. */
 export const CONFIRM_HOURS_WINNER = 2;
+/** Default hours a player can still dispute a confirmed match; club_settings. */
+export const DISPUTE_HOURS = 48;
 
 /** Club rules the admins can change (club_settings). */
 export interface ClubRules {
@@ -39,6 +41,8 @@ export interface ClubRules {
   /** Hours before a newly logged/edited match auto-confirms when the receiver lost / won. */
   confirmHoursLoser: number;
   confirmHoursWinner: number;
+  /** Hours after confirmation in which either player can still dispute the match (0 = off). */
+  disputeHours: number;
 }
 
 export const DEFAULT_RULES: ClubRules = {
@@ -50,6 +54,7 @@ export const DEFAULT_RULES: ClubRules = {
   startingRd: INITIAL_RD,
   confirmHoursLoser: CONFIRM_HOURS_LOSER,
   confirmHoursWinner: CONFIRM_HOURS_WINNER,
+  disputeHours: DISPUTE_HOURS,
 };
 
 /** Hours until auto-confirm based on whether the receiver (opponent) lost or won. */

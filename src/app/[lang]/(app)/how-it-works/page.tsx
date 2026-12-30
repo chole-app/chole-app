@@ -120,10 +120,25 @@ function confirmWindowText(locale: Locale, loser: number, winner: number) {
   );
 }
 
+function disputeWindowText(locale: Locale, hours: number) {
+  if (hours <= 0) return null;
+  if (locale === "he") {
+    const h = hours === 1 ? "שעה" : hours === 2 ? "שעתיים" : <><Num>{hours}</Num> שעות</>;
+    return <> גם אחרי האישור, כל אחד מהשחקנים יכול לערער על התוצאה במשך {h}. משחק בערעור לא נספר עד שמנהל מחליט.</>;
+  }
+  const h = hours === 1 ? "1 hour" : <><Num>{hours}</Num> hours</>;
+  return <> After that, either player can still dispute the result for {h}. A disputed match doesn&apos;t count until an admin decides.</>;
+}
+
 function ConfirmWindow({ locale }: { locale: Locale }) {
   return (
     <Suspense
-      fallback={confirmWindowText(locale, DEFAULT_RULES.confirmHoursLoser, DEFAULT_RULES.confirmHoursWinner)}
+      fallback={
+        <>
+          {confirmWindowText(locale, DEFAULT_RULES.confirmHoursLoser, DEFAULT_RULES.confirmHoursWinner)}
+          {disputeWindowText(locale, DEFAULT_RULES.disputeHours)}
+        </>
+      }
     >
       <ConfirmWindowLive locale={locale} />
     </Suspense>
@@ -132,7 +147,12 @@ function ConfirmWindow({ locale }: { locale: Locale }) {
 
 async function ConfirmWindowLive({ locale }: { locale: Locale }) {
   const rules = await getClubRules();
-  return confirmWindowText(locale, rules.confirmHoursLoser, rules.confirmHoursWinner);
+  return (
+    <>
+      {confirmWindowText(locale, rules.confirmHoursLoser, rules.confirmHoursWinner)}
+      {disputeWindowText(locale, rules.disputeHours)}
+    </>
+  );
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {

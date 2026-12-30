@@ -16,6 +16,17 @@ function useNow(): number | null {
   return useSyncExternalStore(subscribe30s, snapshot30s, serverSnapshot);
 }
 
+/** Live "You can dispute this result for another 23h 5m"; nothing once the time is up. */
+export function DisputeCountdown({ at, className }: { at: string; className?: string }) {
+  const { t } = useT();
+  const now = useNow();
+  if (now === null) return null;
+  const ms = new Date(at).getTime() - now;
+  if (ms <= 0) return null;
+  const m = Math.max(1, Math.floor(ms / 60_000));
+  return <p className={cn("text-sm text-muted-foreground", className)}>{t.matches.disputeUntil(Math.floor(m / 60), m % 60)}</p>;
+}
+
 /** Live "Auto-confirms in 5h 12m"; under an hour just "12m", and "any moment" in the last minute. */
 export function Countdown({ at, className }: { at: string; className?: string }) {
   const { t } = useT();

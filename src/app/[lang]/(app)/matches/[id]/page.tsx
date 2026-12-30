@@ -13,13 +13,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { clubTime } from "@/lib/dates";
+import { disputeDeadline } from "@/lib/dispute";
 import { dictFor, isLocale, type Locale, nameIn } from "@/lib/i18n";
 import { localizedPath, previewMetadata, SITE_URL } from "@/lib/site";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { getMe } from "@/server/auth";
 import { getT } from "@/server/i18n";
 import { getMatch, getOpenMatchesFor, getRatings, opponentPhone, projectedDeltas } from "@/server/queries";
-import { AdminMatchActions, NextPendingMatch, PlayerMatchActions } from "./match-actions";
+import { AdminMatchActions, LateDispute, NextPendingMatch, PlayerMatchActions } from "./match-actions";
 
 // The link preview (WhatsApp etc.) names the players and the score, in the link's language (/he/ or /en/).
 // Preview bots get this in <head>: Next waits for generateMetadata for HTML-limited bots, WhatsApp included.
@@ -87,6 +88,9 @@ async function MatchView({
   const isPlayer = me && (me.id === m.a || me.id === m.b);
   const isAdmin = me?.role === "admin" && me.status === "active";
   const isSubmitter = me && me.id === m.submittedBy;
+  // A match that counts can still be disputed by either player for the club's dispute hours.
+  const disputeUntil =
+    counted && isPlayer && me.status === "active" ? disputeDeadline(m, r.result.rules.disputeHours, r.now) : null;
   const submitter = m.submittedBy ? r.byId[m.submittedBy] : null;
   // The submitter is always player A (actions/match.ts), so the one to remind is B.
   const canRemind = m.status === "pending" && !counted && isSubmitter && me.status === "active" && m.a === me.id;
@@ -217,6 +221,7 @@ async function MatchView({
           opponent={{ id: B.id, name: nameIn(B, locale), avatarUrl: B.avatarUrl }}
         />
       )}
+      {disputeUntil && <LateDispute matchId={m.id} until={disputeUntil} />}
       {isPlayer && nextPending && (
         <NextPendingMatch
           next={nextPending}

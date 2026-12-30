@@ -177,6 +177,9 @@ export const he: Dict = {
     dispute: "ערעור",
     disputeReason: "מה לא נכון בתוצאה?",
     sendDispute: "שליחת ערעור",
+    disputeUntil: (h: number, m: number) => `אפשר לערער על התוצאה עוד ${h > 0 ? `${h} ש׳ ` : ""}${m} ד׳`,
+    disputeClosed: "כבר אי אפשר לערער על המשחק הזה.",
+    lateDisputeNote: "המשחק לא ייספר בדירוג עד שמנהל יחליט. אפשר לערער על כל משחק פעם אחת בלבד.",
     edit: "עריכה",
     cancelMatch: "ביטול המשחק",
     cancelConfirm: "לבטל את המשחק?",
@@ -287,6 +290,9 @@ export const he: Dict = {
     confirmHoursWinner: "שעות לאישור (היריב/ה ניצח/ה)",
     confirmHoursWinnerHint:
       "כמה שעות יש ליריב/ה לאשר או לערער על משחק שבו ניצח/ה, לפני שהוא מאושר אוטומטית. חל על משחקים שיירשמו או ייערכו מעכשיו.",
+    disputeHours: "שעות לערעור על משחק מאושר",
+    disputeHoursHint:
+      "כמה שעות אחרי שמשחק אושר (על ידי היריב/ה, אוטומטית או על ידי מנהל) כל אחד מהשחקנים עוד יכול לערער עליו. חל מיד, גם על משחקים שכבר אושרו. 0 מבטל את האפשרות.",
     clearFilters: "ניקוי סינון",
     clearSearch: "ניקוי חיפוש",
     invalidNumber: (min: number, max: number) => `צריך מספר שלם בין ${min} ל-${max}.`,

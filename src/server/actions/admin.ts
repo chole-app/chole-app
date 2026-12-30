@@ -94,8 +94,8 @@ export async function adminMatchTransition(id: string, kind: Transition): Promis
     await audit(me, `match.${kind}`, "match", id, before, data[0]);
     updateTag("ratings");
     notifyPlayers(me.id, data[0], TRANSITION_TITLE[kind]);
-    // Newly confirmed. A restored match (unvoid) was announced when it was first confirmed.
-    if (kind === "force_confirm" || kind === "resolve_confirm") notifyFollowersLater([id]);
+    // Newly confirmed. A match that was confirmed before (restored, or disputed afterwards) was announced then.
+    if ((kind === "force_confirm" || kind === "resolve_confirm") && !before.confirmed_at) notifyFollowersLater([id]);
     return undefined;
   });
 }
@@ -344,7 +344,8 @@ export type ClubSetting =
   | "starting_rating"
   | "starting_rd"
   | "confirm_hours_loser"
-  | "confirm_hours_winner";
+  | "confirm_hours_winner"
+  | "dispute_hours";
 const SETTING_RANGE: Record<ClubSetting, [number, number]> = {
   provisional_matches: [1, 20],
   inactive_after_days: [7, 365],
@@ -354,6 +355,7 @@ const SETTING_RANGE: Record<ClubSetting, [number, number]> = {
   starting_rd: [50, 350],
   confirm_hours_loser: [1, 168],
   confirm_hours_winner: [1, 168],
+  dispute_hours: [0, 168],
 };
 
 /**

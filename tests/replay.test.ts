@@ -108,6 +108,7 @@ describe("provisional cutoff is the club setting", () => {
       startingRd: 350,
       confirmHoursLoser: 4,
       confirmHoursWinner: 2,
+      disputeHours: 48,
     });
     expect(r.players.a.peak).toBe(r.players.a.history[2].ratingAfter);
     expect(withNow(r, players, "2026-01-04").map((e) => e.section)).toEqual(["established", "established"]);
