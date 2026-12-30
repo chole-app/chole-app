@@ -286,11 +286,11 @@
       // Login codes only (no magic links: they open Safari instead of the installed PWA on iOS).
       "template": {
         "magic_link": {
-          "subject": "Your CholeX login code · קוד כניסה",
+          "subject": "Your CholeX login code: {{ .Token }} קוד כניסה",
           "content_path": "./supabase/templates/magic_link.html"
         },
         "confirmation": {
-          "subject": "Your CholeX login code · קוד כניסה",
+          "subject": "Your CholeX login code: {{ .Token }} קוד כניסה",
           "content_path": "./supabase/templates/confirmation.html"
         }
       },
