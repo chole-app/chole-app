@@ -1,7 +1,7 @@
 // Prize Store (PLAN.md §11b): monthly/yearly points and prize availability. Pure: no clock, database or randomness.
 
 import { dayOfMonth, monthOf, monthStart, nextMonth } from "./dates";
-import { compareMatches, type RatedMatch, type ReplayResult } from "./rating/replay";
+import { type ClubRules, compareMatches, type HistoryPoint, type RatedMatch, type ReplayResult } from "./rating/replay";
 
 /** Number settings: the allowed range of each (the database checks the same bounds) and its default. */
 export const COMPETITION_NUMBERS = {
@@ -90,11 +90,17 @@ export interface Score {
 
 export const weekOfMonth = (day: string) => Math.min(3, Math.floor((dayOfMonth(day) - 1) / 7));
 
+/** The part of a ReplayResult that scoring needs. */
+export interface ScoringRatings {
+  rules: Pick<ClubRules, "provisionalMatches">;
+  players: Record<string, { history: Pick<HistoryPoint, "playedOn" | "ratedCount" | "ratingAfter">[] } | undefined>;
+}
+
 /** Everyone's points in `month`, from the matches that count for the ratings. */
 export function scoreMonth(
   month: string,
   matches: readonly RatedMatch[],
-  result: ReplayResult,
+  result: ScoringRatings,
   rules: CompetitionRules,
 ): Record<string, Score> {
   const start = monthStart(month);
@@ -174,18 +180,19 @@ export function scoreMonth(
   return scores;
 }
 
-// ------------------------------------------------------------------ Prize Store (yearly points + monthly budget)
+// ------------------------------------------------------------------ Prize Store (points that never expire + monthly budget)
 
-export interface YearlyScore {
+/** Points added up over several months: a year (the leaderboard) or everything since the first month (the balance). */
+export interface TotalScore {
   playerId: string;
   points: number;
-  /** Different opponents across the year (the tie-breaker). */
+  /** Different opponents in those months (the tie-breaker). */
   opponents: number;
   wins: number;
   months: Record<string, Score>;
 }
 
-export interface YearlyStanding extends YearlyScore {
+export interface YearlyStanding extends TotalScore {
   place: number;
 }
 
@@ -197,14 +204,23 @@ export function scoreYear(
   matches: readonly RatedMatch[],
   result: ReplayResult,
   config: CompetitionRules & { month_rules?: MonthRules },
-): Record<string, YearlyScore> {
+): Record<string, TotalScore> {
   const jan = `${year}-01`;
   const dec = `${year}-12`;
-  const startMonth = firstMonth > jan ? firstMonth : jan;
-  const endMonth = upToMonth < dec ? upToMonth : dec;
+  return scoreMonths(firstMonth > jan ? firstMonth : jan, upToMonth < dec ? upToMonth : dec, matches, result, config);
+}
+
+/** Everyone's points from `startMonth` through `endMonth`, across years. */
+export function scoreMonths(
+  startMonth: string,
+  endMonth: string,
+  matches: readonly RatedMatch[],
+  result: ReplayResult,
+  config: CompetitionRules & { month_rules?: MonthRules },
+): Record<string, TotalScore> {
   if (startMonth > endMonth) return {};
 
-  const out: Record<string, YearlyScore> = {};
+  const out: Record<string, TotalScore> = {};
   const oppSets: Record<string, Set<string>> = {};
 
   for (let m = startMonth; m <= endMonth; m = nextMonth(m)) {
@@ -230,15 +246,15 @@ export function scoreYear(
  */
 export function spendablePoints(
   playerId: string,
-  all: Record<string, YearlyScore>,
-  settled: Record<string, YearlyScore>,
+  all: Record<string, TotalScore>,
+  settled: Record<string, TotalScore>,
 ): number {
   return Math.min(all[playerId]?.points ?? 0, settled[playerId]?.points ?? 0);
 }
 
 /** Yearly leaderboard, excluding staff and players with 0 points. */
 export function yearlyStandings(
-  scores: Record<string, YearlyScore>,
+  scores: Record<string, TotalScore>,
   eligible: ReadonlyMap<string, string>,
 ): YearlyStanding[] {
   return Object.values(scores)

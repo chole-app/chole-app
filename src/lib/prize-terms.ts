@@ -30,7 +30,7 @@ const english = (h: number, club: ClubDetails): LegalDoc => ({
         'Points are earned only by playing matches, as explained in "How it works". There is no draw and no element of chance.',
         "Points can't be bought, sold, transferred to another player or exchanged for money.",
         ...(h > 0 ? [`Points from a match can be used only after the time to dispute it has passed (currently ${h === 1 ? "1 hour" : `${h} hours`} after it is confirmed).`] : []),
-        "Points reset on January 1. Points that weren't used by then are lost.",
+        "Points never expire. Points you haven't used stay available in the following years.",
       ],
     },
     {
@@ -93,7 +93,7 @@ const hebrew = (h: number, club: ClubDetails): LegalDoc => ({
         'נקודות נצברות רק ממשחקים, כמו שמוסבר בעמוד "איך זה עובד". אין הגרלה ואין מרכיב של מזל.',
         "אי אפשר לקנות נקודות, למכור אותן, להעביר אותן לאחרים או להמיר אותן בכסף.",
         ...(h > 0 ? [`אפשר להשתמש בנקודות ממשחק רק אחרי שעבר הזמן לערער עליו (כרגע ${h === 1 ? "שעה" : h === 2 ? "שעתיים" : `${h} שעות`} מרגע שאושר).`] : []),
-        "הנקודות מתאפסות ב-1 בינואר. נקודות שלא נוצלו עד אז נמחקות.",
+        "לנקודות אין תאריך תפוגה. נקודות שלא נוצלו נשארות גם לשנים הבאות.",
       ],
     },
     {

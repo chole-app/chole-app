@@ -97,7 +97,7 @@ async function Competition() {
               </div>
               <dl className="flex gap-5 text-sm">
                 <div>
-                  <dt className="opacity-75">{c.earnedYear(year)}</dt>
+                  <dt className="opacity-75">{c.earnedPoints}</dt>
                   <dd className="font-semibold tabular-nums">{data.earnedPoints}</dd>
                 </div>
                 <div>
@@ -118,7 +118,7 @@ async function Competition() {
                   : c.leftThisWeek(matchesLeft, config.week_opponent_points > 0)}
               </p>
               {data.heldPoints > 0 && <p className="text-xs opacity-75">{c.heldPoints(data.heldPoints)}</p>}
-              <p className="text-xs opacity-75">{c.resetsJan1}</p>
+              <p className="text-xs opacity-75">{c.neverExpire}</p>
             </div>
           </section>
         )

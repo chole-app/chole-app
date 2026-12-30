@@ -8,10 +8,11 @@ import {
   type PrizeRedemption,
   type PrizeRedemptionStatus,
   type Score,
-  type YearlyScore,
+  type TotalScore,
   type YearlyStanding,
   rulesFor,
   scoreMonth,
+  scoreMonths,
   scoreYear,
   spendablePoints,
   yearlyStandings,
@@ -81,15 +82,14 @@ export async function getMonthPoints(month: string, config: CompetitionConfig) {
   return { scores, byId: r.byId, rules };
 }
 
-/** Everyone's points this year, and the same without the matches that can still be disputed. */
-export function getYearScores(
+/** Everyone's points since the first month (they never expire), and the same without the matches that can still be disputed. */
+export function getTotalScores(
   r: Ratings,
   config: CompetitionConfig,
   currentMonth: string,
-): { all: Record<string, YearlyScore>; settled: Record<string, YearlyScore> } {
-  const year = Number(currentMonth.slice(0, 4));
+): { all: Record<string, TotalScore>; settled: Record<string, TotalScore> } {
   const score = (matches: Ratings["rated"]) =>
-    scoreYear(year, currentMonth, config.first_month, matches.map(toRated), r.result, config);
+    scoreMonths(config.first_month, currentMonth, matches.map(toRated), r.result, config);
   const settled = r.rated.filter((m) => !disputeDeadline(m, r.result.rules.disputeHours, r.now));
   const all = score(r.rated);
   return { all, settled: settled.length === r.rated.length ? all : score(settled) };
@@ -210,16 +210,16 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
   const staffSet = new Set(config.excluded_players.map((id) => liveId(r.byId, id)));
   const isStaff = !!me && staffSet.has(liveId(r.byId, me.id));
 
-  const { all: yearScores, settled } = getYearScores(r, config, currentMonth);
+  const { all: totals, settled } = getTotalScores(r, config, currentMonth);
   const meLiveId = me ? liveId(r.byId, me.id) : null;
-  const myYearScore = meLiveId ? yearScores[meLiveId] : undefined;
-  const earnedPoints = myYearScore?.points ?? 0;
-  const spendable = meLiveId ? spendablePoints(meLiveId, yearScores, settled) : 0;
-  const thisMonthScore = myYearScore?.months[currentMonth] ?? null;
+  const myTotal = meLiveId ? totals[meLiveId] : undefined;
+  const earnedPoints = myTotal?.points ?? 0;
+  const spendable = meLiveId ? spendablePoints(meLiveId, totals, settled) : 0;
+  const thisMonthScore = myTotal?.months[currentMonth] ?? null;
 
   const activeMyRedemptions = myAllRedemptions.filter((x) => x.status !== "cancelled");
   const activeMyYearRedemptions = activeMyRedemptions.filter((x) => x.year === year);
-  const spentPoints = activeMyYearRedemptions.reduce((sum, x) => sum + x.pointsCost, 0);
+  const spentPoints = activeMyRedemptions.reduce((sum, x) => sum + x.pointsCost, 0);
   const balance = Math.max(0, spendable - spentPoints);
 
   const userMonthUsed: Record<string, number> = {};
@@ -240,6 +240,7 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
       .filter((p) => p.status === "active" && !p.mergedInto && !staffSet.has(p.id))
       .map((p) => [p.id, p.displayName]),
   );
+  const yearScores = scoreYear(year, currentMonth, config.first_month, r.rated.map(toRated), r.result, config);
   const leaderboard = yearlyStandings(yearScores, eligible);
 
   return {
@@ -259,7 +260,7 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
     userMonthUsed,
     userYearUsed,
     userLifetimeUsed,
-    myRedemptions: myAllRedemptions.filter((x) => x.year === year),
+    myRedemptions: myAllRedemptions,
     leaderboard,
     byId: r.byId,
   };

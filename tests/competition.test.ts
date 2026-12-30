@@ -7,6 +7,7 @@ import {
   pointsFor,
   type Score,
   scoreMonth,
+  scoreMonths,
   scoreYear,
   spendablePoints,
   yearlyStandings,
@@ -160,6 +161,16 @@ describe("scoreYear and evaluatePrize", () => {
     const board = yearlyStandings(ys, new Map([["me", "Me"], ["a", "A"], ["b", "B"]]));
     expect(board[0].playerId).toBe("me");
     expect(board[0].place).toBe(1);
+  });
+
+  it("points never expire: the total runs across years, while the leaderboard's year starts again", () => {
+    const ms = [mk("nov", "me", "a", "2027-11-10"), mk("jan", "me", "b", "2028-01-10"), mk("early", "me", "c", "2027-01-10")];
+    const res = replay(IDS, ms);
+    const total = scoreMonths("2027-02", "2028-01", ms, res, rules).me;
+    expect(total.points).toBe(14);
+    expect(Object.keys(total.months)).toEqual(["2027-11", "2028-01"]);
+    expect(scoreYear(2028, "2028-01", "2027-02", ms, res, rules).me.points).toBe(7);
+    expect(scoreMonths("2028-02", "2028-01", ms, res, rules)).toEqual({});
   });
 
   it("a finished month keeps the scoring values it had", () => {

@@ -13,7 +13,7 @@ import {
 import { clubToday, isIsoMonth, monthOf } from "@/lib/dates";
 import { audit } from "../audit";
 import { ActionError, type ActionResult, type Me, requireAdmin, requirePlayer, run } from "../auth";
-import { COMPETITION_TAG, getYearScores, mergedIdsFor, readCompetitionConfig } from "../competition";
+import { COMPETITION_TAG, getTotalScores, mergedIdsFor, readCompetitionConfig } from "../competition";
 import { db, prizeImagePath } from "../db";
 import { notify } from "../email";
 import { adminIds } from "../push";
@@ -104,7 +104,7 @@ export async function redeemPrize(prizeId: string): Promise<ActionResult<{ redem
     if (config.excluded_players.some((id) => myIds.includes(id))) throw new ActionError("not_allowed");
 
     const year = Number(currentMonth.slice(0, 4));
-    const { all, settled } = getYearScores(r, config, currentMonth);
+    const { all, settled } = getTotalScores(r, config, currentMonth);
 
     const { data, error } = await db().rpc("redeem_prize", {
       p_player_id: me.id,

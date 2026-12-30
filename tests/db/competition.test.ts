@@ -91,6 +91,23 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
         expect(psql(`select has_table_privilege('${role}', 'public.${table}', 'select');`)).toMatch(/^f/);
   });
 
+  it("counts what was spent in earlier years, because points never expire", async () => {
+    const id = randomUUID();
+    expect((await db().from("players").insert({ id, display_name: "Prize Tester", email: `test-prize-${id}@example.com`, status: "active" })).error).toBeNull();
+    const { data: soda } = await db()
+      .from("prizes")
+      .insert({ name_en: "Test Prize Water", name_he: "בדיקה מים", cost_ils: 10, per_user_year_limit: 1, sort_order: 996 })
+      .select("id, points_cost")
+      .single();
+    const cost = soda!.points_cost;
+    const redeem = (p_year: number, p_earned_points: number) =>
+      db().rpc("redeem_prize", { p_player_id: id, p_prize_id: soda!.id, p_month: `2098-0${p_year - 2090}`, p_year, p_earned_points, p_merged_player_ids: [id] });
+    expect((await redeem(2098, 2 * cost - 1)).error).toBeNull();
+    // Next year: the limit per year starts again, the points already spent don't come back.
+    expect((await redeem(2099, 2 * cost - 1)).error?.message).toBe("insufficient_points");
+    expect((await redeem(2099, 2 * cost)).error).toBeNull();
+  });
+
   it("limits how often one player redeems a prize in a month, merged profiles included, and frees it on cancellation", async () => {
     const [p, pOld, other] = [randomUUID(), randomUUID(), randomUUID()];
     const player = (id: string, merged_into: string | null = null) => ({ id, display_name: "Prize Tester", email: `test-prize-${id}@example.com`, status: "active", merged_into });
