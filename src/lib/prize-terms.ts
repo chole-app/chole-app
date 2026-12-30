@@ -30,7 +30,7 @@ const english = (h: number, club: ClubDetails): LegalDoc => ({
         'Points are earned only by playing matches, as explained in "How it works". There is no draw and no element of chance.',
         "Points can't be bought, sold, transferred to another player or exchanged for money.",
         ...(h > 0 ? [`Points from a match can be used only after the time to dispute it has passed (currently ${h === 1 ? "1 hour" : `${h} hours`} after it is confirmed).`] : []),
-        "Points never expire. Points you haven't used stay available in the following years.",
+        "Points never expire. Points you haven't used stay available in the following years, as long as the club runs the prizes.",
       ],
     },
     {
@@ -54,9 +54,12 @@ const english = (h: number, club: ClubDetails): LegalDoc => ({
     {
       heading: "Changes",
       items: [
-        "The club can change the prizes, the points and these terms. The current version is always in the app.",
+        "The club can change the prizes, how points are earned and these terms. The current version is always in the app.",
+        "A change to how points are earned starts on the 1st of the next month. Points you already earned don't change.",
+        "The number of points a prize costs can change at any time. What counts is the price shown when you redeem it.",
         "A prize that was already redeemed will be given even if the prizes change later.",
-        "If the club decides to end the prizes, it will say so in the app at least 30 days before.",
+        "The club can decide to end the prizes. It will say so in the app at least 30 days before.",
+        "If the prizes end, points can be used until the date the club announced, while prizes last. After that, unused points are cancelled, with no payment for them. Prizes that were already redeemed will still be given.",
       ],
     },
     {
@@ -93,7 +96,7 @@ const hebrew = (h: number, club: ClubDetails): LegalDoc => ({
         'נקודות נצברות רק ממשחקים, כמו שמוסבר בעמוד "איך זה עובד". אין הגרלה ואין מרכיב של מזל.',
         "אי אפשר לקנות נקודות, למכור אותן, להעביר אותן לאחרים או להמיר אותן בכסף.",
         ...(h > 0 ? [`אפשר להשתמש בנקודות ממשחק רק אחרי שעבר הזמן לערער עליו (כרגע ${h === 1 ? "שעה" : h === 2 ? "שעתיים" : `${h} שעות`} מרגע שאושר).`] : []),
-        "לנקודות אין תאריך תפוגה. נקודות שלא נוצלו נשארות גם לשנים הבאות.",
+        "לנקודות אין תאריך תפוגה. נקודות שלא נוצלו נשארות גם לשנים הבאות, כל עוד המועדון מפעיל את הפרסים.",
       ],
     },
     {
@@ -117,9 +120,12 @@ const hebrew = (h: number, club: ClubDetails): LegalDoc => ({
     {
       heading: "שינויים",
       items: [
-        "המועדון יכול לשנות את הפרסים, את הניקוד ואת התקנון. הגרסה העדכנית נמצאת תמיד באפליקציה.",
+        "המועדון יכול לשנות את הפרסים, את הדרך לצבור נקודות ואת התקנון. הגרסה העדכנית נמצאת תמיד באפליקציה.",
+        "שינוי בדרך לצבור נקודות חל מה-1 בחודש הבא. נקודות שכבר נצברו לא משתנות.",
+        "המחיר של פרס בנקודות יכול להשתנות בכל זמן. קובע המחיר שמוצג ברגע המימוש.",
         "פרס שכבר מומש יימסר גם אם הפרסים ישתנו אחר כך.",
-        "אם המועדון יחליט להפסיק את הפרסים, הוא יודיע על כך באפליקציה לפחות 30 יום מראש.",
+        "המועדון יכול להחליט להפסיק את הפרסים. הוא יודיע על כך באפליקציה לפחות 30 יום מראש.",
+        "אם הפרסים מופסקים, אפשר להשתמש בנקודות עד התאריך שהמועדון הודיע עליו, כל עוד יש פרסים במלאי. אחרי התאריך הזה נקודות שלא נוצלו מתבטלות, בלי תשלום עליהן. פרסים שכבר מומשו יימסרו.",
       ],
     },
     {

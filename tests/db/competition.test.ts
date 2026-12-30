@@ -70,7 +70,7 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
     }
   });
 
-  it("keeps the old scoring values for finished months, once, when one changes", () => {
+  it("keeps the old scoring values for finished months and the current one, once, when one changes", () => {
     const out = psql(`
       update public.competition_settings set first_month = to_char((now() at time zone 'Asia/Jerusalem') - interval '2 months', 'YYYY-MM'), week_points = 5, month_rules = '{}';
       update public.competition_settings set month_rules = '{}';
@@ -82,7 +82,13 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
         || ' current:' || bool_or(e.key = to_char(now() at time zone 'Asia/Jerusalem', 'YYYY-MM'))
         from public.competition_settings s, jsonb_each(s.month_rules) e;`);
     expect(out).toContain("budget:0");
-    expect(out).toContain(`months:2 kept:5 fields:${COMPETITION_NUMBER_KEYS.length - 1} current:false`);
+    expect(out).toContain(`months:3 kept:5 fields:${COMPETITION_NUMBER_KEYS.length - 1} current:true`);
+    const before = psql(`
+      update public.competition_settings set first_month = to_char((now() at time zone 'Asia/Jerusalem') + interval '1 month', 'YYYY-MM'), week_points = 5;
+      update public.competition_settings set month_rules = '{}';
+      update public.competition_settings set week_points = 6;
+      select 'before:' || month_rules::text from public.competition_settings;`);
+    expect(before).toContain("before:{}");
   });
 
   it("keeps competition tables closed to the public keys", () => {

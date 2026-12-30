@@ -1,5 +1,5 @@
 import { monthName } from "@/components/competition";
-import { COMPETITION_NUMBERS, ILS_PER_POINT } from "@/lib/competition";
+import { activeMonth, COMPETITION_NUMBERS, ILS_PER_POINT, rulesFor } from "@/lib/competition";
 import { clubToday, monthOf } from "@/lib/dates";
 import { formatDay, nameIn } from "@/lib/i18n";
 import { adminSetCompetitionNumber, adminSetIlsPerPoint } from "@/server/actions/competition";
@@ -57,6 +57,8 @@ export default async function AdminCompetitionPage() {
     .map((p) => ({ id: p.id, name: nameIn(p, locale) }))
     .sort((x, y) => x.name.localeCompare(y.name, locale));
 
+  // A change waits for the next month: show what still counts until then.
+  const inForce = rulesFor(activeMonth(clubToday(), config), config);
   const monthActive = redemptions.filter((x) => x.month === currentMonth && x.status !== "cancelled");
   const budgetUsed = monthActive.reduce((sum, x) => sum + x.costIls, 0);
   const budgetPct = config.monthly_budget_ils > 0 ? Math.min(100, Math.round((budgetUsed / config.monthly_budget_ils) * 100)) : 100;
@@ -148,7 +150,7 @@ export default async function AdminCompetitionPage() {
               const [title, hint] = a.fields[key];
               const { min, max } = COMPETITION_NUMBERS[key];
               return (
-                <Setting key={key} title={title} hint={hint}>
+                <Setting key={key} title={title} hint={inForce[key] === config[key] ? hint : `${hint} ${a.stillThisMonth(inForce[key])}`}>
                   <NumberSettingForm
                     save={adminSetCompetitionNumber.bind(null, key)}
                     value={config[key]}

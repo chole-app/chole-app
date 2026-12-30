@@ -5,6 +5,8 @@ import { AppLink as Link } from "@/components/app-link";
 import { BackButton } from "@/components/back-button";
 import { Num } from "@/components/num";
 import { PageLoader } from "@/components/ping-pong-loader";
+import { activeMonth, type CompetitionRules, rulesFor } from "@/lib/competition";
+import { clubToday, nextMonth } from "@/lib/dates";
 import { competitionPage } from "@/server/competition";
 import { getT } from "@/server/i18n";
 import { getClubRules } from "@/server/queries";
@@ -24,27 +26,40 @@ async function Rules() {
   const [{ t }, { config }, { disputeHours }] = await Promise.all([getT(), competitionPage(), getClubRules()]);
   const c = t.competition;
   const r = c.rules;
-  const scoring: [number, string][] = [
-    [config.match_points, r.match],
-    [config.win_points, r.win],
-    [config.first_opponent_points, r.first],
-    [config.first_ever_points, r.everFirst],
-    [config.week_opponent_points, r.weekFirst],
-    [config.week_points, r.week],
-    [config.upset_points, r.upset(config.upset_gap)],
-    [config.upset_win_points, r.upsetWin(config.upset_gap)],
+  const today = clubToday();
+  const month = activeMonth(today, config);
+  const now = rulesFor(month, config);
+  const scoringOf = (x: CompetitionRules): [number, string][] => [
+    [x.match_points, r.match],
+    [x.win_points, r.win],
+    [x.first_opponent_points, r.first],
+    [x.first_ever_points, r.everFirst],
+    [x.week_opponent_points, r.weekFirst],
+    [x.week_points, r.week],
+    [x.upset_points, r.upset(x.upset_gap)],
+    [x.upset_win_points, r.upsetWin(x.upset_gap)],
   ];
-  const upset = config.upset_points > 0;
-  const upsetWin = config.upset_win_points > 0;
+  const limitsOf = (x: CompetitionRules) => [r.weekly(x.weekly_limit), r.opponent(x.opponent_limit)];
+  const scoring = scoringOf(now);
+  // Changes made this month start on the 1st of the next one: tell the players before.
+  const coming = rulesFor(nextMonth(month), config);
+  const changes = [
+    ...scoringOf(coming)
+      .filter(([n, text], i) => n !== scoring[i][0] || (n > 0 && text !== scoring[i][1]))
+      .map(([n, text]) => (n > 0 ? `+${n} ${text}` : `${r.stops} ${text}`)),
+    ...limitsOf(coming).filter((text, i) => text !== limitsOf(now)[i]),
+  ];
+  const upset = now.upset_points > 0;
+  const upsetWin = now.upset_win_points > 0;
   // Given even when the match is over a limit.
   const always = [
-    ...(config.first_ever_points > 0 ? [c.part.everFirst] : []),
-    ...(config.week_opponent_points > 0 ? [c.part.weekFirst] : []),
+    ...(now.first_ever_points > 0 ? [c.part.everFirst] : []),
+    ...(now.week_opponent_points > 0 ? [c.part.weekFirst] : []),
     ...(upset ? [c.part.upset] : []),
     ...(upsetWin ? [c.part.upsetWin] : []),
   ];
   const lists: [string, string[]][] = [
-    [r.limits, [r.weekly(config.weekly_limit), r.opponent(config.opponent_limit), ...(always.length ? [r.always(always.join(", "))] : []), r.weeks]],
+    [r.limits, [...limitsOf(now), ...(always.length ? [r.always(always.join(", "))] : []), r.weeks]],
     [
       r.more,
       [
@@ -82,7 +97,7 @@ async function Rules() {
             ))}
         </ul>
       </section>
-      {lists.map(([title, items]) => (
+      {(changes.length > 0 ? [[r.changes(t.months[Number(nextMonth(month).slice(5)) - 1]), changes] as [string, string[]], ...lists] : lists).map(([title, items]) => (
         <section key={title} className="space-y-2">
           <h2 className="font-semibold">{title}</h2>
           <ul className="space-y-2 text-[0.9375rem]">

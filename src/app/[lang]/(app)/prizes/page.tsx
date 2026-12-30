@@ -1,4 +1,4 @@
-import { CircleCheck, Gift } from "lucide-react";
+import { CircleCheck, Gift, Swords } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppLink as Link } from "@/components/app-link";
@@ -6,7 +6,7 @@ import { monthName } from "@/components/competition";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
-import { evaluatePrize, type StorePrize, type YearlyStanding, weekOfMonth } from "@/lib/competition";
+import { activeMonth, evaluatePrize, rulesFor, type StorePrize, type YearlyStanding, weekOfMonth } from "@/lib/competition";
 import { clubToday } from "@/lib/dates";
 import { formatDay, type Locale, nameIn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -71,7 +71,8 @@ async function Competition() {
       loggedIn: !!me,
     }),
   }));
-  const matchesLeft = Math.max(0, config.weekly_limit - countedThisWeek);
+  const rules = rulesFor(activeMonth(today, config), config);
+  const matchesLeft = Math.max(0, rules.weekly_limit - countedThisWeek);
   // A prize waiting for pickup goes above the store, so that its voucher is easy to find at the club.
   const waiting = data.myRedemptions.some((x) => x.status === "pending");
   const redemptions = data.myRedemptions.length > 0 && (
@@ -150,7 +151,7 @@ async function Competition() {
                 <CircleCheck aria-hidden />
                 {data.earnedPoints === 0
                   ? c.notPlayed
-                  : c.leftThisWeek(matchesLeft, config.week_opponent_points > 0)}
+                  : c.leftThisWeek(matchesLeft, rules.week_opponent_points > 0)}
               </p>
               {data.heldPoints > 0 && <p className="text-xs opacity-75">{c.heldPoints(data.heldPoints)}</p>}
               <p className="text-xs opacity-75">{c.neverExpire}</p>
@@ -169,6 +170,14 @@ async function Competition() {
           <Link href="/prizes/rules">{c.howItWorks}</Link>
         </Button>
       </div>
+      {me && !isStaff && (
+        <Button asChild variant="outline" className="-mt-4 w-full">
+          <Link href="/prizes/opponents">
+            <Swords className="size-4" aria-hidden />
+            {c.next.title}
+          </Link>
+        </Button>
+      )}
 
       {waiting && redemptions}
 

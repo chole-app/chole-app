@@ -4,6 +4,7 @@ import { AppLink as Link } from "@/components/app-link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { formatDate, MatchRow } from "@/components/match-row";
+import { NextMatchPoints } from "@/components/next-match-points";
 import { Num } from "@/components/num";
 import { FollowButton } from "@/components/follow-button";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -19,6 +20,7 @@ import { WhatIf } from "@/components/what-if";
 import { type Rival, rivals } from "@/lib/rating/rivals";
 import { monthOf } from "@/lib/dates";
 import { getMe } from "@/server/auth";
+import { getNextMatchPoints } from "@/server/competition";
 import { followedBy } from "@/server/followers";
 import { getT } from "@/server/i18n";
 import { getExternalResults, getRatings, replayPlayers, toRated } from "@/server/queries";
@@ -79,6 +81,8 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
   // Same rule as the log page's opponent list: active, registered, not merged.
   const canLog = showH2h && p.status === "active" && p.registered;
 
+  const nextMatch = canLog ? await getNextMatchPoints(me, id) : null;
+
   const rv = rivals(s);
   const rivalCards = (
     [
@@ -118,6 +122,8 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
         </div>
         {canFollow && <div className="self-start"><FollowButton playerId={id} name={name} following={following.includes(id)} /></div>}
       </header>
+
+      {nextMatch?.opponents[0] && <NextMatchPoints t={t} next={nextMatch.opponents[0]} weekBonus={nextMatch.weekBonus} />}
 
       {isMe && (
         <SettingsSheet

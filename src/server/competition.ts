@@ -3,8 +3,11 @@ import { cacheLife, cacheTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
+  activeMonth,
   COMPETITION_NUMBER_KEYS,
   type CompetitionConfig,
+  type NextMatchPoints,
+  nextMatchPoints,
   type PrizeItem,
   type PrizeRedemption,
   type PrizeRedemptionStatus,
@@ -18,11 +21,11 @@ import {
   spendablePoints,
   yearlyStandings,
 } from "@/lib/competition";
-import { clubToday, monthOf } from "@/lib/dates";
+import { clubToday, monthOf, monthStart } from "@/lib/dates";
 import { disputeDeadline } from "@/lib/dispute";
 import { getMe, type Me } from "./auth";
 import { db, prizeImageUrl } from "./db";
-import { getRatings, type PublicPlayer, type Ratings, toRated } from "./queries";
+import { getOpenMatchesFor, getRatings, type PublicPlayer, type Ratings, toRated } from "./queries";
 
 export const COMPETITION_TAG = "competition";
 
@@ -94,6 +97,34 @@ export function getTotalScores(
   const settled = r.rated.filter((m) => !disputeDeadline(m, r.result.rules.disputeHours, r.now));
   const all = score(r.rated);
   return { all, settled: settled.length === r.rated.length ? all : score(settled) };
+}
+
+/**
+ * What the next match against each opponent would give `me` ("Who to play", and a player's profile). Null when it
+ * doesn't concern them: logged out, club staff, or before the first month (admins get a preview of that month).
+ */
+export async function getNextMatchPoints(
+  me: Me | null,
+  opponentId?: string,
+): Promise<{ weekBonus: number; opponents: NextMatchPoints[]; byId: Record<string, PublicPlayer> } | null> {
+  if (me?.status !== "active" || !(await canSeeCompetition(me))) return null;
+  const [r, config, open] = await Promise.all([getRatings(), getCompetitionConfig(), getOpenMatchesFor(me.id)]);
+  if (config.excluded_players.some((id) => liveId(r.byId, id) === me.id)) return null;
+  const month = activeMonth(r.today, config);
+  if (month !== monthOf(r.today) && !isAdmin(me)) return null;
+  // The same opponents as on the log page.
+  const opponents = r.players.filter(
+    (p) => p.id !== me.id && p.status === "active" && p.registered && !p.mergedInto && (!opponentId || p.id === opponentId),
+  );
+  // Matches still waiting to be confirmed count as played, or the same points would be promised twice.
+  const rated = new Set(r.rated.map((m) => m.id));
+  const matches = [...r.rated, ...open.filter((m) => m.status === "pending" && !rated.has(m.id))].map(toRated);
+  const day = month === monthOf(r.today) ? r.today : monthStart(month);
+  const lastPlayed = (id: string) => r.result.players[id]?.lastPlayed ?? "";
+  const next = nextMatchPoints(me.id, opponents.map((p) => p.id), day, matches, r.result, rulesFor(month, config));
+  // Most points first; among equals, those who played most recently.
+  next.opponents.sort((x, y) => y.win - x.win || y.loss - x.loss || lastPlayed(y.opponentId).localeCompare(lastPlayed(x.opponentId)));
+  return { ...next, byId: r.byId };
 }
 
 // ------------------------------------------------------------------ Prize Store

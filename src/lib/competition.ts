@@ -34,17 +34,24 @@ export interface CompetitionConfig extends CompetitionRules {
   excluded_players: string[];
   /** What one point is worth in shekels: sets every prize's price in points. */
   ils_per_point: number;
-  /** Finished months keep the scoring values they had ('YYYY-MM' → values), filled in by the database. */
+  /**
+   * Months whose scoring values are fixed ('YYYY-MM' → values), filled in by the database: when a value changes,
+   * finished months and the current one keep the old values. Use rulesFor() for anything about one month.
+   */
   month_rules: MonthRules;
 }
 
 export type MonthRules = Record<string, Partial<CompetitionRules>>;
 
-/** The scoring values of one month: the ones kept for it, else the current ones. */
+/** The scoring values of one month: the ones kept for it, else the newest ones. */
 export const rulesFor = (month: string, config: CompetitionRules & { month_rules?: MonthRules }): CompetitionRules => ({
   ...config,
   ...config.month_rules?.[month],
 });
+
+/** The month whose rules count now: the current one, or the first one while the prizes haven't started. */
+export const activeMonth = (today: string, config: Pick<CompetitionConfig, "first_month">) =>
+  monthOf(today) < config.first_month ? config.first_month : monthOf(today);
 
 export const DEFAULT_COMPETITION_RULES = Object.fromEntries(
   COMPETITION_NUMBER_KEYS.map((k) => [k, COMPETITION_NUMBERS[k].def]),
@@ -178,6 +185,56 @@ export function scoreMonth(
     add(m, m.playerB, m.playerA, m.setsB, m.setsA, newPair);
   }
   return scores;
+}
+
+/** When two players last met, as far as points are concerned. */
+export type LastMet = "never" | "beforeThisMonth" | "thisMonth" | "thisWeek";
+
+export interface NextMatchPoints {
+  opponentId: string;
+  lastMet: LastMet;
+  /** What the match gives in any case, and what a win adds. Without the week's own points. */
+  parts: ScoredMatch["parts"];
+  winParts: ScoredMatch["parts"];
+  /** Total for a loss and for a win. */
+  loss: number;
+  win: number;
+}
+
+/**
+ * What `me`'s next match, played on `day`, would give against each opponent. Scored with scoreMonth, as if the match had
+ * been played, so it follows every rule and limit. `weekBonus`: also given, for the first match of the week.
+ */
+export function nextMatchPoints(
+  me: string,
+  opponentIds: readonly string[],
+  day: string,
+  matches: readonly RatedMatch[],
+  result: ScoringRatings,
+  rules: CompetitionRules,
+): { weekBonus: number; opponents: NextMatchPoints[] } {
+  const month = monthOf(day);
+  // My points depend only on my own matches.
+  const mine = matches.filter((m) => m.playerA === me || m.playerB === me);
+  const week = weekOfMonth(day);
+  const playedThisWeek = mine.some((m) => monthOf(m.playedOn) === month && weekOfMonth(m.playedOn) === week);
+  const opponents = opponentIds.map((opp): NextMatchPoints => {
+    const met = mine.filter((m) => m.playerA === opp || m.playerB === opp);
+    const inMonth = met.filter((m) => monthOf(m.playedOn) === month);
+    const next: RatedMatch = { id: "next", playerA: me, playerB: opp, setsA: 1, setsB: 0, playedOn: day, createdAt: "9999" };
+    const scored = scoreMonth(month, [...mine, next], result, rules)[me].weeks.flatMap((w) => w.matches).find((m) => m.matchId === "next")!;
+    const forWin = (kind: PartKind) => kind === "win" || kind === "upsetWin";
+    const winParts = scored.parts.filter((p) => forWin(p.kind));
+    return {
+      opponentId: opp,
+      lastMet: !met.length ? "never" : !inMonth.length ? "beforeThisMonth" : inMonth.some((m) => weekOfMonth(m.playedOn) === week) ? "thisWeek" : "thisMonth",
+      parts: scored.parts.filter((p) => !forWin(p.kind)),
+      winParts,
+      win: scored.points,
+      loss: scored.points - winParts.reduce((sum, p) => sum + p.points, 0),
+    };
+  });
+  return { weekBonus: playedThisWeek ? 0 : rules.week_points, opponents };
 }
 
 // ------------------------------------------------------------------ Prize Store (points that never expire + monthly budget)

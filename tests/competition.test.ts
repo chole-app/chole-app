@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeMonth,
   type CompetitionRules,
   DEFAULT_COMPETITION_RULES,
   evaluatePrize,
   isIlsPerPoint,
+  nextMatchPoints,
   pointsFor,
   type Score,
   scoreMonth,
@@ -248,5 +250,52 @@ describe("scoreYear and evaluatePrize", () => {
     });
     expect(evaluatePrize(basePrize, { ...baseCtx, isStaff: true }).reason).toBe("staff");
     expect(evaluatePrize(basePrize, { ...baseCtx, loggedIn: false }).reason).toBe("logged_out");
+  });
+});
+
+describe("nextMatchPoints", () => {
+  const all: CompetitionRules = {
+    ...DEFAULT_COMPETITION_RULES,
+    match_points: 1, win_points: 1, first_opponent_points: 1, first_ever_points: 3, week_opponent_points: 1, week_points: 4,
+    upset_points: 1, upset_win_points: 1, weekly_limit: 2, opponent_limit: 1,
+  };
+  const next = (ms: RatedMatch[], day: string, opps = ["a", "b", "strong"]) => nextMatchPoints("me", opps, day, ms, replay(IDS, ms), all);
+
+  it("says what each opponent is worth, and why", () => {
+    const { weekBonus, opponents } = next([...january, mk("1", "me", "a", "2027-01-20"), mk("2", "x", "b", "2027-02-01")], "2027-02-02");
+    expect(weekBonus).toBe(4);
+    expect(opponents.map((o) => [o.opponentId, o.lastMet, o.loss, o.win])).toEqual([
+      ["a", "beforeThisMonth", 3, 4],
+      ["b", "never", 6, 7],
+      ["strong", "never", 7, 9],
+    ]);
+  });
+
+  it("follows the limits, and starts again with a new week and month", () => {
+    const ms = [...january, mk("1", "me", "a", "2027-02-01")];
+    expect(next(ms, "2027-02-02").weekBonus).toBe(0);
+    expect(next(ms, "2027-02-02").opponents[0]).toMatchObject({ lastMet: "thisWeek", loss: 0, win: 0 });
+    expect(next(ms, "2027-02-08").opponents[0]).toMatchObject({ lastMet: "thisMonth", loss: 2, win: 3 });
+    // The weekly limit is used up: a new opponent still gives the points that are always given.
+    const full = [...ms, mk("2", "me", "c", "2027-02-02")];
+    expect(next(full, "2027-02-03").opponents[1]).toMatchObject({ lastMet: "never", loss: 4, win: 4 });
+  });
+
+  it("promises exactly what the match then gives", () => {
+    const ms = [...january, mk("1", "me", "a", "2027-02-01"), mk("2", "strong", "me", "2027-02-01")];
+    for (const day of ["2027-02-01", "2027-02-03", "2027-02-09"]) {
+      const { weekBonus, opponents } = next(ms, day);
+      const total = (list: RatedMatch[]) => scoreMonth("2027-02", list, replay(IDS, ms), all).me.points;
+      for (const o of opponents)
+        for (const won of [true, false])
+          expect(total([...ms, mk("9", "me", o.opponentId, day, won)]) - total(ms), `${o.opponentId} ${day} ${won}`).toBe((won ? o.win : o.loss) + weekBonus);
+    }
+  });
+});
+
+describe("activeMonth", () => {
+  it("is the first month until the prizes start", () => {
+    expect(activeMonth("2026-12-30", { first_month: "2027-01" })).toBe("2027-01");
+    expect(activeMonth("2027-03-01", { first_month: "2027-01" })).toBe("2027-03");
   });
 });
