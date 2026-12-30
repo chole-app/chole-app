@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import {
   COMPETITION_NUMBER_KEYS,
   type CompetitionConfig,
@@ -154,6 +155,26 @@ export async function getRedemptions(
   const { data, error } = await q;
   if (error) throw new Error(`prize_redemptions: ${error.message}`);
   return (data ?? []).map((row) => toRedemption(row, byId));
+}
+
+/** One of `playerId`'s own redemptions, for its voucher. Null when it doesn't exist or belongs to someone else. */
+export async function getMyVoucher(
+  byId: Record<string, PublicPlayer>,
+  playerId: string,
+  redemptionId: string,
+): Promise<{ redemption: PrizeRedemption; player: PublicPlayer; imageUrl: string | null } | null> {
+  if (!z.string().uuid().safeParse(redemptionId).success) return null;
+  const { data, error } = await db()
+    .from("prize_redemptions")
+    .select("*, prizes(image_path, image_version)")
+    .eq("id", redemptionId)
+    .in("player_id", mergedIdsFor(byId, playerId))
+    .maybeSingle();
+  if (error) throw new Error(`prize_redemptions: ${error.message}`);
+  const redemption = data && toRedemption(data, byId);
+  const player = redemption && byId[redemption.playerId];
+  if (!player) return null;
+  return { redemption, player, imageUrl: prizeImageUrl(data.prizes.image_path, data.prizes.image_version) };
 }
 
 /** All player IDs (including merged ones) that resolve to `livePlayerId`. */

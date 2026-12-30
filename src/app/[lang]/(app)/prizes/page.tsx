@@ -7,6 +7,7 @@ import { PageLoader } from "@/components/ping-pong-loader";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
 import { evaluatePrize, type StorePrize, type YearlyStanding, weekOfMonth } from "@/lib/competition";
+import { clubToday } from "@/lib/dates";
 import { formatDay, type Locale, nameIn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { competitionPage, getPrizeStoreData } from "@/server/competition";
@@ -71,6 +72,40 @@ async function Competition() {
     }),
   }));
   const matchesLeft = Math.max(0, config.weekly_limit - countedThisWeek);
+  // A prize waiting for pickup goes above the store, so that its voucher is easy to find at the club.
+  const waiting = data.myRedemptions.some((x) => x.status === "pending");
+  const redemptions = data.myRedemptions.length > 0 && (
+    <section className="space-y-2.5">
+      <h2 className="font-semibold">{c.redemptions.heading}</h2>
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card text-sm">
+        {data.myRedemptions.map((x) => (
+          <li key={x.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+            <div className="min-w-0">
+              <p className="truncate font-medium">{locale === "he" ? x.prizeNameHe : x.prizeNameEn}</p>
+              <p className="text-xs text-muted-foreground">
+                {formatDay(t, clubToday(new Date(x.redeemedAt)))} · <span className="tabular-nums">{c.store.pointsCost(x.pointsCost)}</span>
+              </p>
+              {x.status === "pending" && <p className="mt-0.5 text-xs font-medium">{c.redemptions.pending}</p>}
+            </div>
+            {x.status === "pending" ? (
+              <Button asChild size="sm" className="shrink-0">
+                <Link href={`/prizes/voucher/${x.id}`}>{c.voucher.open}</Link>
+              </Button>
+            ) : (
+              <span
+                className={cn(
+                  "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium",
+                  x.status === "delivered" ? "bg-win/15 text-win" : "bg-secondary text-muted-foreground",
+                )}
+              >
+                {c.redemptions[x.status]}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 
   return (
     <div className="space-y-6">
@@ -135,38 +170,14 @@ async function Competition() {
         </Button>
       </div>
 
+      {waiting && redemptions}
+
       <section className="space-y-2.5">
         <h2 className="font-semibold">{c.store.heading}</h2>
         <PrizeStoreClient prizes={storePrizes} balance={data.balance} />
       </section>
 
-      {data.myRedemptions.length > 0 && (
-        <section className="space-y-2.5">
-          <h2 className="font-semibold">{c.redemptions.heading}</h2>
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card text-sm">
-            {data.myRedemptions.map((x) => (
-              <li key={x.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{locale === "he" ? x.prizeNameHe : x.prizeNameEn}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatDay(t, x.redeemedAt.slice(0, 10))} · <span className="tabular-nums">{c.store.pointsCost(x.pointsCost)}</span>
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium",
-                    x.status === "pending" && "bg-accent/15 text-foreground",
-                    x.status === "delivered" && "bg-win/15 text-win",
-                    x.status === "cancelled" && "bg-secondary text-muted-foreground",
-                  )}
-                >
-                  {c.redemptions[x.status]}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {!waiting && redemptions}
 
       <section className="space-y-2.5">
         <h2 className="font-semibold">{c.leaderboard(year)}</h2>

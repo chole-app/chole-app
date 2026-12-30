@@ -10,7 +10,7 @@ const enabled = dbAvailable() && !!process.env.SUPABASE_SECRET_KEY;
 
 describe.skipIf(!enabled)("competition against local Supabase", async () => {
   const { db } = await import("@/server/db");
-  const { readCompetitionConfig } = await import("@/server/competition");
+  const { getMyVoucher, readCompetitionConfig } = await import("@/server/competition");
 
   const clean = () => {
     execFileSync("docker", [
@@ -130,6 +130,28 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
     expect((await redeem(p, "2098-08", [p, pOld])).error?.message).toBe("user_month_limit");
     await db().from("prize_redemptions").update({ status: "cancelled" }).eq("id", next.data);
     expect((await redeem(p, "2098-08", [p, pOld])).error).toBeNull();
+  });
+
+  it("opens a voucher only for its own player, merged profiles included", async () => {
+    const [p, pOld, other] = [randomUUID(), randomUUID(), randomUUID()];
+    const player = (id: string, merged_into: string | null = null) => ({ id, display_name: "Prize Tester", email: `test-prize-${id}@example.com`, status: "active", merged_into });
+    expect((await db().from("players").insert([player(p), player(other)])).error).toBeNull();
+    expect((await db().from("players").insert(player(pOld, p))).error).toBeNull();
+    const { data: soda } = await db()
+      .from("prizes")
+      .insert({ name_en: "Test Prize Voucher", name_he: "בדיקה שובר", cost_ils: 10, sort_order: 996 })
+      .select("id")
+      .single();
+    const { data: id, error } = await db().rpc("redeem_prize", { p_player_id: pOld, p_prize_id: soda!.id, p_month: "2098-10", p_year: 2098, p_earned_points: 5000, p_merged_player_ids: [pOld] });
+    expect(error).toBeNull();
+    const byId = Object.fromEntries([[p, null], [pOld, p], [other, null]].map(([x, mergedInto]) => [x, { id: x, mergedInto }])) as unknown as Parameters<typeof getMyVoucher>[0];
+
+    const mine = await getMyVoucher(byId, p, id);
+    expect(mine?.redemption).toMatchObject({ id, playerId: p, status: "pending", prizeNameHe: "בדיקה שובר" });
+    expect(mine?.player.id).toBe(p);
+    expect(await getMyVoucher(byId, other, id)).toBeNull();
+    expect(await getMyVoucher(byId, p, randomUUID())).toBeNull();
+    expect(await getMyVoucher(byId, p, "not-an-id")).toBeNull();
   });
 
   it("enforces prize store budget, stock, per-user limits, merged accounts, and cancellation refunds via redeem_prize", async () => {

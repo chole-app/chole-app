@@ -621,6 +621,15 @@ export const en = {
       delivered: "Delivered",
       cancelled: "Cancelled (refunded)",
     },
+    voucher: {
+      open: "Show voucher",
+      redeemed: "Redeemed",
+      cancelled: "Cancelled",
+      timeNow: "Time now",
+      show: "Show this screen to the club staff to get your prize.",
+      used: "This voucher has been used.",
+      refunded: "This redemption was cancelled and the points were returned.",
+    },
     leaderboard: (year: number) => `${year} leaderboard`,
     errors: {
       prizeUnavailable: "This prize is not available right now.",

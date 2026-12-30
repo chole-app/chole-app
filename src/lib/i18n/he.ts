@@ -622,6 +622,15 @@ export const he: Dict = {
       delivered: "נמסר",
       cancelled: "בוטל (זוכה)",
     },
+    voucher: {
+      open: "הצגת השובר",
+      redeemed: "מומש",
+      cancelled: "בוטל",
+      timeNow: "השעה עכשיו",
+      show: "מציגים את המסך הזה לצוות המועדון ומקבלים את הפרס.",
+      used: "השובר כבר נוצל.",
+      refunded: "המימוש בוטל והנקודות הוחזרו.",
+    },
     leaderboard: (year: number) => `טבלת ${year}`,
     errors: {
       prizeUnavailable: "הפרס הזה לא זמין כרגע.",
