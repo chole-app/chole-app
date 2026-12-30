@@ -13,6 +13,7 @@ import {
   FirstMonthForm,
   PrizeCatalog,
   RedemptionsList,
+  ScrollToRedemptions,
   StaffForm,
   VisibleSwitch,
 } from "./prizes-client";
@@ -125,8 +126,9 @@ export default async function AdminCompetitionPage() {
         </section>
       </div>
 
-      <section className="space-y-2">
+      <section className="scroll-mt-20 space-y-2">
         <h2 className={heading}>{a.redemptionsHeading}</h2>
+        <ScrollToRedemptions />
         <div className="overflow-hidden rounded-xl border bg-card">
           <RedemptionsList rows={sortedRedemptions} />
         </div>

@@ -1,4 +1,4 @@
-// "How long to a prize" (Admin → Prizes): estimates made with the real scoring code, so they follow every rule.
+// The prize simulator (Admin → Prizes): estimates made with the real scoring code, so they follow every rule.
 // Pure and small enough to run in the browser, where admins try out other numbers.
 
 import { type CompetitionRules, scoreMonth, type ScoringRatings } from "./competition";

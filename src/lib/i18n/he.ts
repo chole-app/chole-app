@@ -681,7 +681,7 @@ export const he: Dict = {
     },
     admin: {
       tab: "פרסים",
-      nav: { manage: "פרסים והגדרות", forecast: "זמן לפרס" },
+      nav: { manage: "פרסים והגדרות", forecast: "סימולטור פרסים" },
       forecast: {
         intro: "כמה זמן לוקח להרוויח כל פרס, החל מ-0 נקודות. הטבלה מתחילה מההגדרות שבאתר. אפשר לשנות כאן מספרים ולראות מה יקרה: שום דבר לא נשמר.",
         tryIt: "ניסוי מספרים אחרים",
@@ -722,6 +722,7 @@ export const he: Dict = {
       redemptionsEmpty: "עוד אין מימושים.",
       deliver: "סימון כנמסר",
       cancelRefund: "ביטול וזיכוי",
+      keepRedemption: "חזרה",
       cancelConfirmTitle: "לבטל מימוש ולזכות נקודות?",
       cancelConfirmBody: (name: string, prize: string, pts: number) =>
         `הפעולה תחזיר ${pts} נקודות ל${name} ותפנה מחדש את המלאי של ${prize} ואת התקציב החודשי.`,

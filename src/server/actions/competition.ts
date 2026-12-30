@@ -136,7 +136,7 @@ export async function redeemPrize(prizeId: string): Promise<ActionResult<{ redem
         (t, name) => ({
           title: t.push.prizeRedeemed(name(me), name(prize)),
           body: t.push.prizeRedeemedBody,
-          url: "/admin/prizes",
+          url: "/admin/prizes?show=redemptions",
         }),
       );
     });

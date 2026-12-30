@@ -680,7 +680,7 @@ export const en = {
     },
     admin: {
       tab: "Prizes",
-      nav: { manage: "Prizes & settings", forecast: "Time to a prize" },
+      nav: { manage: "Prizes & settings", forecast: "Prize simulator" },
       forecast: {
         intro: "How long it takes to earn each prize, starting from 0 points. It starts from the live settings. Change a number here to see what would happen: nothing is saved.",
         tryIt: "Try other numbers",
@@ -721,6 +721,7 @@ export const en = {
       redemptionsEmpty: "No redemptions yet.",
       deliver: "Mark delivered",
       cancelRefund: "Cancel & refund",
+      keepRedemption: "Keep",
       cancelConfirmTitle: "Cancel redemption and refund points?",
       cancelConfirmBody: (name: string, prize: string, pts: number) =>
         `This will return ${pts} points to ${name} and free up the ${prize} stock and monthly budget.`,
