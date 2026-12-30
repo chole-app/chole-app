@@ -42,6 +42,7 @@ import {
   deletePushSubscription,
   savePushSubscription,
   setAdminEmails,
+  setClubNightReminders,
   setEmailNotifications,
   setTextSize,
   updateMyProfile,
@@ -63,6 +64,8 @@ export interface MyProfile {
   /** The full photo the avatar was cropped from, if kept (to change the crop). */
   email: string | null;
   emailNotifications: boolean;
+  /** The Monday CholeX night reminder. */
+  clubNightReminders: boolean;
   /** Players they follow (private to them). */
   following: FollowedPlayer[];
   textSize: TextSize;
@@ -107,6 +110,7 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [pushOn, setPushOn] = useState(false);
   const [emailOn, setEmailOn] = useState(me.emailNotifications);
+  const [clubNightOn, setClubNightOn] = useState(me.clubNightReminders);
   const [textSize, setSize] = useState<TextSize>(me.textSize);
   const [adminOn, setAdminOn] = useState(me.admin?.alerts ?? false);
   const [adminMatchesOn, setAdminMatchesOn] = useState(me.admin?.matches ?? false);
@@ -195,6 +199,17 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
       if (!r) return;
       if (!r.ok) {
         setEmailOn(!on);
+        toast.error(errorText(t, r.error));
+      }
+    });
+
+  const toggleClubNight = (on: boolean) =>
+    start(async () => {
+      setClubNightOn(on);
+      const r = await runAction(() => setClubNightReminders(on));
+      if (!r) return;
+      if (!r.ok) {
+        setClubNightOn(!on);
         toast.error(errorText(t, r.error));
       }
     });
@@ -374,6 +389,22 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
               </section>
             </>
           )}
+
+          <Separator />
+          <section className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-medium">{t.settings.clubNight}</p>
+              <p className="text-xs text-muted-foreground">
+                {t.settings.clubNightHint}
+              </p>
+            </div>
+            <Switch
+              checked={clubNightOn}
+              disabled={pending}
+              onCheckedChange={toggleClubNight}
+              aria-label={t.settings.clubNight}
+            />
+          </section>
 
           <Separator />
 

@@ -131,3 +131,13 @@ export async function setEmailNotifications(on: boolean): Promise<ActionResult> 
     return undefined;
   });
 }
+
+/** The Monday CholeX night reminder, push and email alike. */
+export async function setClubNightReminders(on: boolean): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requirePlayer();
+    const { error } = await db().from("players").update({ club_night_reminders: !!on }).eq("id", me.id);
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}

@@ -30,6 +30,7 @@ export interface Me {
   lastBestOf: 3 | 5 | 7;
   preferredLang: "he" | "en";
   emailNotifications: boolean;
+  clubNightReminders: boolean;
   adminAlertEmails: boolean;
   adminMatchEmails: boolean;
   textSize: TextSize;
@@ -66,6 +67,7 @@ const toMe = (r: any): Me => ({
   lastBestOf: r.last_best_of,
   preferredLang: r.preferred_lang,
   emailNotifications: r.email_notifications ?? true,
+  clubNightReminders: r.club_night_reminders ?? true,
   adminAlertEmails: r.admin_alert_emails ?? true,
   adminMatchEmails: r.admin_match_emails ?? true,
   textSize: asTextSize(r.text_size),
@@ -73,7 +75,7 @@ const toMe = (r: any): Me => ({
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 const ME_COLUMNS =
-  "id, auth_user_id, display_name, display_name_he, email, phone, role, status, avatar_path, avatar_version, last_best_of, preferred_lang, email_notifications, admin_alert_emails, admin_match_emails, text_size";
+  "id, auth_user_id, display_name, display_name_he, email, phone, role, status, avatar_path, avatar_version, last_best_of, preferred_lang, email_notifications, club_night_reminders, admin_alert_emails, admin_match_emails, text_size";
 
 /** The logged-in player (re-read from the DB each request), or null. */
 export const getMe = cache(async (): Promise<Me | null> => {

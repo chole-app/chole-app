@@ -252,6 +252,8 @@ export const he: Dict = {
     emailNotif: "התראות במייל",
     emailNotifHint: (email: string) =>
       `כשמשחק מחכה לך ואין התראות פוש באף מכשיר שלך, נשלח מייל ל-${email}.`,
+    clubNight: "תזכורת לערב CholeX",
+    clubNightHint: "תזכורת בימי שני לפני הצהריים. אם אין התראות פוש באף מכשיר שלך, נשלח מייל.",
     adminEmails: "מיילים למנהלים: שחקנים חדשים",
     adminEmailsHint: "מייל כשמישהו נרשם או נכנס לפרופיל שלו בפעם הראשונה.",
     adminMatchEmails: "מיילים למנהלים: משחקים שנרשמו",
@@ -260,6 +262,19 @@ export const he: Dict = {
     signOut: "יציאה",
   },
   admin: {
+    clubNight: {
+      title: "ערב CholeX",
+      reminder: "תזכורת בימי שני",
+      reminderHint: "נשלחת בין 11:00 ל-12:00 לכל השחקנים הפעילים שנכנסו לאפליקציה ולא כיבו אותה. לפעמים היא יכולה להגיע עד 13:00.",
+      startTime: "שעת התחלה",
+      startTimeHint: "מופיעה בתזכורת.",
+      invalidStartTime: "צריך שעה בין 14:00 ל-23:59.",
+      upcoming: "ימי שני הקרובים",
+      upcomingHint: "כבו תאריך שבו אין ערב CholeX, למשל בחג. לא תישלח תזכורת.",
+      dayOn: "תישלח תזכורת",
+      dayOff: "אין ערב CholeX",
+      preview: "כך זה ייראה",
+    },
     clubDetails: {
       title: "פרטי המועדון",
       hint: "מוצגים לכולם בתנאי השימוש, במדיניות הפרטיות ובתקנון הפרסים. שדה ריק לא מוצג.",
@@ -511,6 +526,8 @@ export const he: Dict = {
     adminRestored: (opp: string) => `המשחק שלך נגד ${opp} שוחזר`,
     adminConfirmed: (opp: string) => `מנהל/ת אישר/ה את המשחק שלך נגד ${opp}`,
     scoreBody: (score: string, date: string) => `${score} · ${date}`,
+    clubNight: "הערב: ערב CholeX 🏓",
+    clubNightBody: (time: string) => `מתחילים ב-${time} במועדון. נתראה!`,
     inactivity: "שחקו משחק כדי להישאר בדירוג",
     inactivityBody: (last: string, by: string) =>
       `המשחק האחרון שלך היה ב-${last}. שחקו משחק עד ${by}, אחרת תעברו לרשימת הלא פעילים. הדירוג שלך נשמר.`,
@@ -521,6 +538,7 @@ export const he: Dict = {
     open: "פתיחה ב-CholeX",
     footer: "המייל הזה נשלח כי אין לך התראות פוש פעילות באף מכשיר.",
     unsubscribe: "הפסקת המיילים האלה",
+    unsubscribeNight: "הפסקת התזכורות לערב CholeX",
     adminFooter: "המייל הזה נשלח כי את/ה מנהל/ת. אפשר לכבות אותם בהגדרות הפרופיל.",
   },
   unsubscribe: {
@@ -530,6 +548,11 @@ export const he: Dict = {
     done: "בוצע. לא יישלחו אליך יותר מיילים של התראות. קודי כניסה עדיין יגיעו.",
     turnBackOn: "אפשר להפעיל אותם מחדש בהגדרות הפרופיל.",
     invalid: "הקישור הזה לא תקין.",
+    night: {
+      question: "להפסיק לקבל את התזכורת של יום שני לערב CholeX?",
+      confirm: "הפסקת התזכורת",
+      done: "בוצע. התזכורת לערב CholeX לא תישלח אליך יותר. שאר ההתראות נשארות כמו שהן.",
+    },
     admin: {
       question: "להפסיק לקבל מיילים למנהלים על שחקנים חדשים וכניסות ראשונות?",
       confirm: "הפסקת המיילים למנהלים",

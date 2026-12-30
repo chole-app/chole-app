@@ -13,6 +13,7 @@ export function errorText(t: Dict, code: string) {
   if (code === "phone_required") return t.welcome.phoneRequired;
   if (code === "invalid_phone") return t.welcome.invalidPhone;
   if (code === "invalid_email") return t.login.invalidEmail;
+  if (code === "invalid_start_time") return t.admin.clubNight.invalidStartTime;
   if (code === "name_required") return t.welcome.nameRequired;
   if (code === "prize_unavailable") return t.competition.errors.prizeUnavailable;
   if (code === "out_of_stock") return t.competition.errors.outOfStock;

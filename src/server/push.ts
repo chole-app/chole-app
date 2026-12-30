@@ -39,8 +39,9 @@ export type BuildMessage = (
 /**
  * Sends to every device of each player; messages are built in the recipient's preferred language.
  * Returns the players reached on at least one device (notify() emails the rest).
+ * `ttl`: seconds the push service keeps trying a device that is off (default a day).
  */
-export async function pushTo(playerIds: string[], build: BuildMessage): Promise<Set<string>> {
+export async function pushTo(playerIds: string[], build: BuildMessage, ttl = 60 * 60 * 24): Promise<Set<string>> {
   const reached = new Set<string>();
   if (!ready() || playerIds.length === 0) return reached;
   const { data: players } = await db()
@@ -65,7 +66,7 @@ export async function pushTo(playerIds: string[], build: BuildMessage): Promise<
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
           JSON.stringify(msg),
-          { TTL: 60 * 60 * 24 },
+          { TTL: ttl },
         );
         reached.add(s.player_id);
       } catch (e) {

@@ -32,5 +32,5 @@ async function Form({ searchParams }: { searchParams: PageProps<"/[lang]/unsubsc
     const who = /^[0-9a-f-]{36}$/i.test(sp.f) ? (await playerNames([sp.f])).get(sp.f) : undefined;
     return <UnfollowForm followerId={p} followedId={sp.f} token={token} name={who ? nameIn(who, locale) : null} />;
   }
-  return <UnsubscribeForm playerId={p} token={token} kind={sp.k === "admin" || sp.k === "matches" ? sp.k : "notify"} />;
+  return <UnsubscribeForm playerId={p} token={token} kind={sp.k === "night" || sp.k === "admin" || sp.k === "matches" ? sp.k : "notify"} />;
 }

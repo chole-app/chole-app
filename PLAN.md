@@ -391,6 +391,7 @@ Each event goes out as push to every device of the player. **"Email" events go b
 | A dispute is resolved | | ✓ | ✓ | |
 | An admin added, edited, voided, restored or force-confirmed your match | | ✓ | ✓ | Opponent name, score from your side, date |
 | You're about to drop to the inactive list (days 53–60 idle) | | ✓ | ✓ | Daily cron; once per idle stretch (`players.inactivity_warned_for`) |
+| CholeX night tonight (Mondays) | | ✓ | ✓ | Monday cron; own switch (`players.club_night_reminders`), opens `/today` |
 | Your match confirmed or auto-confirmed | | ✓ | | |
 | A pending match against you was cancelled | | ✓ | | |
 | A prize is redeemed (to the other admins) | | ✓ | ✓ | Opens Admin → Prizes |
@@ -408,6 +409,11 @@ Each event goes out as push to every device of the player. **"Email" events go b
   - Notification emails go through Resend's HTTP batch API (`src/server/email.ts`, `RESEND_API_KEY`, from `notify@chole.club`). Without a key, development sends them to the local Mailpit and production sends nothing.
   - Every email has an unsubscribe link: a page that asks first (link scanners open links), signed with an HMAC of the player id (`EMAIL_TOKEN_SECRET`, else `CRON_SECRET`). The `List-Unsubscribe` header points at a one-click `POST /api/unsubscribe`.
   - Resend free tier: 3,000 a month, 100 a day; email only goes to players push didn't reach.
+- **CholeX night reminder** (`src/server/club-night.ts`, date rules in `src/lib/club-night.ts`):
+  - Goes to every active player who has logged in, unless they turned it off. Admin → Settings has the on/off switch, the start time it mentions, and the next four Mondays to skip (`club_night`, `club_night_skips`).
+  - Vercel Hobby crons run at any minute of a UTC hour and have no time zone, so there are two Monday runs (08:xx and 09:xx UTC). The handler sends only when it is 11:xx or 12:xx at the club: normally 11:00–12:00, with a 12:xx backup in summer only.
+  - `club_night.last_sent_on` is claimed atomically before sending, so a second run or a duplicate cron call sends nothing.
+  - The push expires at the start time, and at most 60 reminder emails go out, to leave room for login codes.
 
 ## 11. Screens
 

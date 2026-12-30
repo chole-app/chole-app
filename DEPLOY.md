@@ -62,7 +62,7 @@ The import reads the club's earlier match history from the gitignored `data/lega
 1. Project `chole-app`, imported from the public GitHub repo `chole-app/chole-app` (Vercel Hobby deploys public org repos). Pushes to `main` deploy to production.
 2. Environment variables, **Production only**: everything in `.env.vercel-production` (gitignored). `NEXT_PUBLIC_*` values are type Config; secrets are Sensitive. `NEXT_PUBLIC_SITE_URL=https://chole.club` is baked in at build time, so redeploy after changing it.
    - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (Production, Sensitive; generate once with `openssl rand -base64 32`): pins Next.js Server Action IDs across deployments on Vercel Hobby (where Skew Protection isn't active), so open PWA tabs don't hit `UnrecognizedActionError` right after a deploy. Redeploy after adding it (embedded at build time).
-3. The daily cron in `vercel.json` calls `/api/cron/auto-confirm`; Vercel sends `Authorization: Bearer $CRON_SECRET` automatically.
+3. The daily cron in `vercel.json` calls `/api/cron/auto-confirm`; Vercel sends `Authorization: Bearer $CRON_SECRET` automatically. Two Monday crons call `/api/cron/club-night` (the CholeX night reminder, PLAN.md §10).
 4. Domains: `chole.club`, with `www.chole.club` redirecting (308) to it.
 
 ### 5. DNS (Porkbun, account of the club Gmail)

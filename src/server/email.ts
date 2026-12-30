@@ -69,12 +69,12 @@ function secret(): string {
 }
 
 /**
- * Which emails a link turns off: match notifications, or (admins) the new-player alerts ("admin")
- * or the logged-match alerts ("matches").
+ * Which emails a link turns off: match notifications, the CholeX night reminder ("night"), or
+ * (admins) the new-player alerts ("admin") or the logged-match alerts ("matches").
  */
-export type UnsubscribeKind = "notify" | "admin" | "matches";
+export type UnsubscribeKind = "notify" | "night" | "admin" | "matches";
 
-export const isUnsubscribeKind = (k: unknown): k is UnsubscribeKind => k === "notify" || k === "admin" || k === "matches";
+export const isUnsubscribeKind = (k: unknown): k is UnsubscribeKind => k === "notify" || k === "night" || k === "admin" || k === "matches";
 
 export const unsubscribeToken = (playerId: string, kind: UnsubscribeKind = "notify") =>
   createHmac("sha256", secret())
@@ -129,12 +129,18 @@ export const followFooter = (about: FooterFor["about"]): FooterFor => ({
 /**
  * Push to every device of each player; players with no device reached get the same message by email
  * instead (unless they turned email off, or have no email). Each in their own language.
- * `email: false` for "nice to know" events that only go out as push.
+ * `email: false` for "nice to know" events that only go out as push. `kind`: what the email's unsubscribe
+ * link turns off. `ttl`: see pushTo. `maxEmails`: send no more emails than this.
  */
-export async function notify(playerIds: string[], build: BuildMessage, opts: { email?: boolean; footer?: FooterFor } = {}) {
+export async function notify(
+  playerIds: string[],
+  build: BuildMessage,
+  opts: { email?: boolean; footer?: FooterFor; kind?: "notify" | "night"; ttl?: number; maxEmails?: number } = {},
+) {
+  const kind = opts.kind ?? "notify";
   const ids = [...new Set(playerIds)];
   if (ids.length === 0) return;
-  const reached = await pushTo(ids, build);
+  const reached = await pushTo(ids, build, opts.ttl);
   if (opts.email === false) return;
   const rest = ids.filter((id) => !reached.has(id));
   if (rest.length === 0) return;
@@ -148,11 +154,11 @@ export async function notify(playerIds: string[], build: BuildMessage, opts: { e
     const lang: Locale = p.preferred_lang === "en" ? "en" : "he";
     const t = dictFor(lang);
     const msg = build(t, (x) => nameIn(x, lang));
-    const unsub = unsubscribeUrl(p.id, lang);
+    const unsub = unsubscribeUrl(p.id, lang, kind);
     const footer = opts.footer?.build(t, nameIn(opts.footer.about, lang), p.id, lang);
     mails.push({
       to: p.email,
-      oneClickUrl: oneClickUrl(p.id),
+      oneClickUrl: oneClickUrl(p.id, kind),
       ...renderEmail({
         lang,
         title: msg.title,
@@ -161,14 +167,16 @@ export async function notify(playerIds: string[], build: BuildMessage, opts: { e
         cta: t.email.open,
         footer: footer?.text ?? t.email.footer,
         footerLink: footer?.link,
-        unsubscribeLabel: t.email.unsubscribe,
+        unsubscribeLabel: kind === "night" ? t.email.unsubscribeNight : t.email.unsubscribe,
         unsubscribeUrl: unsub,
         siteUrl: SITE_URL,
       }),
     });
   }
+  const max = opts.maxEmails ?? mails.length;
+  if (mails.length > max) console.warn(`${kind}: ${mails.length - max} emails over the limit were not sent`);
   try {
-    await deliver(mails);
+    await deliver(mails.slice(0, max));
   } catch (e) {
     console.warn("email failed", e);
   }

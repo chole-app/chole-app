@@ -4,7 +4,8 @@ import { refresh, updateTag } from "next/cache";
 import { after } from "next/server";
 import { CLUB_DETAIL_KEYS, CLUB_DETAIL_MAX, type ClubDetails } from "@/lib/club-details";
 import { isEmail, normalizeEmail, normalizePhone } from "@/lib/contact";
-import { clubToday } from "@/lib/dates";
+import { isMonday, isStartTime } from "@/lib/club-night";
+import { clubToday, isIsoDate } from "@/lib/dates";
 import { type GameScore, validateMatch } from "@/lib/validation/match";
 import { audit } from "../audit";
 import { ActionError, type ActionResult, requireAdmin, run } from "../auth";
@@ -398,6 +399,39 @@ export async function adminSetClubDetails(input: ClubDetails): Promise<ActionRes
     if (error) throw new Error(error.message);
     await audit(me, "settings.club_details", "system", null, before, next);
     updateTag(CLUB_DETAILS_TAG);
+    return undefined;
+  });
+}
+
+/** The Monday CholeX night reminder: on or off, and the start time it mentions. */
+export async function adminSetClubNight(input: { enabled?: boolean; startTime?: string }): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requireAdmin();
+    const next: { enabled?: boolean; start_time?: string } = {};
+    if (input.enabled !== undefined) next.enabled = !!input.enabled;
+    if (input.startTime !== undefined) {
+      if (typeof input.startTime !== "string" || !isStartTime(input.startTime)) throw new ActionError("invalid_start_time");
+      next.start_time = input.startTime;
+    }
+    const { data: before } = await db().from("club_night").select("enabled, start_time").maybeSingle();
+    const { error } = await db().from("club_night").update(next).eq("id", true);
+    if (error) throw new Error(error.message);
+    await audit(me, "settings.club_night", "system", null, before, { ...before, ...next });
+    refresh();
+    return undefined;
+  });
+}
+
+/** Turns one Monday's CholeX night off (no reminder) or back on. */
+export async function adminSetClubNightDay(day: string, on: boolean): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requireAdmin();
+    if (typeof day !== "string" || !isIsoDate(day) || !isMonday(day)) throw new ActionError("not_allowed");
+    const skips = db().from("club_night_skips");
+    const { error } = on ? await skips.delete().eq("day", day) : await skips.upsert({ day });
+    if (error) throw new Error(error.message);
+    await audit(me, "settings.club_night_day", "system", null, { day, on: !on }, { day, on: !!on });
+    refresh();
     return undefined;
   });
 }

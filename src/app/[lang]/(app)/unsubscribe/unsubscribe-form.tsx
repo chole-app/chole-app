@@ -8,7 +8,7 @@ import { unfollowByLink } from "@/server/actions/follow";
 import { unsubscribeEmail } from "@/server/actions/unsubscribe";
 
 /** A button, not an automatic unsubscribe on load: link scanners open email links too. */
-export function UnsubscribeForm({ playerId, token, kind }: { playerId: string; token: string; kind: "notify" | "admin" | "matches" }) {
+export function UnsubscribeForm({ playerId, token, kind }: { playerId: string; token: string; kind: "notify" | "night" | "admin" | "matches" }) {
   const { t } = useT();
   const u = kind === "notify" ? t.unsubscribe : { ...t.unsubscribe, ...t.unsubscribe[kind] };
   const [state, setState] = useState<"ask" | "done" | "invalid">(playerId && token ? "ask" : "invalid");

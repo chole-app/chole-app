@@ -254,6 +254,8 @@ export const en = {
     emailNotif: "Email notifications",
     emailNotifHint: (email: string) =>
       `When a match needs you and none of your devices has push on, we'll email ${email}.`,
+    clubNight: "CholeX night reminder",
+    clubNightHint: "A reminder on Mondays, late morning. Sent by email if none of your devices has push on.",
     adminEmails: "Admin emails: new players",
     adminEmailsHint: "Email me when someone signs up or logs in to their profile for the first time.",
     adminMatchEmails: "Admin emails: logged matches",
@@ -262,6 +264,19 @@ export const en = {
     signOut: "Sign out",
   },
   admin: {
+    clubNight: {
+      title: "CholeX night",
+      reminder: "Monday reminder",
+      reminderHint: "Sent between 11:00 and 12:00 to every active player who has logged in and hasn't turned it off. Now and then it can arrive by 13:00.",
+      startTime: "Start time",
+      startTimeHint: "Shown in the reminder.",
+      invalidStartTime: "Enter a time from 14:00 to 23:59.",
+      upcoming: "Upcoming Mondays",
+      upcomingHint: "Turn off a date with no CholeX night, such as a holiday. No reminder is sent.",
+      dayOn: "Reminder will be sent",
+      dayOff: "No CholeX night",
+      preview: "Preview",
+    },
     clubDetails: {
       title: "Club details",
       hint: "Shown to everyone in the terms of use, the privacy policy and the prize terms. Leave a field empty to hide it.",
@@ -511,6 +526,8 @@ export const en = {
     adminRestored: (opp: string) => `Your match against ${opp} was restored`,
     adminConfirmed: (opp: string) => `An admin confirmed your match against ${opp}`,
     scoreBody: (score: string, date: string) => `${score} · ${date}`,
+    clubNight: "Tonight: CholeX night 🏓",
+    clubNightBody: (time: string) => `We start at ${time} at the club. See you there!`,
     inactivity: "Play a match to stay on the ladder",
     inactivityBody: (last: string, by: string) =>
       `Your last match was on ${last}. Play one by ${by} or you'll move to the inactive list. Your rating is kept.`,
@@ -521,6 +538,7 @@ export const en = {
     open: "Open in CholeX",
     footer: "You get this email because none of your devices has push notifications on.",
     unsubscribe: "Stop these emails",
+    unsubscribeNight: "Stop CholeX night reminders",
     adminFooter: "You get this email because you're an admin. You can turn these off in your profile settings.",
   },
   unsubscribe: {
@@ -530,6 +548,11 @@ export const en = {
     done: "Done. You won't get notification emails anymore. Login codes still arrive.",
     turnBackOn: "You can turn them back on in your profile settings.",
     invalid: "This link isn't valid.",
+    night: {
+      question: "Stop getting the Monday CholeX night reminder?",
+      confirm: "Stop the reminder",
+      done: "Done. You won't get the CholeX night reminder anymore. Your other notifications stay as they are.",
+    },
     admin: {
       question: "Stop getting admin emails about new players and first logins?",
       confirm: "Stop admin emails",
