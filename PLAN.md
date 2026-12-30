@@ -452,19 +452,16 @@ Each event goes out as push to every device of the player. **"Email" events go b
 
 ## 11b. Monthly prizes (`/competition`)
 
-A monthly race for points, separate from the rating. Its goal: more matches, against more opponents, without favouring those who come almost every day. Logic in `src/lib/competition.ts` (pure), data in `src/server/competition.ts`.
+A points-redeemable Prize Store, separate from the rating. Its goal: more matches, against more opponents, without favouring those who come almost every day. Logic in `src/lib/competition.ts` (pure), data in `src/server/competition.ts`.
 
 - **Who sees it:** the Prizes tab in the bottom navigation, and its pages, are for admins only until **Show to everyone** is switched on in Admin → Prizes.
-- **Settings:** every number below, the first month and the club staff are in `competition_settings` (one row), edited in Admin → Prizes. The rules page is written from them. A change applies at once to every month that hasn't been drawn.
+- **Settings:** scoring numbers, `monthly_budget_ils` (default 300), `first_month` and `excluded_players` are in `competition_settings` (one row), edited in Admin → Prizes. The rules page is written from them.
 - **Points (defaults):** match 2; win +1; first counted match of the month against each opponent +2; first match ever between two players +2; first match of the week against each opponent +1; each week with a match +2; playing someone rated 50+ above +2, win or lose, once a month per opponent.
 - **Limits:** the first 3 matches of each week count (days 1–7, 8–14, 15–21, 22–end), and 2 a week against the same opponent. A match over the opponent limit doesn't use up a weekly one. The first-ever bonus, the weekly-opponent point and the higher-rating bonus are given even when the match itself doesn't count.
-- **Higher-rating gap:** rounded ratings at the start of the month; both players must be ranked (not provisional) by then.
-- **Which matches:** the same ones that count for the rating, auto-confirmed included, by `played_on`.
-- **Draws:** places 1–3 (membership discount), 4–7 (T-shirt), everyone below with at least one point (drinks). Each point is a ticket (`crypto.randomInt`). Ties: more different opponents, then more wins, then name.
-- **Rest:** whoever got the membership can't take a place in draw 1 the next month and is placed from the second draw down. A draw 1 winner who took another prize doesn't rest.
-- **Club staff** don't compete, but matches against them count. They are picked in the admin tab, never named in the code.
-- **Running a draw:** an admin does it after the month ends, oldest month first. It stores the final table, the settings and the winners in `competition_draws`, so later edits can't change a drawn month. The month is the primary key: no second draw, and no undo.
-- **Prizes given:** the admin can change a winner's prize (no monthly membership → T-shirt; already has a T-shirt → ₪50 of drinks). A second T-shirt won through the app is replaced automatically.
+- **Yearly balance:** points accumulate across months from `max(first_month, YYYY-01)` and reset to 0 on January 1. Redeeming a prize deducts from the current year's earned points.
+- **Prize Store & hard budget cap:** prizes live in `prizes` (with optional image in the `prizes` bucket). Each prize can have a monthly supply limit, per-user yearly limit, per-user lifetime limit, and `paused_month` (inactive for the current month only). `redeem_prize` RPC enforces all limits and the hard `monthly_budget_ils` cap atomically under an advisory lock.
+- **Fulfillment:** redemptions start as `pending` in `prize_redemptions`. Admins mark them `delivered` or `cancelled` (which refunds the points, monthly stock, and monthly budget).
+- **Club staff** don't redeem prizes, but matches against them count. They are picked in the admin tab, never named in the code.
 
 ---
 

@@ -1,4 +1,4 @@
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -9,10 +9,11 @@ import { Num } from "@/components/num";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Score } from "@/components/score";
-import { clubToday, dayOfMonth, isIsoMonth, monthEnd, monthOf } from "@/lib/dates";
+import { Button } from "@/components/ui/button";
+import { clubToday, dayOfMonth, isIsoMonth, monthEnd, monthOf, nextMonth, prevMonth } from "@/lib/dates";
 import { formatDay, nameIn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { competitionPage, getCompetitionMonth } from "@/server/competition";
+import { competitionPage, getMonthPoints } from "@/server/competition";
 import { getT } from "@/server/i18n";
 
 export const metadata: Metadata = { title: "Prize points" };
@@ -30,27 +31,55 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/compe
   const [{ t, locale }, { me, admin, config }, sp] = await Promise.all([getT(), competitionPage(), searchParams]);
   const c = t.competition;
   const current = monthOf(clubToday());
-  const month = typeof sp.m === "string" && isIsoMonth(sp.m) && sp.m < current ? sp.m : current;
-  if (!admin && month < config.first_month) redirect("/competition");
+  const asked = typeof sp.m === "string" && isIsoMonth(sp.m) && sp.m < current ? sp.m : current;
+  const month = !admin && asked < config.first_month ? current : asked;
   const id = typeof sp.p === "string" ? sp.p : me?.id;
-  const { table, rules, byId } = await getCompetitionMonth(month, config);
+  const { scores, byId } = await getMonthPoints(month, config);
   const p = id ? byId[id] : undefined;
   if (!p) redirect("/competition");
-  const s = table.find((x) => x.playerId === p.id);
+  const s = scores[p.id];
   const lastDay = dayOfMonth(monthEnd(month));
+
+  const Prev = locale === "he" ? ChevronRight : ChevronLeft;
+  const Next = locale === "he" ? ChevronLeft : ChevronRight;
+  const canGoBack = admin || prevMonth(month) >= config.first_month;
+  const href = (m: string) => {
+    const params = new URLSearchParams();
+    if (m !== current) params.set("m", m);
+    if (p.id !== me?.id) params.set("p", p.id);
+    const qs = params.toString();
+    return qs ? `/competition/points?${qs}` : "/competition/points";
+  };
 
   return (
     <div className="space-y-5">
-      <BackButton fallback={month === current ? "/competition" : `/competition?m=${month}`} />
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold">{p.id === me?.id ? c.myPoints : c.pointsOf(nameIn(p, locale))}</h1>
+      <BackButton fallback="/competition" />
+      <div className="flex items-center gap-2">
+        {canGoBack ? (
+          <Button asChild variant="ghost" size="icon" aria-label={c.prevMonth}>
+            <Link href={href(prevMonth(month))}>
+              <Prev className="size-5" />
+            </Link>
+          </Button>
+        ) : (
+          <span className="size-9" />
+        )}
+        <div className="min-w-0 flex-1 text-center">
+          <h1 className="truncate text-xl font-bold">{p.id === me?.id ? c.myPoints : c.pointsOf(nameIn(p, locale))}</h1>
           <p className="text-sm text-muted-foreground">
             {monthName(t, month)}
-            {s && <> · {c.placeN(s.place)}</>}
+            {s && <> · {c.pointsN(s.points)}</>}
           </p>
         </div>
-        {s && <span className="text-3xl leading-none font-bold tabular-nums">{s.points}</span>}
+        {month >= current ? (
+          <span className="size-9" />
+        ) : (
+          <Button asChild variant="ghost" size="icon" aria-label={c.nextMonth}>
+            <Link href={href(nextMonth(month))}>
+              <Next className="size-5" />
+            </Link>
+          </Button>
+        )}
       </div>
       {!s && <p className="text-muted-foreground">{c.noPoints}</p>}
       {s?.weeks.toReversed().map((w) => (
@@ -59,7 +88,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/compe
             <h2 className="font-semibold">
               {c.week(w.week + 1)}{" "}
               <span className="text-xs font-normal text-muted-foreground">
-                <Num>{`${w.week * 7 + 1}–${w.week === 3 ? lastDay : w.week * 7 + 7}`}</Num> · {c.counted(w.counted, rules.weekly_limit)}
+                <Num>{`${w.week * 7 + 1}–${w.week === 3 ? lastDay : w.week * 7 + 7}`}</Num> · {c.counted(w.counted, config.weekly_limit)}
               </span>
             </h2>
             <Num className="font-semibold text-win">+{w.points}</Num>
@@ -79,7 +108,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/compe
                       <p className="text-xs text-muted-foreground">{formatDay(t, m.playedOn)}</p>
                       {m.skipped && (
                         <p className="text-sm leading-snug">
-                          {m.skipped === "week" ? c.skipped.week(rules.weekly_limit) : c.skipped.opponent(rules.opponent_limit)}
+                          {m.skipped === "week" ? c.skipped.week(config.weekly_limit) : c.skipped.opponent(config.opponent_limit)}
                           {m.points > 0 && <>. {c.bonusStill}</>}
                         </p>
                       )}

@@ -37,6 +37,13 @@ export function errorText(t: Dict, code: string) {
   if (code === "invalid_phone") return t.welcome.invalidPhone;
   if (code === "invalid_email") return t.login.invalidEmail;
   if (code === "name_required") return t.welcome.nameRequired;
+  if (code === "prize_unavailable") return t.competition.errors.prizeUnavailable;
+  if (code === "budget_exhausted") return t.competition.errors.budgetExhausted;
+  if (code === "out_of_stock") return t.competition.errors.outOfStock;
+  if (code === "user_year_limit") return t.competition.errors.userYearLimit;
+  if (code === "user_lifetime_limit") return t.competition.errors.userLifetimeLimit;
+  if (code === "insufficient_points") return t.competition.errors.insufficientPoints;
+  if (code === "upload_missing") return t.competition.errors.uploadMissing;
   return (t.log.errors as Record<string, string>)[code] ?? t.common.error;
 }
 

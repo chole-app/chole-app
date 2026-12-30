@@ -4,17 +4,19 @@ import { redirect } from "next/navigation";
 import {
   COMPETITION_NUMBER_KEYS,
   type CompetitionConfig,
-  type CompetitionRules,
-
-  type Standing,
-  type Winner,
+  type PrizeItem,
+  type PrizeRedemption,
+  type PrizeRedemptionStatus,
+  type Score,
+  type YearlyStanding,
   scoreMonth,
-  standings,
+  scoreYear,
+  yearlyStandings,
 } from "@/lib/competition";
-import { monthEnd, monthOf, monthStart, prevMonth } from "@/lib/dates";
+import { clubToday, monthOf } from "@/lib/dates";
 import { getMe, type Me } from "./auth";
-import { db } from "./db";
-import { getRatings, type PublicPlayer, type Ratings, toRated } from "./queries";
+import { db, prizeImageUrl } from "./db";
+import { getRatings, type PublicPlayer, toRated } from "./queries";
 
 export const COMPETITION_TAG = "competition";
 
@@ -60,16 +62,6 @@ export async function competitionPage(): Promise<{ me: Me | null; admin: boolean
   return { me: me?.status === "active" ? me : null, admin: isAdmin(me), config };
 }
 
-// ------------------------------------------------------------------ draws
-
-export interface CompetitionDraw {
-  month: string;
-  rules: CompetitionRules;
-  table: Standing[];
-  winners: Winner[];
-  drawnAt: string;
-}
-
 /** A merged player's rows belong to the player they were merged into. */
 const liveId = (byId: Record<string, PublicPlayer>, id: string): string => {
   let p = byId[id];
@@ -77,82 +69,169 @@ const liveId = (byId: Record<string, PublicPlayer>, id: string): string => {
   return p?.id ?? id;
 };
 
-/** Every drawn month, oldest first. One row a month. */
-export async function getDraws(byId: Record<string, PublicPlayer>): Promise<CompetitionDraw[]> {
-  const { data, error } = await db()
-    .from("competition_draws")
-    .select("month, config, standings, winners, drawn_at")
-    .order("month");
-  if (error) throw new Error(`competition_draws: ${error.message}`);
-  return (data ?? []).map((d) => ({
-    month: d.month,
-    rules: d.config as CompetitionRules,
-    table: (d.standings as Standing[]).map((s) => ({ ...s, playerId: liveId(byId, s.playerId) })),
-    winners: (d.winners as Winner[]).map((w) => ({ ...w, playerId: liveId(byId, w.playerId) })),
-    drawnAt: d.drawn_at,
-  }));
+/** One month's points breakdown for all players, computed from rated matches. */
+export async function getMonthPoints(month: string, config: CompetitionConfig) {
+  const r = await getRatings();
+  const scores = scoreMonth(month, r.rated.map(toRated), r.result, config);
+  return { scores, byId: r.byId };
 }
 
-/** Players who got the membership in the `rest_months` months before `month`. */
-function restingIn(month: string, draws: CompetitionDraw[], restMonths: number): Set<string> {
-  let from = month;
-  for (let i = 0; i < restMonths; i++) from = prevMonth(from);
-  return new Set(
-    draws
-      .filter((d) => d.month >= from && d.month < month)
-      .flatMap((d) => d.winners.filter((w) => w.prize === "membership").map((w) => w.playerId)),
-  );
+// ------------------------------------------------------------------ Prize Store
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const toPrizeItem = (r: any): PrizeItem => ({
+  id: r.id,
+  nameEn: r.name_en,
+  nameHe: r.name_he,
+  descriptionEn: r.description_en ?? "",
+  descriptionHe: r.description_he ?? "",
+  costIls: r.cost_ils,
+  pointsCost: r.points_cost,
+  monthlyLimit: r.monthly_limit,
+  perUserYearLimit: r.per_user_year_limit,
+  perUserLifetimeLimit: r.per_user_lifetime_limit,
+  pausedMonth: r.paused_month,
+  archived: r.archived,
+  sortOrder: r.sort_order,
+  imagePath: r.image_path,
+  imageVersion: r.image_version,
+  imageUrl: prizeImageUrl(r.image_path, r.image_version),
+});
+
+const toRedemption = (r: any, byId: Record<string, PublicPlayer>): PrizeRedemption => ({
+  id: r.id,
+  prizeId: r.prize_id,
+  playerId: liveId(byId, r.player_id),
+  month: r.month,
+  year: r.year,
+  pointsCost: r.points_cost,
+  costIls: r.cost_ils,
+  prizeNameEn: r.prize_name_en,
+  prizeNameHe: r.prize_name_he,
+  status: r.status as PrizeRedemptionStatus,
+  redeemedAt: r.redeemed_at,
+  handledBy: r.handled_by ? liveId(byId, r.handled_by) : null,
+  handledAt: r.handled_at,
+});
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+export async function getPrizes(includeArchived = false): Promise<PrizeItem[]> {
+  let q = db().from("prizes").select("*").order("sort_order").order("created_at");
+  if (!includeArchived) q = q.eq("archived", false);
+  const { data, error } = await q;
+  if (error) throw new Error(`prizes: ${error.message}`);
+  return (data ?? []).map(toPrizeItem);
 }
 
-/** Has this player already won a T-shirt in a month before `month`? */
-export const hasShirt = (draws: CompetitionDraw[], playerId: string, month: string) =>
-  draws.some((d) => d.month < month && d.winners.some((w) => w.playerId === playerId && w.prize === "shirt"));
-
-export interface CompetitionMonth {
-  month: string;
-  /** The rules the month was (or is being) played with. */
-  rules: CompetitionRules;
-  table: Standing[];
-  draw: CompetitionDraw | null;
+export async function getRedemptions(
+  byId: Record<string, PublicPlayer>,
+  filter?: { month?: string; year?: number; playerIds?: string[] },
+): Promise<PrizeRedemption[]> {
+  let q = db().from("prize_redemptions").select("*").order("redeemed_at", { ascending: false });
+  if (filter?.month) q = q.eq("month", filter.month);
+  if (filter?.year !== undefined) q = q.eq("year", filter.year);
+  if (filter?.playerIds?.length) q = q.in("player_id", filter.playerIds);
+  const { data, error } = await q;
+  if (error) throw new Error(`prize_redemptions: ${error.message}`);
+  return (data ?? []).map((row) => toRedemption(row, byId));
 }
 
-/** A month's table: as it was at the draw, or computed now from the matches. */
-export function buildMonth(month: string, r: Ratings, config: CompetitionConfig, draws: CompetitionDraw[]): CompetitionMonth {
-  const draw = draws.find((d) => d.month === month) ?? null;
-  if (draw) return { month, rules: draw.rules, table: draw.table, draw };
-  const staff = new Set(config.excluded_players.map((id) => liveId(r.byId, id)));
+/** All player IDs (including merged ones) that resolve to `livePlayerId`. */
+export function mergedIdsFor(byId: Record<string, PublicPlayer>, livePlayerId: string): string[] {
+  const target = liveId(byId, livePlayerId);
+  const ids = Object.keys(byId).filter((id) => liveId(byId, id) === target);
+  return ids.length ? ids : [target];
+}
+
+export interface PrizeStoreData {
+  today: string;
+  currentMonth: string;
+  year: number;
+  prizes: PrizeItem[];
+  budgetUsed: number;
+  budgetRemaining: number;
+  monthlyUsed: Record<string, number>;
+  earnedPoints: number;
+  spentPoints: number;
+  balance: number;
+  thisMonthScore: Score | null;
+  isStaff: boolean;
+  userYearUsed: Record<string, number>;
+  userLifetimeUsed: Record<string, number>;
+  myRedemptions: PrizeRedemption[];
+  leaderboard: YearlyStanding[];
+  byId: Record<string, PublicPlayer>;
+}
+
+export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null): Promise<PrizeStoreData> {
+  const today = clubToday();
+  const currentMonth = monthOf(today);
+  const year = Number(currentMonth.slice(0, 4));
+  const [r, prizes] = await Promise.all([getRatings(), getPrizes(false)]);
+
+  const myIds = me ? mergedIdsFor(r.byId, me.id) : [];
+  const [monthRedemptions, myAllRedemptions] = await Promise.all([
+    getRedemptions(r.byId, { month: currentMonth }),
+    myIds.length ? getRedemptions(r.byId, { playerIds: myIds }) : Promise.resolve([]),
+  ]);
+
+  const activeMonthRedemptions = monthRedemptions.filter((x) => x.status !== "cancelled");
+  const budgetUsed = activeMonthRedemptions.reduce((sum, x) => sum + x.costIls, 0);
+  const budgetRemaining = Math.max(0, config.monthly_budget_ils - budgetUsed);
+
+  const monthlyUsed: Record<string, number> = {};
+  for (const x of activeMonthRedemptions) {
+    monthlyUsed[x.prizeId] = (monthlyUsed[x.prizeId] ?? 0) + 1;
+  }
+
+  const staffSet = new Set(config.excluded_players.map((id) => liveId(r.byId, id)));
+  const isStaff = !!me && staffSet.has(liveId(r.byId, me.id));
+
+  const yearScores = scoreYear(year, currentMonth, config.first_month, r.rated.map(toRated), r.result, config);
+  const meLiveId = me ? liveId(r.byId, me.id) : null;
+  const myYearScore = meLiveId ? yearScores[meLiveId] : undefined;
+  const earnedPoints = myYearScore?.points ?? 0;
+  const thisMonthScore = myYearScore?.months[currentMonth] ?? null;
+
+  const activeMyRedemptions = myAllRedemptions.filter((x) => x.status !== "cancelled");
+  const activeMyYearRedemptions = activeMyRedemptions.filter((x) => x.year === year);
+  const spentPoints = activeMyYearRedemptions.reduce((sum, x) => sum + x.pointsCost, 0);
+  const balance = Math.max(0, earnedPoints - spentPoints);
+
+  const userYearUsed: Record<string, number> = {};
+  for (const x of activeMyYearRedemptions) {
+    userYearUsed[x.prizeId] = (userYearUsed[x.prizeId] ?? 0) + 1;
+  }
+  const userLifetimeUsed: Record<string, number> = {};
+  for (const x of activeMyRedemptions) {
+    userLifetimeUsed[x.prizeId] = (userLifetimeUsed[x.prizeId] ?? 0) + 1;
+  }
+
   const eligible = new Map(
     r.players
-      .filter((p) => p.status === "active" && !p.mergedInto && !staff.has(p.id))
+      .filter((p) => p.status === "active" && !p.mergedInto && !staffSet.has(p.id))
       .map((p) => [p.id, p.displayName]),
   );
-  const scores = scoreMonth(month, r.rated.map(toRated), r.result, config);
-  return { month, rules: config, table: standings(scores, config, eligible, restingIn(month, draws, config.rest_months)), draw: null };
-}
+  const leaderboard = yearlyStandings(yearScores, eligible);
 
-export async function getCompetitionMonth(month: string, config: CompetitionConfig) {
-  const r = await getRatings();
-  const draws = await getDraws(r.byId);
-  return { ...buildMonth(month, r, config, draws), draws, byId: r.byId, today: r.today };
-}
-
-/** The oldest finished month that has no draw yet, or null. Draws go in order: each one decides who rests next. */
-export function nextUndrawn(config: CompetitionConfig, draws: CompetitionDraw[], today: string): string | null {
-  const drawn = new Set(draws.map((d) => d.month));
-  let found: string | null = null;
-  for (let m = prevMonth(monthOf(today)); m >= config.first_month; m = prevMonth(m)) if (!drawn.has(m)) found = m;
-  return found;
-}
-
-/** Matches of the month nobody has confirmed or resolved yet: they don't count in the draw. */
-export async function openMatchesIn(month: string): Promise<number> {
-  const { count, error } = await db()
-    .from("matches")
-    .select("id", { count: "exact", head: true })
-    .in("status", ["pending", "disputed"])
-    .gte("played_on", monthStart(month))
-    .lte("played_on", monthEnd(month));
-  if (error) throw new Error(`matches: ${error.message}`);
-  return count ?? 0;
+  return {
+    today,
+    currentMonth,
+    year,
+    prizes,
+    budgetUsed,
+    budgetRemaining,
+    monthlyUsed,
+    earnedPoints,
+    spentPoints,
+    balance,
+    thisMonthScore,
+    isStaff,
+    userYearUsed,
+    userLifetimeUsed,
+    myRedemptions: myAllRedemptions.filter((x) => x.year === year),
+    leaderboard,
+    byId: r.byId,
+  };
 }
 

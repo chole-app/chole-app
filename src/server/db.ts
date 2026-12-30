@@ -21,3 +21,8 @@ export const avatarOriginalPath = (id: string) => `players/${id}.orig.webp`;
 
 export const avatarUrl = (path: string | null, version: number) =>
   path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${path}?v=${version}` : null;
+
+export const prizeImagePath = (id: string) => `${id}.webp`;
+
+export const prizeImageUrl = (path: string | null, version: number) =>
+  path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/prizes/${path}?v=${version}` : null;

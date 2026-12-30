@@ -1,6 +1,6 @@
-// Monthly competition (PLAN.md §11b): points, places and draws. Pure: no clock, database or randomness.
+// Prize Store (PLAN.md §11b): monthly/yearly points and prize availability. Pure: no clock, database or randomness.
 
-import { dayOfMonth, monthOf, monthStart } from "./dates";
+import { dayOfMonth, monthOf, monthStart, nextMonth } from "./dates";
 import { compareMatches, type RatedMatch, type ReplayResult } from "./rating/replay";
 
 /** Number settings: the allowed range of each (the database checks the same bounds) and its default. */
@@ -15,12 +15,7 @@ export const COMPETITION_NUMBERS = {
   upset_gap: { min: 1, max: 1000, def: 50 },
   weekly_limit: { min: 1, max: 50, def: 3 },
   opponent_limit: { min: 1, max: 50, def: 2 },
-  draw1_places: { min: 1, max: 50, def: 3 },
-  draw2_places: { min: 1, max: 50, def: 4 },
-  rest_months: { min: 0, max: 12, def: 1 },
-  membership_discount_pct: { min: 1, max: 100, def: 50 },
-  drinks_ils: { min: 1, max: 1000, def: 30 },
-  replacement_ils: { min: 1, max: 1000, def: 50 },
+  monthly_budget_ils: { min: 0, max: 100000, def: 300 },
 } as const;
 
 export type CompetitionNumber = keyof typeof COMPETITION_NUMBERS;
@@ -45,9 +40,6 @@ export const DEFAULT_COMPETITION_RULES = Object.fromEntries(
 export type PartKind = "match" | "win" | "first" | "everFirst" | "weekFirst" | "upset";
 /** Why a match gave no match points: the weekly limit, or the weekly limit against one opponent. */
 export type SkipReason = "week" | "opponent";
-export type DrawNo = 1 | 2 | 3;
-export type Prize = "membership" | "shirt" | "drinks" | "replacement";
-export const PRIZES: readonly Prize[] = ["membership", "shirt", "drinks", "replacement"];
 
 export interface ScoredMatch {
   matchId: string;
@@ -81,21 +73,6 @@ export interface Score {
   opponents: number;
   wins: number;
   weeks: ScoredWeek[];
-}
-
-export interface Standing extends Score {
-  place: number;
-  draw: DrawNo;
-  /** Won the membership recently, so not in draw 1. */
-  resting: boolean;
-}
-
-export interface Winner {
-  draw: DrawNo;
-  playerId: string;
-  place: number;
-  points: number;
-  prize: Prize;
 }
 
 export const weekOfMonth = (day: string) => Math.min(3, Math.floor((dayOfMonth(day) - 1) / 7));
@@ -179,25 +156,62 @@ export function scoreMonth(
   return scores;
 }
 
-/** Places of draw `n`: [first, last]. Draw 3 is everyone below draw 2, so it has no last place. */
-export function drawPlaces(rules: CompetitionRules, n: DrawNo): [number, number | null] {
-  const a = rules.draw1_places;
-  const b = a + rules.draw2_places;
-  return n === 1 ? [1, a] : n === 2 ? [a + 1, b] : [b + 1, null];
+// ------------------------------------------------------------------ Prize Store (yearly points + monthly budget)
+
+export interface YearlyScore {
+  playerId: string;
+  points: number;
+  /** Different opponents across the year (the tie-breaker). */
+  opponents: number;
+  wins: number;
+  months: Record<string, Score>;
 }
 
-/**
- * The table. `eligible`: who competes. `resting`: recent membership winners, who can't take a place in draw 1
- * and move to the second draw however many points they have.
- * Ties: more different opponents, then more wins, then name.
- */
-export function standings(
-  scores: Record<string, Score>,
+export interface YearlyStanding extends YearlyScore {
+  place: number;
+}
+
+/** Everyone's points in `year` from `max(firstMonth, YYYY-01)` through `min(upToMonth, YYYY-12)`. */
+export function scoreYear(
+  year: number,
+  upToMonth: string,
+  firstMonth: string,
+  matches: readonly RatedMatch[],
+  result: ReplayResult,
   rules: CompetitionRules,
+): Record<string, YearlyScore> {
+  const jan = `${year}-01`;
+  const dec = `${year}-12`;
+  const startMonth = firstMonth > jan ? firstMonth : jan;
+  const endMonth = upToMonth < dec ? upToMonth : dec;
+  if (startMonth > endMonth) return {};
+
+  const out: Record<string, YearlyScore> = {};
+  const oppSets: Record<string, Set<string>> = {};
+
+  for (let m = startMonth; m <= endMonth; m = nextMonth(m)) {
+    const monthly = scoreMonth(m, matches, result, rules);
+    for (const [playerId, s] of Object.entries(monthly)) {
+      const y = (out[playerId] ??= { playerId, points: 0, opponents: 0, wins: 0, months: {} });
+      const opps = (oppSets[playerId] ??= new Set());
+      y.points += s.points;
+      y.wins += s.wins;
+      y.months[m] = s;
+      for (const w of s.weeks) {
+        for (const match of w.matches) opps.add(match.opponentId);
+      }
+      y.opponents = opps.size;
+    }
+  }
+  return out;
+}
+
+/** Yearly leaderboard, excluding staff and players with 0 points. */
+export function yearlyStandings(
+  scores: Record<string, YearlyScore>,
   eligible: ReadonlyMap<string, string>,
-  resting: ReadonlySet<string>,
-): Standing[] {
-  const sorted = Object.values(scores)
+): YearlyStanding[] {
+  return Object.values(scores)
     .filter((s) => eligible.has(s.playerId) && s.points > 0)
     .sort(
       (x, y) =>
@@ -205,55 +219,104 @@ export function standings(
         y.opponents - x.opponents ||
         y.wins - x.wins ||
         eligible.get(x.playerId)!.localeCompare(eligible.get(y.playerId)!),
-    );
-  const first = sorted.filter((s) => !resting.has(s.playerId)).slice(0, rules.draw1_places);
-  const inFirst = new Set(first);
-  const last2 = rules.draw1_places + rules.draw2_places;
-  return [
-    ...first.map((s, i) => ({ ...s, place: i + 1, draw: 1 as const, resting: false })),
-    ...sorted
-      .filter((s) => !inFirst.has(s))
-      .map((s, i) => {
-        const place = rules.draw1_places + 1 + i;
-        const draw: DrawNo = place <= last2 ? 2 : 3;
-        return { ...s, place, draw, resting: resting.has(s.playerId) };
-      }),
-  ];
+    )
+    .map((s, i) => ({ ...s, place: i + 1 }));
 }
 
-/** A player's chance in their draw, 0–1: every point is a ticket. */
-export function chanceOf(table: readonly Standing[], s: Standing): number {
-  const total = table.reduce((sum, x) => (x.draw === s.draw ? sum + x.points : sum), 0);
-  return total ? s.points / total : 0;
+export interface PrizeItem {
+  id: string;
+  nameEn: string;
+  nameHe: string;
+  descriptionEn: string;
+  descriptionHe: string;
+  costIls: number;
+  pointsCost: number;
+  monthlyLimit: number | null;
+  perUserYearLimit: number | null;
+  perUserLifetimeLimit: number | null;
+  pausedMonth: string | null;
+  archived: boolean;
+  sortOrder: number;
+  imagePath: string | null;
+  imageVersion: number;
+  imageUrl: string | null;
 }
 
-/** Points missing to the last place of the next better draw, or null when there is none to reach. */
-export function gapToBetterDraw(
-  table: readonly Standing[],
-  s: Standing,
-): { place: number; points: number } | null {
-  if (s.draw === 1 || (s.draw === 2 && s.resting)) return null;
-  const target = table.findLast((x) => x.draw === s.draw - 1);
-  return target ? { place: target.place, points: Math.max(0, target.points - s.points) } : null;
+export type PrizeRedemptionStatus = "pending" | "delivered" | "cancelled";
+
+export interface PrizeRedemption {
+  id: string;
+  prizeId: string;
+  playerId: string;
+  month: string;
+  year: number;
+  pointsCost: number;
+  costIls: number;
+  prizeNameEn: string;
+  prizeNameHe: string;
+  status: PrizeRedemptionStatus;
+  redeemedAt: string;
+  handledBy: string | null;
+  handledAt: string | null;
 }
 
-/**
- * One winner per draw. `ticket(n)` returns a random whole number from 0 to n-1 (crypto on the server).
- * A draw with nobody in it has no winner.
- */
-export function pickWinners(table: readonly Standing[], ticket: (n: number) => number): Omit<Winner, "prize">[] {
-  const out: Omit<Winner, "prize">[] = [];
-  for (const draw of [1, 2, 3] as const) {
-    const group = table.filter((s) => s.draw === draw);
-    const total = group.reduce((sum, s) => sum + s.points, 0);
-    if (!total) continue;
-    let left = ticket(total);
-    const won = group.find((s) => (left -= s.points) < 0)!;
-    out.push({ draw, playerId: won.playerId, place: won.place, points: won.points });
+export type PrizeBlockReason =
+  | "paused"
+  | "lifetime_limit"
+  | "year_limit"
+  | "out_of_stock"
+  | "budget_exhausted"
+  | "insufficient_points"
+  | "staff"
+  | "logged_out";
+
+export interface PrizeEvaluation {
+  available: boolean;
+  reason: PrizeBlockReason | null;
+  remainingStock: number | null;
+  pointsNeeded: number;
+}
+
+/** Pure availability & progress check for a prize card in the store. */
+export function evaluatePrize(
+  prize: Pick<PrizeItem, "costIls" | "pointsCost" | "monthlyLimit" | "perUserYearLimit" | "perUserLifetimeLimit" | "pausedMonth" | "archived">,
+  ctx: {
+    month: string;
+    budgetRemaining: number;
+    monthlyUsed: number;
+    userYearUsed: number;
+    userLifetimeUsed: number;
+    balance: number;
+    isStaff: boolean;
+    loggedIn: boolean;
+  },
+): PrizeEvaluation {
+  const remainingStock = prize.monthlyLimit !== null ? Math.max(0, prize.monthlyLimit - ctx.monthlyUsed) : null;
+  const pointsNeeded = ctx.loggedIn && !ctx.isStaff ? Math.max(0, prize.pointsCost - ctx.balance) : prize.pointsCost;
+
+  if (prize.archived || prize.pausedMonth === ctx.month) {
+    return { available: false, reason: "paused", remainingStock, pointsNeeded };
   }
-  return out;
+  if (ctx.loggedIn && prize.perUserLifetimeLimit !== null && ctx.userLifetimeUsed >= prize.perUserLifetimeLimit) {
+    return { available: false, reason: "lifetime_limit", remainingStock, pointsNeeded };
+  }
+  if (ctx.loggedIn && prize.perUserYearLimit !== null && ctx.userYearUsed >= prize.perUserYearLimit) {
+    return { available: false, reason: "year_limit", remainingStock, pointsNeeded };
+  }
+  if (remainingStock !== null && remainingStock <= 0) {
+    return { available: false, reason: "out_of_stock", remainingStock, pointsNeeded };
+  }
+  if (prize.costIls > ctx.budgetRemaining) {
+    return { available: false, reason: "budget_exhausted", remainingStock, pointsNeeded };
+  }
+  if (!ctx.loggedIn) {
+    return { available: false, reason: "logged_out", remainingStock, pointsNeeded };
+  }
+  if (ctx.isStaff) {
+    return { available: false, reason: "staff", remainingStock, pointsNeeded };
+  }
+  if (ctx.balance < prize.pointsCost) {
+    return { available: false, reason: "insufficient_points", remainingStock, pointsNeeded };
+  }
+  return { available: true, reason: null, remainingStock, pointsNeeded: 0 };
 }
-
-/** The prize each draw starts with; an admin can change it (no membership, already has a T-shirt). */
-export const defaultPrize = (draw: DrawNo, hasShirt: boolean): Prize =>
-  draw === 1 ? "membership" : draw === 2 ? (hasShirt ? "replacement" : "shirt") : "drinks";

@@ -2,7 +2,6 @@ import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BackButton } from "@/components/back-button";
-import { DrawHeading } from "@/components/competition";
 import { Num } from "@/components/num";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { competitionPage } from "@/server/competition";
@@ -44,9 +43,8 @@ async function Rules() {
     [
       r.more,
       [
-        ...(config.rest_months > 0 ? [r.rest(config.rest_months)] : []),
-        r.noMembership,
-        r.secondShirt(config.replacement_ils),
+        r.reset,
+        r.monthlyCap,
         c.staff,
         r.ties,
         ...(upset ? [r.ratings] : []),
@@ -63,14 +61,7 @@ async function Rules() {
       </div>
       <section className="space-y-2">
         <h2 className="font-semibold">{r.prizes}</h2>
-        <p className="text-[0.9375rem]">{r.prizesBody}</p>
-        <ul className="divide-y rounded-xl border bg-card">
-          {([1, 2, 3] as const).map((n) => (
-            <li key={n} className="px-3 py-2.5">
-              <DrawHeading draw={n} rules={config} t={t} as="span" />
-            </li>
-          ))}
-        </ul>
+        <p className="text-[0.9375rem] leading-relaxed">{r.prizesBody(config.monthly_budget_ils)}</p>
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold">{r.score}</h2>

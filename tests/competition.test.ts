@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  chanceOf,
   type CompetitionRules,
   DEFAULT_COMPETITION_RULES,
-  defaultPrize,
-  drawPlaces,
-  gapToBetterDraw,
-  pickWinners,
+  evaluatePrize,
   type Score,
   scoreMonth,
-  standings,
+  scoreYear,
+  yearlyStandings,
 } from "@/lib/competition";
 import { type RatedMatch, replay } from "@/lib/rating/replay";
 import { mk } from "./helpers";
@@ -127,61 +124,64 @@ describe("scoreMonth", () => {
   });
 });
 
-describe("standings and draws", () => {
-  const sc = (playerId: string, points: number, opponents = 1): Score => ({ playerId, points, opponents, wins: 0, weeks: [] });
-  const all = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i + 1}`, sc(`p${i + 1}`, 100 - i)]));
-  const names = (s: Record<string, Score>) => new Map(Object.keys(s).map((k) => [k, k]));
+describe("scoreYear and evaluatePrize", () => {
+  it("sums points across months within the year starting from firstMonth", () => {
+    const ms = [
+      mk("dec", "me", "a", "2026-12-15"), // previous year: ignored
+      mk("jan", "me", "a", "2027-01-10"), // before firstMonth 2027-02: ignored
+      mk("feb", "me", "a", "2027-02-10"),
+      mk("mar1", "me", "b", "2027-03-05"),
+      mk("mar2", "me", "a", "2027-03-06", false),
+    ];
+    const ys = scoreYear(2027, "2027-03", "2027-02", ms, replay(IDS, ms), rules);
+    expect(ys.me.points).toBe(7 + (7 + 4));
+    expect(ys.me.opponents).toBe(2);
+    expect(ys.me.wins).toBe(2);
+    expect(Object.keys(ys.me.months)).toEqual(["2027-02", "2027-03"]);
 
-  it("puts places 1-3 and 4-7 in the first draws and everyone else in the third", () => {
-    const s = all(14);
-    const t = standings(s, rules, names(s), new Set());
-    expect(t.map((x) => x.draw)).toEqual([1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3]);
-    expect(t.map((x) => x.place)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
-    expect(drawPlaces(rules, 3)).toEqual([8, null]);
-    expect(gapToBetterDraw(t, t[13])).toEqual({ place: 7, points: 7 });
+    const board = yearlyStandings(ys, new Map([["me", "Me"], ["a", "A"], ["b", "B"]]));
+    expect(board[0].playerId).toBe("me");
+    expect(board[0].place).toBe(1);
   });
 
-  it("moves a resting membership winner to the second draw", () => {
-    const s = all(8);
-    const t = standings(s, rules, names(s), new Set(["p1"]));
-    expect(t.slice(0, 4).map((x) => x.playerId)).toEqual(["p2", "p3", "p4", "p1"]);
-    expect(t[3]).toMatchObject({ place: 4, draw: 2, resting: true });
-    expect(gapToBetterDraw(t, t[3])).toBeNull();
-    // Never in draw 1, even with too few players to fill it.
-    const two = all(2);
-    expect(standings(two, rules, names(two), new Set(["p1"])).map((x) => [x.playerId, x.place, x.draw])).toEqual([
-      ["p2", 1, 1],
-      ["p1", 4, 2],
-    ]);
-  });
+  it("evaluates prize availability against all limits", () => {
+    const basePrize = {
+      costIls: 50,
+      pointsCost: 100,
+      monthlyLimit: 2,
+      perUserYearLimit: 1,
+      perUserLifetimeLimit: null,
+      pausedMonth: null,
+      archived: false,
+    };
+    const baseCtx = {
+      month: "2027-02",
+      budgetRemaining: 100,
+      monthlyUsed: 0,
+      userYearUsed: 0,
+      userLifetimeUsed: 0,
+      balance: 150,
+      isStaff: false,
+      loggedIn: true,
+    };
 
-  it("breaks ties by different opponents, and leaves out staff", () => {
-    const s = { a: sc("a", 10, 2), b: sc("b", 10, 4), staff: sc("staff", 50) };
-    const t = standings(s, rules, new Map([["a", "a"], ["b", "b"]]), new Set());
-    expect(t.map((x) => x.playerId)).toEqual(["b", "a"]);
-  });
-
-  it("shows the chance and the gap to the better draw", () => {
-    const s = all(5);
-    const t = standings(s, rules, names(s), new Set());
-    expect(chanceOf(t, t[3])).toBeCloseTo(97 / (97 + 96));
-    expect(gapToBetterDraw(t, t[4])).toEqual({ place: 3, points: 2 });
-    expect(gapToBetterDraw(t, t[0])).toBeNull();
-  });
-
-  it("gives every point one ticket", () => {
-    const s = { a: sc("a", 3), b: sc("b", 1) };
-    const t = standings(s, rules, names(s), new Set());
-    const wins = [0, 1, 2, 3].map((k) => pickWinners(t, (n) => (expect(n).toBe(4), k))[0].playerId);
-    expect(wins).toEqual(["a", "a", "a", "b"]);
-    // Nobody in draws 2 and 3: no winner there.
-    expect(pickWinners(t, () => 0)).toHaveLength(1);
-    expect(pickWinners([], () => 0)).toEqual([]);
-  });
-
-  it("starts each draw with its prize; a second T-shirt becomes drinks", () => {
-    expect([defaultPrize(1, true), defaultPrize(2, false), defaultPrize(2, true), defaultPrize(3, true)]).toEqual([
-      "membership", "shirt", "replacement", "drinks",
-    ]);
+    expect(evaluatePrize(basePrize, baseCtx)).toEqual({
+      available: true,
+      reason: null,
+      remainingStock: 2,
+      pointsNeeded: 0,
+    });
+    expect(evaluatePrize({ ...basePrize, pausedMonth: "2027-02" }, baseCtx).reason).toBe("paused");
+    expect(evaluatePrize({ ...basePrize, perUserLifetimeLimit: 1 }, { ...baseCtx, userLifetimeUsed: 1 }).reason).toBe("lifetime_limit");
+    expect(evaluatePrize(basePrize, { ...baseCtx, userYearUsed: 1 }).reason).toBe("year_limit");
+    expect(evaluatePrize(basePrize, { ...baseCtx, monthlyUsed: 2 }).reason).toBe("out_of_stock");
+    expect(evaluatePrize(basePrize, { ...baseCtx, budgetRemaining: 40 }).reason).toBe("budget_exhausted");
+    expect(evaluatePrize(basePrize, { ...baseCtx, balance: 60 })).toMatchObject({
+      available: false,
+      reason: "insufficient_points",
+      pointsNeeded: 40,
+    });
+    expect(evaluatePrize(basePrize, { ...baseCtx, isStaff: true }).reason).toBe("staff");
+    expect(evaluatePrize(basePrize, { ...baseCtx, loggedIn: false }).reason).toBe("logged_out");
   });
 });

@@ -1,31 +1,31 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { COMPETITION_NUMBER_KEYS, COMPETITION_NUMBERS, DEFAULT_COMPETITION_RULES } from "@/lib/competition";
-import { replay } from "@/lib/rating/replay";
-import type { PublicPlayer, Ratings } from "@/server/queries";
+import { COMPETITION_NUMBER_KEYS, COMPETITION_NUMBERS } from "@/lib/competition";
 import { dbAvailable, sqlRollback as psql } from "./psql";
 
 // The competition's tables and server code against the local Supabase stack.
 
 const enabled = dbAvailable() && !!process.env.SUPABASE_SECRET_KEY;
-const MONTH = "2098-01"; // far from any real month
 
 describe.skipIf(!enabled)("competition against local Supabase", async () => {
   const { db } = await import("@/server/db");
-  const { buildMonth, getDraws, hasShirt, nextUndrawn, readCompetitionConfig } = await import("@/server/competition");
+  const { readCompetitionConfig } = await import("@/server/competition");
 
-  // The app's own role can't delete draws, so the test's row is removed as the database owner.
   const clean = () => {
-    execFileSync("docker", ["exec", "supabase_db_chole-rank", "psql", "-U", "postgres", "-q", "-c", "delete from public.competition_draws where month like '2098-%'"]);
+    execFileSync("docker", [
+      "exec",
+      "supabase_db_chole-rank",
+      "psql",
+      "-U",
+      "postgres",
+      "-q",
+      "-c",
+      "delete from public.prize_redemptions where month like '2098-%'; delete from public.prizes where name_en like 'Test Prize%'; delete from public.players where email like 'test-prize-%@example.com';",
+    ]);
   };
   beforeAll(clean); // also after a run that was cut short
   afterAll(clean);
-
-  const player = (id: string, patch: Partial<PublicPlayer> = {}): PublicPlayer => ({
-    id, displayName: id, displayNameHe: null, avatarUrl: null, status: "active", registered: true, mergedInto: null, ...patch,
-  });
-  const winner = (playerId: string, prize: string) => ({ draw: 1, playerId, place: 1, points: 9, prize });
 
   it("reads every setting, inside the ranges the admin form allows", async () => {
     const c = await readCompetitionConfig();
@@ -49,49 +49,139 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
     }
   });
 
-  it("refuses a second draw of the same month, and drawn months keep their table", async () => {
-    const a = randomUUID();
-    const b = randomUUID();
-    const row = { month: MONTH, config: DEFAULT_COMPETITION_RULES, standings: [{ playerId: a, points: 9, place: 1, draw: 1, opponents: 1, wins: 1, weeks: [], resting: false }], winners: [winner(a, "membership")] };
-    expect((await db().from("competition_draws").insert(row)).error).toBeNull();
-    expect((await db().from("competition_draws").insert(row)).error?.code).toBe("23505");
-
-    // `a` was merged into `b`: the win follows.
-    const players = [player(a, { mergedInto: b }), player(b), player("c"), player("staff")];
-    const byId = Object.fromEntries(players.map((p) => [p.id, p]));
-    const draws = await getDraws(byId);
-    const drawn = draws.find((d) => d.month === MONTH)!;
-    expect(drawn.winners[0].playerId).toBe(b);
-
-    const m = (id: string, x: string, y: string, d: string) => ({
-      id, a: x, b: y, bestOf: 5 as const, setsA: 3, setsB: 1, games: null, status: "confirmed" as const, confirmSource: null,
-      playedOn: d, createdAt: `${d}T12:00:00Z`, submittedBy: null, autoConfirmAt: null, confirmedAt: null, cancelledAt: null, disputedAt: null,
-    });
-    const rated = [m("1", b, "c", "2098-02-01"), m("2", b, "staff", "2098-02-02"), m("3", b, "c", "2098-03-01")];
-    const ids = players.map((p) => p.id);
-    const r = {
-      players, byId, rated, today: "2098-03-05", now: new Date(),
-      result: replay(ids, rated.map((x) => ({ ...x, playerA: x.a, playerB: x.b }))),
-    } as Ratings;
-    const config = { ...DEFAULT_COMPETITION_RULES, visible: false, first_month: MONTH, excluded_players: ["staff"] };
-
-    expect(buildMonth(MONTH, r, config, draws).table[0]).toMatchObject({ playerId: b, points: 9 });
-    // February: b leads but won January's membership; staff is not in the table, though the match counted.
-    const feb = buildMonth("2098-02", r, config, draws).table;
-    expect(feb.map((s) => [s.playerId, s.draw])).toEqual([["c", 1], [b, 2]]);
-    expect(feb[1]).toMatchObject({ resting: true, points: 8 + 8 + 2 });
-    // March: one month later, back in draw 1.
-    expect(buildMonth("2098-03", r, config, draws).table[0]).toMatchObject({ playerId: b, draw: 1, resting: false });
-
-    expect(nextUndrawn(config, draws, "2098-03-05")).toBe("2098-02");
-    expect(nextUndrawn(config, draws, "2098-02-28")).toBeNull();
-    expect(hasShirt([{ ...drawn, winners: [{ ...drawn.winners[0], prize: "shirt" }] }], b, "2098-02")).toBe(true);
-    expect(hasShirt(draws, b, "2098-02")).toBe(false);
+  it("keeps competition tables closed to the public keys", () => {
+    for (const role of ["anon", "authenticated"])
+      for (const table of ["competition_settings", "prizes", "prize_redemptions"])
+        expect(psql(`select has_table_privilege('${role}', 'public.${table}', 'select');`)).toMatch(/^f/);
   });
 
-  it("keeps both tables closed to the public keys", () => {
-    for (const role of ["anon", "authenticated"])
-      for (const table of ["competition_settings", "competition_draws"])
-        expect(psql(`select has_table_privilege('${role}', 'public.${table}', 'select');`)).toMatch(/^f/);
+  it("enforces prize store budget, stock, per-user limits, merged accounts, and cancellation refunds via redeem_prize", async () => {
+    const p1 = randomUUID();
+    const p1Old = randomUUID();
+    expect(
+      (await db().from("players").insert([
+        { id: p1, display_name: "Prize Tester", email: `test-prize-${p1}@example.com`, status: "active" },
+        { id: p1Old, display_name: "Prize Tester Old", email: `test-prize-${p1Old}@example.com`, status: "active", merged_into: p1 },
+      ])).error,
+    ).toBeNull();
+
+    const { data: drink, error: e1 } = await db()
+      .from("prizes")
+      .insert({
+        name_en: "Test Prize Drink",
+        name_he: "בדיקה משקה",
+        cost_ils: 200,
+        points_cost: 30,
+        monthly_limit: 2,
+        per_user_year_limit: 1,
+        per_user_lifetime_limit: null,
+        sort_order: 999,
+      })
+      .select("id")
+      .single();
+    expect(e1).toBeNull();
+
+    const { data: shirt, error: e2 } = await db()
+      .from("prizes")
+      .insert({
+        name_en: "Test Prize Shirt",
+        name_he: "בדיקה חולצה",
+        cost_ils: 150,
+        points_cost: 40,
+        monthly_limit: 5,
+        per_user_year_limit: null,
+        per_user_lifetime_limit: 1,
+        sort_order: 998,
+      })
+      .select("id")
+      .single();
+    expect(e2).toBeNull();
+
+    // Insufficient points
+    const lowPts = await db().rpc("redeem_prize", {
+      p_player_id: p1,
+      p_prize_id: drink!.id,
+      p_month: "2098-04",
+      p_year: 2098,
+      p_earned_points: 20,
+      p_merged_player_ids: [p1, p1Old],
+    });
+    expect(lowPts.error?.message).toBe("insufficient_points");
+
+    // Successful redemption (200 ILS of 300 ILS default budget)
+    const ok1 = await db().rpc("redeem_prize", {
+      p_player_id: p1,
+      p_prize_id: drink!.id,
+      p_month: "2098-04",
+      p_year: 2098,
+      p_earned_points: 100,
+      p_merged_player_ids: [p1, p1Old],
+    });
+    expect(ok1.error).toBeNull();
+    expect(typeof ok1.data).toBe("string");
+
+    // Yearly limit hit (even if redeemed via merged account)
+    const yrLim = await db().rpc("redeem_prize", {
+      p_player_id: p1,
+      p_prize_id: drink!.id,
+      p_month: "2098-05",
+      p_year: 2098,
+      p_earned_points: 100,
+      p_merged_player_ids: [p1, p1Old],
+    });
+    expect(yrLim.error?.message).toBe("user_year_limit");
+
+    // Monthly budget cap hit (200 + 150 > 300)
+    const overBudget = await db().rpc("redeem_prize", {
+      p_player_id: p1,
+      p_prize_id: shirt!.id,
+      p_month: "2098-04",
+      p_year: 2098,
+      p_earned_points: 100,
+      p_merged_player_ids: [p1, p1Old],
+    });
+    expect(overBudget.error?.message).toBe("budget_exhausted");
+
+    // Cancel the first redemption -> restores budget, stock, and points
+    const cancel = await db()
+      .from("prize_redemptions")
+      .update({ status: "cancelled" })
+      .eq("id", ok1.data)
+      .eq("status", "pending");
+    expect(cancel.error).toBeNull();
+
+    // Now shirt succeeds in 2098-04
+    const ok2 = await db().rpc("redeem_prize", {
+      p_player_id: p1,
+      p_prize_id: shirt!.id,
+      p_month: "2098-04",
+      p_year: 2098,
+      p_earned_points: 100,
+      p_merged_player_ids: [p1, p1Old],
+    });
+    expect(ok2.error).toBeNull();
+
+    // Lifetime limit hit in a different year
+    const lifeLim = await db().rpc("redeem_prize", {
+      p_player_id: p1,
+      p_prize_id: shirt!.id,
+      p_month: "2098-06",
+      p_year: 2099,
+      p_earned_points: 100,
+      p_merged_player_ids: [p1, p1Old],
+    });
+    expect(lifeLim.error?.message).toBe("user_lifetime_limit");
+
+    // Paused for month
+    await db().from("prizes").update({ paused_month: "2098-04" }).eq("id", drink!.id);
+    const paused = await db().rpc("redeem_prize", {
+      p_player_id: p1,
+      p_prize_id: drink!.id,
+      p_month: "2098-04",
+      p_year: 2098,
+      p_earned_points: 100,
+      p_merged_player_ids: [p1, p1Old],
+    });
+    expect(paused.error?.message).toBe("prize_unavailable");
   });
 });

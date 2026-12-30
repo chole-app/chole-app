@@ -1,36 +1,53 @@
-import { AppLink as Link } from "@/components/app-link";
-import { monthName, prizeText } from "@/components/competition";
-import { Button } from "@/components/ui/button";
-import { COMPETITION_NUMBERS, type CompetitionNumber, PRIZES } from "@/lib/competition";
-import { monthOf, monthStart, nextMonth } from "@/lib/dates";
+import { monthName } from "@/components/competition";
+import { COMPETITION_NUMBERS } from "@/lib/competition";
+import { clubToday, monthOf } from "@/lib/dates";
 import { formatDay, nameIn } from "@/lib/i18n";
 import { adminSetCompetitionNumber } from "@/server/actions/competition";
 import { requireAdminPage } from "@/server/auth";
-import { getDraws, nextUndrawn, openMatchesIn, readCompetitionConfig } from "@/server/competition";
+import { getPrizes, getRedemptions, readCompetitionConfig } from "@/server/competition";
 import { getT } from "@/server/i18n";
 import { getRatings } from "@/server/queries";
 import { NumberSettingForm } from "../settings/settings-form";
-import { DrawButton, FirstMonthForm, PrizeSelect, StaffForm, VisibleSwitch } from "./competition-client";
+import {
+  type AdminRedemptionRow,
+  FirstMonthForm,
+  PrizeCatalog,
+  RedemptionsList,
+  StaffForm,
+  VisibleSwitch,
+} from "./competition-client";
 
-const GROUPS: ["points" | "limits" | "overrides" | "draws" | "prizes", CompetitionNumber[]][] = [
+type ScoringField =
+  | "match_points"
+  | "win_points"
+  | "first_opponent_points"
+  | "week_points"
+  | "weekly_limit"
+  | "opponent_limit"
+  | "first_ever_points"
+  | "week_opponent_points"
+  | "upset_points"
+  | "upset_gap";
+
+const GROUPS: ["points" | "limits" | "overrides", ScoringField[]][] = [
   ["points", ["match_points", "win_points", "first_opponent_points", "week_points"]],
   ["limits", ["weekly_limit", "opponent_limit"]],
   // Given even when the match is over a limit (scoreMonth).
   ["overrides", ["first_ever_points", "week_opponent_points", "upset_points", "upset_gap"]],
-  ["draws", ["draw1_places", "draw2_places", "rest_months"]],
-  ["prizes", ["membership_discount_pct", "drinks_ils", "replacement_ils"]],
 ];
 
 export default async function AdminCompetitionPage() {
   await requireAdminPage("/admin/competition");
-  const [{ t, locale }, config, r] = await Promise.all([getT(), readCompetitionConfig(), getRatings()]);
+  const currentMonth = monthOf(clubToday());
+  const [{ t, locale }, config, r, prizes] = await Promise.all([
+    getT(),
+    readCompetitionConfig(),
+    getRatings(),
+    getPrizes(false),
+  ]);
+  const redemptions = await getRedemptions(r.byId);
   const c = t.competition;
   const a = c.admin;
-  const draws = await getDraws(r.byId);
-  const due = nextUndrawn(config, draws, r.today);
-  const open = due ? await openMatchesIn(due) : 0;
-  const upcoming = [monthOf(r.today), config.first_month].sort()[1];
-  const last = draws.at(-1);
   const name = (id: string) => (r.byId[id] ? nameIn(r.byId[id], locale) : "?");
   const staff = config.excluded_players.filter((id) => r.byId[id]).map((id) => ({ id, name: name(id) }));
   const others = r.players
@@ -38,10 +55,29 @@ export default async function AdminCompetitionPage() {
     .map((p) => ({ id: p.id, name: nameIn(p, locale) }))
     .sort((x, y) => x.name.localeCompare(y.name, locale));
 
+  const monthActive = redemptions.filter((x) => x.month === currentMonth && x.status !== "cancelled");
+  const budgetUsed = monthActive.reduce((sum, x) => sum + x.costIls, 0);
+  const budgetPct = config.monthly_budget_ils > 0 ? Math.min(100, Math.round((budgetUsed / config.monthly_budget_ils) * 100)) : 100;
+  const monthlyUsed: Record<string, number> = {};
+  for (const x of monthActive) monthlyUsed[x.prizeId] = (monthlyUsed[x.prizeId] ?? 0) + 1;
+
+  const sortedRedemptions: AdminRedemptionRow[] = [
+    ...redemptions.filter((x) => x.status === "pending"),
+    ...redemptions.filter((x) => x.status !== "pending").slice(0, 30),
+  ].map((x) => ({
+    id: x.id,
+    playerName: name(x.playerId),
+    prizeName: locale === "he" ? x.prizeNameHe : x.prizeNameEn,
+    pointsCost: x.pointsCost,
+    costIls: x.costIls,
+    status: x.status,
+    dateLabel: formatDay(t, x.redeemedAt.slice(0, 10)),
+  }));
+
   const card = "divide-y rounded-xl border bg-card";
   const heading = "text-sm font-semibold text-muted-foreground";
   return (
-    <div className="space-y-5 lg:max-w-2xl">
+    <div className="space-y-6 lg:max-w-2xl">
       <div className={card}>
         <Setting title={a.visible} hint={a.visibleHint}>
           <VisibleSwitch visible={config.visible} />
@@ -50,6 +86,28 @@ export default async function AdminCompetitionPage() {
           <FirstMonthForm month={config.first_month} />
         </Setting>
         <section className="space-y-2 px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <h3 className="text-sm font-medium">{a.budget}</h3>
+            <NumberSettingForm
+              save={adminSetCompetitionNumber.bind(null, "monthly_budget_ils")}
+              value={config.monthly_budget_ils}
+              min={COMPETITION_NUMBERS.monthly_budget_ils.min}
+              max={COMPETITION_NUMBERS.monthly_budget_ils.max}
+              label={a.budget}
+            />
+          </div>
+          <p className="text-xs leading-snug text-muted-foreground">{a.budgetHint}</p>
+          <div className="space-y-1 pt-0.5">
+            <div className="flex items-center justify-between text-xs">
+              <span>{a.budgetUsed(budgetUsed, config.monthly_budget_ils, monthName(t, currentMonth))}</span>
+              <span className="tabular-nums">{budgetPct}%</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-secondary">
+              <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${budgetPct}%` }} />
+            </div>
+          </div>
+        </section>
+        <section className="space-y-2 px-3 py-2.5">
           <h2 className="text-sm font-medium">{a.staff}</h2>
           <StaffForm staff={staff} others={others} />
           <p className="text-xs leading-snug text-muted-foreground">{a.staffHint}</p>
@@ -57,48 +115,14 @@ export default async function AdminCompetitionPage() {
       </div>
 
       <section className="space-y-2">
-        <h2 className={heading}>{a.draw}</h2>
-        <div className={card}>
-          <div className="space-y-2 px-3 py-2.5 text-sm">
-            {due ? (
-              <>
-                <p>{a.ready(monthName(t, due))}</p>
-                {open > 0 && <p className="text-destructive">{a.open(open)}</p>}
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild variant="outline">
-                    <Link href={`/competition?m=${due}`}>{a.check}</Link>
-                  </Button>
-                  <DrawButton month={due} label={monthName(t, due)} />
-                </div>
-              </>
-            ) : (
-              <p className="text-muted-foreground">
-                {a.nothingToDraw(monthName(t, upcoming), formatDay(t, monthStart(nextMonth(upcoming))))}
-              </p>
-            )}
-          </div>
-          {last && (
-            <div className="space-y-2 px-3 py-2.5 text-sm">
-              <h3 className="font-medium">{c.resultsOf(monthName(t, last.month))}</h3>
-              {last.winners.length === 0 && <p className="text-muted-foreground">{a.noWinner}</p>}
-              {last.winners.map((w) => (
-                <div key={w.draw} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <span>
-                    {c.draw(w.draw)}: <span className="font-medium">{name(w.playerId)}</span>
-                  </span>
-                  <PrizeSelect
-                    month={last.month}
-                    draw={w.draw}
-                    prize={w.prize}
-                    label={a.prizeOf(name(w.playerId))}
-                    options={PRIZES.map((p) => ({ value: p, label: prizeText(t, p, last.rules) }))}
-                  />
-                </div>
-              ))}
-              <p className="text-xs leading-snug text-muted-foreground">{a.prizeHint}</p>
-            </div>
-          )}
+        <h2 className={heading}>{a.redemptionsHeading}</h2>
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <RedemptionsList rows={sortedRedemptions} />
         </div>
+      </section>
+
+      <section className="space-y-2">
+        <PrizeCatalog prizes={prizes} currentMonth={currentMonth} monthlyUsed={monthlyUsed} />
       </section>
 
       <p className="text-xs leading-snug text-muted-foreground">{a.settingsHint}</p>
