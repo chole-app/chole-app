@@ -267,6 +267,7 @@ export interface PrizeItem {
   costIls: number;
   pointsCost: number;
   monthlyLimit: number | null;
+  perUserMonthLimit: number | null;
   perUserYearLimit: number | null;
   perUserLifetimeLimit: number | null;
   pausedMonth: string | null;
@@ -299,6 +300,7 @@ export type PrizeBlockReason =
   | "paused"
   | "lifetime_limit"
   | "year_limit"
+  | "month_limit"
   | "out_of_stock"
   | "insufficient_points"
   | "staff"
@@ -315,18 +317,22 @@ export interface PrizeEvaluation {
 export interface StorePrize
   extends Pick<
     PrizeItem,
-    "id" | "nameEn" | "nameHe" | "descriptionEn" | "descriptionHe" | "pointsCost" | "perUserYearLimit" | "perUserLifetimeLimit" | "imageUrl"
+    "id" | "nameEn" | "nameHe" | "descriptionEn" | "descriptionHe" | "pointsCost" | "perUserMonthLimit" | "perUserYearLimit" | "perUserLifetimeLimit" | "imageUrl"
   > {
   ev: PrizeEvaluation;
 }
 
 /** Pure availability & progress check for a prize card in the store. */
 export function evaluatePrize(
-  prize: Pick<PrizeItem, "costIls" | "pointsCost" | "monthlyLimit" | "perUserYearLimit" | "perUserLifetimeLimit" | "pausedMonth" | "archived">,
+  prize: Pick<
+    PrizeItem,
+    "costIls" | "pointsCost" | "monthlyLimit" | "perUserMonthLimit" | "perUserYearLimit" | "perUserLifetimeLimit" | "pausedMonth" | "archived"
+  >,
   ctx: {
     month: string;
     budgetRemaining: number;
     monthlyUsed: number;
+    userMonthUsed: number;
     userYearUsed: number;
     userLifetimeUsed: number;
     balance: number;
@@ -345,6 +351,9 @@ export function evaluatePrize(
   }
   if (ctx.loggedIn && prize.perUserYearLimit !== null && ctx.userYearUsed >= prize.perUserYearLimit) {
     return { available: false, reason: "year_limit", remainingStock, pointsNeeded };
+  }
+  if (ctx.loggedIn && prize.perUserMonthLimit !== null && ctx.userMonthUsed >= prize.perUserMonthLimit) {
+    return { available: false, reason: "month_limit", remainingStock, pointsNeeded };
   }
   if (remainingStock !== null && remainingStock <= 0) {
     return { available: false, reason: "out_of_stock", remainingStock, pointsNeeded };

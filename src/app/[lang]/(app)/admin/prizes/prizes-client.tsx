@@ -344,6 +344,7 @@ function PrizeDialog({ prize, ilsPerPoint, onClose }: { prize: PrizeItem | null;
   const [descriptionHe, setDescriptionHe] = useState(prize?.descriptionHe ?? "");
   const [costIls, setCostIls] = useState(String(prize?.costIls ?? 10));
   const [monthlyLimit, setMonthlyLimit] = useState(prize?.monthlyLimit !== null && prize?.monthlyLimit !== undefined ? String(prize.monthlyLimit) : "");
+  const [perUserMonthLimit, setPerUserMonthLimit] = useState(String(prize?.perUserMonthLimit ?? ""));
   const [perUserYearLimit, setPerUserYearLimit] = useState(prize?.perUserYearLimit !== null && prize?.perUserYearLimit !== undefined ? String(prize.perUserYearLimit) : "");
   const [perUserLifetimeLimit, setPerUserLifetimeLimit] = useState(
     prize?.perUserLifetimeLimit !== null && prize?.perUserLifetimeLimit !== undefined ? String(prize.perUserLifetimeLimit) : "",
@@ -385,6 +386,7 @@ function PrizeDialog({ prize, ilsPerPoint, onClose }: { prize: PrizeItem | null;
       descriptionHe: descriptionHe.trim(),
       costIls: Number(costIls),
       monthlyLimit: toIntOrNull(monthlyLimit),
+      perUserMonthLimit: toIntOrNull(perUserMonthLimit),
       perUserYearLimit: toIntOrNull(perUserYearLimit),
       perUserLifetimeLimit: toIntOrNull(perUserLifetimeLimit),
       sortOrder: Number(sortOrder) || 0,
@@ -493,18 +495,19 @@ function PrizeDialog({ prize, ilsPerPoint, onClose }: { prize: PrizeItem | null;
             <span className="block text-xs text-muted-foreground">{Number(costIls) >= 1 ? f.pointsFromIls(pointsFor(Number(costIls), ilsPerPoint)) : null}</span>
           </label>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid items-end gap-3 sm:grid-cols-2">
             <label className="space-y-1">
               <span className="font-medium">{f.monthlyLimit}</span>
               <Input type="number" min={0} max={10000} value={monthlyLimit} onChange={(e) => setMonthlyLimit(e.target.value)} dir="ltr" />
             </label>
             <label className="space-y-1">
+              <span className="font-medium">{f.perUserMonthLimit}</span>
+              <Input type="number" min={1} max={1000} value={perUserMonthLimit} onChange={(e) => setPerUserMonthLimit(e.target.value)} dir="ltr" />
+            </label>
+            <label className="space-y-1">
               <span className="font-medium">{f.perUserYearLimit}</span>
               <Input type="number" min={1} max={1000} value={perUserYearLimit} onChange={(e) => setPerUserYearLimit(e.target.value)} dir="ltr" />
             </label>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1">
               <span className="font-medium">{f.perUserLifetimeLimit}</span>
               <Input type="number" min={1} max={1000} value={perUserLifetimeLimit} onChange={(e) => setPerUserLifetimeLimit(e.target.value)} dir="ltr" />

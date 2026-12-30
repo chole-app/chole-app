@@ -182,6 +182,7 @@ describe("scoreYear and evaluatePrize", () => {
       costIls: 50,
       pointsCost: 100,
       monthlyLimit: 2,
+      perUserMonthLimit: null,
       perUserYearLimit: 1,
       perUserLifetimeLimit: null,
       pausedMonth: null,
@@ -191,6 +192,7 @@ describe("scoreYear and evaluatePrize", () => {
       month: "2027-02",
       budgetRemaining: 100,
       monthlyUsed: 0,
+      userMonthUsed: 0,
       userYearUsed: 0,
       userLifetimeUsed: 0,
       balance: 150,
@@ -207,6 +209,9 @@ describe("scoreYear and evaluatePrize", () => {
     expect(evaluatePrize({ ...basePrize, pausedMonth: "2027-02" }, baseCtx).reason).toBe("paused");
     expect(evaluatePrize({ ...basePrize, perUserLifetimeLimit: 1 }, { ...baseCtx, userLifetimeUsed: 1 }).reason).toBe("lifetime_limit");
     expect(evaluatePrize(basePrize, { ...baseCtx, userYearUsed: 1 }).reason).toBe("year_limit");
+    const monthly = { ...basePrize, perUserMonthLimit: 2, perUserYearLimit: null };
+    expect(evaluatePrize(monthly, { ...baseCtx, userMonthUsed: 1, userYearUsed: 5 }).available).toBe(true);
+    expect(evaluatePrize(monthly, { ...baseCtx, userMonthUsed: 2, userYearUsed: 5 }).reason).toBe("month_limit");
     expect(evaluatePrize(basePrize, { ...baseCtx, monthlyUsed: 2 }).reason).toBe("out_of_stock");
     // The budget is used up: players only learn that the prize is sold out.
     expect(evaluatePrize(basePrize, { ...baseCtx, budgetRemaining: 40 })).toMatchObject({ available: false, reason: "out_of_stock", remainingStock: 0 });

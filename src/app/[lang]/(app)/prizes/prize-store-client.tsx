@@ -83,9 +83,15 @@ export function PrizeStoreClient({ prizes, balance }: { prizes: StorePrize[]; ba
                     )}
                     {p.perUserLifetimeLimit === 1 ? (
                       <span>{s.onceEver}</span>
-                    ) : p.perUserYearLimit !== null ? (
-                      <span>{s.onceYear(p.perUserYearLimit)}</span>
-                    ) : null}
+                    ) : (
+                      <>
+                        {/* A yearly limit that is no higher already says it all. */}
+                        {p.perUserMonthLimit !== null && (p.perUserYearLimit === null || p.perUserYearLimit > p.perUserMonthLimit) && (
+                          <span>{s.onceMonth(p.perUserMonthLimit)}</span>
+                        )}
+                        {p.perUserYearLimit !== null && <span>{s.onceYear(p.perUserYearLimit)}</span>}
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -116,7 +122,7 @@ export function PrizeStoreClient({ prizes, balance }: { prizes: StorePrize[]; ba
                   <p
                     className={cn(
                       "text-center text-xs font-medium",
-                      ev.reason === "lifetime_limit" || ev.reason === "year_limit"
+                      ev.reason === "lifetime_limit" || ev.reason === "year_limit" || ev.reason === "month_limit"
                         ? "text-win"
                         : "text-muted-foreground",
                     )}

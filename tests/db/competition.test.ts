@@ -91,6 +91,30 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
         expect(psql(`select has_table_privilege('${role}', 'public.${table}', 'select');`)).toMatch(/^f/);
   });
 
+  it("limits how often one player redeems a prize in a month, merged profiles included, and frees it on cancellation", async () => {
+    const [p, pOld, other] = [randomUUID(), randomUUID(), randomUUID()];
+    const player = (id: string, merged_into: string | null = null) => ({ id, display_name: "Prize Tester", email: `test-prize-${id}@example.com`, status: "active", merged_into });
+    expect((await db().from("players").insert([player(p), player(other)])).error).toBeNull();
+    expect((await db().from("players").insert(player(pOld, p))).error).toBeNull();
+    const { data: soda, error } = await db()
+      .from("prizes")
+      .insert({ name_en: "Test Prize Soda", name_he: "בדיקה סודה", cost_ils: 10, per_user_month_limit: 1, sort_order: 997 })
+      .select("id")
+      .single();
+    expect(error).toBeNull();
+    const redeem = (id: string, month: string, ids = [id]) =>
+      db().rpc("redeem_prize", { p_player_id: id, p_prize_id: soda!.id, p_month: month, p_year: 2098, p_earned_points: 5000, p_merged_player_ids: ids });
+
+    expect((await redeem(pOld, "2098-07")).error).toBeNull();
+    expect((await redeem(p, "2098-07", [p, pOld])).error?.message).toBe("user_month_limit");
+    expect((await redeem(other, "2098-07")).error).toBeNull();
+    const next = await redeem(p, "2098-08", [p, pOld]);
+    expect(next.error).toBeNull();
+    expect((await redeem(p, "2098-08", [p, pOld])).error?.message).toBe("user_month_limit");
+    await db().from("prize_redemptions").update({ status: "cancelled" }).eq("id", next.data);
+    expect((await redeem(p, "2098-08", [p, pOld])).error).toBeNull();
+  });
+
   it("enforces prize store budget, stock, per-user limits, merged accounts, and cancellation refunds via redeem_prize", async () => {
     const p1 = randomUUID();
     const p1Old = randomUUID();

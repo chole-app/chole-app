@@ -107,6 +107,7 @@ const toPrizeItem = (r: any): PrizeItem => ({
   costIls: r.cost_ils,
   pointsCost: r.points_cost,
   monthlyLimit: r.monthly_limit,
+  perUserMonthLimit: r.per_user_month_limit,
   perUserYearLimit: r.per_user_year_limit,
   perUserLifetimeLimit: r.per_user_lifetime_limit,
   pausedMonth: r.paused_month,
@@ -177,6 +178,7 @@ export interface PrizeStoreData {
   balance: number;
   thisMonthScore: Score | null;
   isStaff: boolean;
+  userMonthUsed: Record<string, number>;
   userYearUsed: Record<string, number>;
   userLifetimeUsed: Record<string, number>;
   myRedemptions: PrizeRedemption[];
@@ -220,6 +222,10 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
   const spentPoints = activeMyYearRedemptions.reduce((sum, x) => sum + x.pointsCost, 0);
   const balance = Math.max(0, spendable - spentPoints);
 
+  const userMonthUsed: Record<string, number> = {};
+  for (const x of activeMyYearRedemptions) {
+    if (x.month === currentMonth) userMonthUsed[x.prizeId] = (userMonthUsed[x.prizeId] ?? 0) + 1;
+  }
   const userYearUsed: Record<string, number> = {};
   for (const x of activeMyYearRedemptions) {
     userYearUsed[x.prizeId] = (userYearUsed[x.prizeId] ?? 0) + 1;
@@ -250,6 +256,7 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
     balance,
     thisMonthScore,
     isStaff,
+    userMonthUsed,
     userYearUsed,
     userLifetimeUsed,
     myRedemptions: myAllRedemptions.filter((x) => x.year === year),

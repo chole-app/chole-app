@@ -83,6 +83,7 @@ export async function adminSetCompetitionStaff(playerId: string, staff: boolean)
 const REDEEM_ERRORS = new Set([
   "prize_unavailable",
   "out_of_stock",
+  "user_month_limit",
   "user_year_limit",
   "user_lifetime_limit",
   "insufficient_points",
@@ -150,6 +151,7 @@ const prizeInputSchema = z.object({
   descriptionHe: z.string().trim().max(400).default(""),
   costIls: z.number().int().min(1).max(100000),
   monthlyLimit: z.number().int().min(0).max(10000).nullable(),
+  perUserMonthLimit: z.number().int().min(1).max(1000).nullable(),
   perUserYearLimit: z.number().int().min(1).max(1000).nullable(),
   perUserLifetimeLimit: z.number().int().min(1).max(1000).nullable(),
   sortOrder: z.number().int().min(-10000).max(10000).default(0),
@@ -168,6 +170,7 @@ function parsePrizeInput(input: PrizeInput) {
     description_he: v.descriptionHe,
     cost_ils: v.costIls,
     monthly_limit: v.monthlyLimit,
+    per_user_month_limit: v.perUserMonthLimit,
     per_user_year_limit: v.perUserYearLimit,
     per_user_lifetime_limit: v.perUserLifetimeLimit,
     sort_order: v.sortOrder,
