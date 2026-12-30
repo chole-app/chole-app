@@ -507,7 +507,7 @@ function English() {
 
       <Section id="math" title="The math (Glicko-2)">
         <p>
-          Chole Rank uses{" "}
+          CholeX uses{" "}
           <a href={PAPER} className={ext} target="_blank" rel="noreferrer">
             Glicko-2
           </a>{" "}
@@ -739,7 +739,7 @@ function Hebrew() {
 
       <Section id="math" title="החישוב (Glicko-2)">
         <p>
-          Chole Rank משתמשת בשיטת{" "}
+          CholeX משתמשת בשיטת{" "}
           <a href={PAPER} className={ext} target="_blank" rel="noreferrer">
             Glicko-2
           </a>{" "}

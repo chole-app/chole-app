@@ -286,11 +286,11 @@
       // Login codes only (no magic links: they open Safari instead of the installed PWA on iOS).
       "template": {
         "magic_link": {
-          "subject": "Your Chole Rank login code · קוד כניסה",
+          "subject": "Your CholeX login code · קוד כניסה",
           "content_path": "./supabase/templates/magic_link.html"
         },
         "confirmation": {
-          "subject": "Your Chole Rank login code · קוד כניסה",
+          "subject": "Your CholeX login code · קוד כניסה",
           "content_path": "./supabase/templates/confirmation.html"
         }
       },
@@ -523,7 +523,7 @@
             "user": "resend",
             "pass": "env(RESEND_SMTP_KEY)",
             "admin_email": "login@chole.club",
-            "sender_name": "Chole Rank"
+            "sender_name": "CholeX"
           }
         }
       },

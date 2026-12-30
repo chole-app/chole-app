@@ -27,9 +27,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 }
 
 const base: Metadata = {
-  title: { default: "Chole Rank", template: "%s · Chole Rank" },
+  title: { default: "CholeX", template: "%s · CholeX" },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Chole Rank", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "CholeX", statusBarStyle: "default" },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },

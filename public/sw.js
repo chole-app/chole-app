@@ -1,11 +1,11 @@
-// Chole Rank service worker: push notifications ONLY (PLAN.md §10).
+// CholeX service worker: push notifications ONLY (PLAN.md §10).
 // No fetch handler and no caching, so pages and Server Action responses are never served stale.
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  let msg = { title: "Chole Rank", body: "", url: "/" };
+  let msg = { title: "CholeX", body: "", url: "/" };
   try {
     msg = { ...msg, ...event.data.json() };
   } catch {}

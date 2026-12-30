@@ -29,7 +29,7 @@ export default async function TvTodayPage() {
       </Suspense>
       <header className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Image src="/logo.png" alt="CHOLE" width={240} height={42} unoptimized className="h-10 w-auto invert" />
+          <Image src="/cholex-logo-dark.png" alt="CholeX" width={285} height={40} unoptimized className="h-10 w-auto" />
           <span className="text-3xl font-bold text-accent">{t.today.tvTitle}</span>
           <Suspense>
             <DayLabel />

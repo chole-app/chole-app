@@ -27,7 +27,7 @@ const termsEn = ({ club, prizes }: LegalOptions): LegalDoc => ({
       heading: "The app",
       items: [
         operatorLine("en", "The app is run by", club),
-        "Chole Rank is the club's ladder: players log matches, and the app calculates ratings from them. It's free to use.",
+        "CholeX is the club's ladder: players log matches, and the app calculates ratings from them. It's free to use.",
         "Using the app means you accept these terms. How we handle personal details is in the privacy policy.",
       ],
     },
@@ -81,7 +81,7 @@ const termsHe = ({ club, prizes }: LegalOptions): LegalDoc => ({
       heading: "האפליקציה",
       items: [
         operatorLine("he", "האפליקציה מופעלת על ידי", club),
-        "Chole Rank היא טבלת הדירוג של המועדון: השחקנים רושמים משחקים, והאפליקציה מחשבת מהם דירוג. השימוש בחינם.",
+        "CholeX היא טבלת הדירוג של המועדון: השחקנים רושמים משחקים, והאפליקציה מחשבת מהם דירוג. השימוש בחינם.",
         "השימוש באפליקציה הוא הסכמה לתנאים האלה. במדיניות הפרטיות מוסבר מה נעשה עם פרטים אישיים.",
       ],
     },

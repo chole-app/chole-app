@@ -31,8 +31,7 @@ export default async function TvPage() {
       </Suspense>
       <header className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Image src="/logo.png" alt="CHOLE" width={240} height={42} unoptimized className="h-10 w-auto invert" />
-          <span className="text-3xl font-bold text-accent">RANK</span>
+          <Image src="/cholex-logo-dark.png" alt="CholeX" width={285} height={40} unoptimized className="h-10 w-auto" />
         </div>
         <div className="flex items-center gap-4">
           <span className="max-w-48 text-end text-lg text-muted-foreground">{t.tv.scan}</span>

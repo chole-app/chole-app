@@ -11,7 +11,7 @@ import { type BuildMessage, pushTo } from "./push";
 // Production: RESEND_API_KEY (a sending-only key for chole.club). Without it, development sends to the
 // local Supabase Mailpit so emails can be looked at; production without a key sends nothing.
 
-const FROM = process.env.EMAIL_FROM ?? "Chole Rank <notify@chole.club>";
+const FROM = process.env.EMAIL_FROM ?? "CholeX <notify@chole.club>";
 
 interface Outgoing {
   to: string;
@@ -55,7 +55,7 @@ async function deliver(mails: Outgoing[]): Promise<void> {
     await fetch(`${mailpit}/api/v1/send`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ From: { Email: "notify@chole.club", Name: "Chole Rank" }, To: [{ Email: m.to }], Subject: m.subject, HTML: m.html, Text: m.text }),
+      body: JSON.stringify({ From: { Email: "notify@chole.club", Name: "CholeX" }, To: [{ Email: m.to }], Subject: m.subject, HTML: m.html, Text: m.text }),
     }).catch(() => console.info(`[email] ${m.to}: ${m.subject}`));
   }
 }

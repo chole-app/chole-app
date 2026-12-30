@@ -125,24 +125,6 @@ function loadImage(src: string, timeoutMs = 3000): Promise<HTMLImageElement | nu
   });
 }
 
-function invertLogo(img: HTMLImageElement): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = img.naturalWidth || img.width;
-  c.height = img.naturalHeight || img.height;
-  const ctx = c.getContext("2d");
-  if (!ctx) return c;
-  ctx.drawImage(img, 0, 0);
-  const data = ctx.getImageData(0, 0, c.width, c.height);
-  const d = data.data;
-  for (let i = 0; i < d.length; i += 4) {
-    d[i] = 255 - d[i];
-    d[i + 1] = 255 - d[i + 1];
-    d[i + 2] = 255 - d[i + 2];
-  }
-  ctx.putImageData(data, 0, 0);
-  return c;
-}
-
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   if (ctx.measureText(text).width <= maxWidth) return text;
   let out = text;
@@ -173,8 +155,8 @@ export function formatPeriodHeading(
 
 export function reviewFilename(period: ReviewData["period"]): string {
   return period.kind === "month"
-    ? `chole-rank-monthly-${period.start.slice(0, 7)}.jpg`
-    : `chole-rank-weekly-${period.start}.jpg`;
+    ? `cholex-monthly-${period.start.slice(0, 7)}.jpg`
+    : `cholex-weekly-${period.start}.jpg`;
 }
 
 export async function renderReviewJpeg(
@@ -209,8 +191,8 @@ export async function renderReviewJpeg(
   for (const m of review.topMovers) registerPlayer(m.playerId);
   for (const s of review.hotStreaks) registerPlayer(s.playerId);
 
-  const [logoRaw, ...loadedAvatars] = await Promise.all([
-    loadImage("/logo.png"),
+  const [logo, ...loadedAvatars] = await Promise.all([
+    loadImage(theme === "dark" ? "/cholex-logo-dark.png" : "/cholex-logo.png"),
     ...[...avatarUrls.entries()].map(async ([id, url]) => [id, await loadImage(url)] as const),
   ]);
   const avatars = new Map<string, HTMLImageElement | null>(loadedAvatars);
@@ -288,15 +270,10 @@ export async function renderReviewJpeg(
 
   // 2. Header
   const logoH = 34;
-  const logoW = logoRaw ? Math.round((logoRaw.width / logoRaw.height) * logoH) : 197;
-  const logoDraw = logoRaw ? (theme === "dark" ? invertLogo(logoRaw) : logoRaw) : null;
-  if (logoDraw) {
-    ctx.drawImage(logoDraw, boxX(0, logoW), 44, logoW, logoH);
+  const logoW = logo ? Math.round((logo.width / logo.height) * logoH) : 242;
+  if (logo) {
+    ctx.drawImage(logo, boxX(0, logoW), 44, logoW, logoH);
   }
-  ctx.fillStyle = pal.accent;
-  ctx.font = font(700, 26);
-  alignStart();
-  ctx.fillText("RANK", textStart(logoW + 14), 63);
 
   // Period pill on the end side
   const badgeText = review.period.kind === "month" ? t.review.monthlyBadge : t.review.weeklyBadge;

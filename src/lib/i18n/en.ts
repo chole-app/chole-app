@@ -3,7 +3,7 @@
 const hoursEn = (h: number) => (h === 1 ? "1 hour" : `${h} hours`);
 
 export const en = {
-  appName: "Chole Rank",
+  appName: "CholeX",
   clubName: "CHOLE Table Tennis",
   nav: {
     ladder: "Ladder",
@@ -18,7 +18,7 @@ export const en = {
     description: "The CHOLE table tennis club ladder: ratings, matches and monthly highlights.",
     howItWorksTitle: "How the rating works",
     howItWorksDescription:
-      "How Chole Rank calculates every player's rating (Glicko-2), which matches count, and which earlier matches were imported.",
+      "How CholeX calculates every player's rating (Glicko-2), which matches count, and which earlier matches were imported.",
     matchPending: (name: string) => `Waiting for ${name} to confirm`,
     matchConfirmed: "Confirmed · counts in the ladder",
   },
@@ -98,7 +98,7 @@ export const en = {
     photoHint: "It helps other players recognize you. You can add or change it any time in your profile settings.",
     photoAdd: "Add a photo",
     photoSkip: "Skip for now",
-    title: "Welcome to Chole Rank",
+    title: "Welcome to CholeX",
     subtitle: "Set up your player profile.",
     nameEn: "Name (English)",
     nameHe: "Name (Hebrew)",
@@ -131,7 +131,7 @@ export const en = {
     ifWin: "If you win",
     ifLose: "If you lose",
     whatsappText: (name: string, score: string, url: string) =>
-      `Hi ${name}, I logged our match (${score}) on Chole Rank. Please confirm: ${url}`,
+      `Hi ${name}, I logged our match (${score}) on CholeX. Please confirm: ${url}`,
     duplicateTitle: "There's already a pending match between you today",
     confirmTheirs: "Confirm theirs instead",
     logAnother: "Log as another match today",
@@ -249,7 +249,7 @@ export const en = {
     push: "Push notifications",
     pushHint: "Get notified on this device when a match needs you.",
     pushUnsupported: "This browser doesn't support push notifications.",
-    pushIosHint: "On iPhone, first add Chole Rank to your Home Screen (Share → Add to Home Screen), then open it from there.",
+    pushIosHint: "On iPhone, first add CholeX to your Home Screen (Share → Add to Home Screen), then open it from there.",
     pushDenied: "Notifications are blocked in your browser settings.",
     emailNotif: "Email notifications",
     emailNotifHint: (email: string) =>
@@ -371,7 +371,7 @@ export const en = {
     invite: "Invite",
     inviteNoPhone: "No phone number: WhatsApp will ask who to send it to",
     inviteText: (name: string, url: string) =>
-      `Hi ${name}, the CHOLE club ladder is now on Chole Rank. Log in to see your rating and log your matches: ${url}`,
+      `Hi ${name}, the CHOLE club ladder is now on CholeX. Log in to see your rating and log your matches: ${url}`,
     showAll: "All",
     showActive: "Active",
     showInactive: "Inactive",
@@ -518,14 +518,14 @@ export const en = {
   email: {
     followFooter: (name: string) => `You get this email because you follow ${name}.`,
     unfollow: (name: string) => `Unfollow ${name}`,
-    open: "Open in Chole Rank",
+    open: "Open in CholeX",
     footer: "You get this email because none of your devices has push notifications on.",
     unsubscribe: "Stop these emails",
     adminFooter: "You get this email because you're an admin. You can turn these off in your profile settings.",
   },
   unsubscribe: {
     title: "Email notifications",
-    question: "Stop getting notification emails from Chole Rank?",
+    question: "Stop getting notification emails from CholeX?",
     confirm: "Stop emails",
     done: "Done. You won't get notification emails anymore. Login codes still arrive.",
     turnBackOn: "You can turn them back on in your profile settings.",
@@ -542,7 +542,7 @@ export const en = {
     },
   },
   install: {
-    title: "Get Chole Rank on your phone",
+    title: "Get CholeX on your phone",
     subtitle: "Opens like an app, and tells you when a match needs you.",
     installText: "Add it to your Home Screen",
     installButton: "Install",
@@ -743,7 +743,7 @@ export const en = {
   },
   review: {
     title: "Club review",
-    description: "Shareable weekly and monthly Chole Rank summary image for WhatsApp.",
+    description: "Shareable weekly and monthly CholeX summary image for WhatsApp.",
     week: "Weekly",
     month: "Monthly",
     prevPeriod: "Previous period",

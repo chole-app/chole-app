@@ -38,12 +38,12 @@ export function previewMetadata(
       : {}),
     openGraph: {
       type: "website",
-      siteName: "Chole Rank",
+      siteName: "CholeX",
       locale: locale === "he" ? "he_IL" : "en_US",
       ...(path ? { url: localizedPath(locale, path) } : {}),
-      title: title ?? "Chole Rank",
+      title: title ?? "CholeX",
       description,
-      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Chole Rank" }],
+      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "CholeX" }],
     },
   };
 }

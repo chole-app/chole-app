@@ -3,7 +3,7 @@ import type { Dict } from "./en";
 const hoursHe = (h: number) => (h === 1 ? "שעה" : h === 2 ? "שעתיים" : `${h} שעות`);
 
 export const he: Dict = {
-  appName: "Chole Rank",
+  appName: "CholeX",
   clubName: "CHOLE טניס שולחן",
   nav: {
     ladder: "דירוג",
@@ -17,7 +17,7 @@ export const he: Dict = {
   meta: {
     description: "טבלת הדירוג של מועדון הטניס שולחן CHOLE: דירוגים, משחקים והישגי החודש.",
     howItWorksTitle: "איך מחושב הדירוג",
-    howItWorksDescription: "איך Chole Rank מחשבת את הדירוג של כל שחקן (Glicko-2), אילו משחקים נספרים, ואילו משחקים קודמים יובאו.",
+    howItWorksDescription: "איך CholeX מחשבת את הדירוג של כל שחקן (Glicko-2), אילו משחקים נספרים, ואילו משחקים קודמים יובאו.",
     matchPending: (name: string) => `ממתין לאישור של ${name}`,
     matchConfirmed: "אושר · נכלל בדירוג",
   },
@@ -97,7 +97,7 @@ export const he: Dict = {
     photoHint: "כך יהיה קל יותר לזהות אתכם. אפשר להוסיף או להחליף תמונה בכל זמן בהגדרות הפרופיל.",
     photoAdd: "הוספת תמונה",
     photoSkip: "דילוג בינתיים",
-    title: "ברוכים הבאים ל-Chole Rank",
+    title: "ברוכים הבאים ל-CholeX",
     subtitle: "בואו ניצור את פרופיל השחקן שלך.",
     nameEn: "שם (באנגלית)",
     nameHe: "שם (בעברית)",
@@ -129,7 +129,7 @@ export const he: Dict = {
     ifWin: "אם תנצח/י",
     ifLose: "אם תפסיד/י",
     whatsappText: (name: string, score: string, url: string) =>
-      `היי ${name}, רשמתי את המשחק שלנו (${score}) ב-Chole Rank. נא לאשר: ${url}`,
+      `היי ${name}, רשמתי את המשחק שלנו (${score}) ב-CholeX. נא לאשר: ${url}`,
     duplicateTitle: "כבר יש משחק ממתין ביניכם היום",
     confirmTheirs: "לאשר את שלהם במקום",
     logAnother: "לרשום כמשחק נוסף היום",
@@ -247,7 +247,7 @@ export const he: Dict = {
     push: "התראות",
     pushHint: "קבלת התראה במכשיר הזה כשמשחק מחכה לך.",
     pushUnsupported: "הדפדפן הזה לא תומך בהתראות.",
-    pushIosHint: "באייפון, קודם הוסיפו את Chole Rank למסך הבית (שיתוף ← הוספה למסך הבית) ופתחו משם.",
+    pushIosHint: "באייפון, קודם הוסיפו את CholeX למסך הבית (שיתוף ← הוספה למסך הבית) ופתחו משם.",
     pushDenied: "ההתראות חסומות בהגדרות הדפדפן.",
     emailNotif: "התראות במייל",
     emailNotifHint: (email: string) =>
@@ -369,7 +369,7 @@ export const he: Dict = {
     invite: "הזמנה",
     inviteNoPhone: "אין מספר טלפון: וואטסאפ ישאל למי לשלוח",
     inviteText: (name: string, url: string) =>
-      `היי ${name}, הדירוג של מועדון CHOLE עבר ל-Chole Rank. אפשר להתחבר, לראות את הדירוג ולרשום משחקים: ${url}`,
+      `היי ${name}, הדירוג של מועדון CHOLE עבר ל-CholeX. אפשר להתחבר, לראות את הדירוג ולרשום משחקים: ${url}`,
     showAll: "הכול",
     showActive: "פעילים",
     showInactive: "לא פעילים",
@@ -518,14 +518,14 @@ export const he: Dict = {
   email: {
     followFooter: (name: string) => `המייל הזה נשלח כי ${name} במעקב שלך.`,
     unfollow: (name: string) => `הפסקת המעקב אחרי ${name}`,
-    open: "פתיחה ב-Chole Rank",
+    open: "פתיחה ב-CholeX",
     footer: "המייל הזה נשלח כי אין לך התראות פוש פעילות באף מכשיר.",
     unsubscribe: "הפסקת המיילים האלה",
     adminFooter: "המייל הזה נשלח כי את/ה מנהל/ת. אפשר לכבות אותם בהגדרות הפרופיל.",
   },
   unsubscribe: {
     title: "התראות במייל",
-    question: "להפסיק לקבל מיילים של התראות מ-Chole Rank?",
+    question: "להפסיק לקבל מיילים של התראות מ-CholeX?",
     confirm: "הפסקת המיילים",
     done: "בוצע. לא יישלחו אליך יותר מיילים של התראות. קודי כניסה עדיין יגיעו.",
     turnBackOn: "אפשר להפעיל אותם מחדש בהגדרות הפרופיל.",
@@ -542,7 +542,7 @@ export const he: Dict = {
     },
   },
   install: {
-    title: "Chole Rank בטלפון שלך",
+    title: "CholeX בטלפון שלך",
     subtitle: "נפתח כמו אפליקציה, ומודיע כשמשחק מחכה לך.",
     installText: "הוספה למסך הבית",
     installButton: "התקנה",
@@ -744,7 +744,7 @@ export const he: Dict = {
   },
   review: {
     title: "סיכום המועדון",
-    description: "תמונת סיכום שבועית וחודשית של Chole Rank לשיתוף בוואטסאפ.",
+    description: "תמונת סיכום שבועית וחודשית של CholeX לשיתוף בוואטסאפ.",
     week: "שבועי",
     month: "חודשי",
     prevPeriod: "לתקופה הקודמת",

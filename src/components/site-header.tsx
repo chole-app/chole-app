@@ -11,9 +11,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 max-w-lg items-center justify-between gap-2 px-4">
-        <Link href="/" className="flex items-center gap-2" aria-label="Chole Rank">
-          <Image src="/logo.png" alt="CHOLE" width={96} height={17} priority unoptimized className="h-4 w-auto" />
-          <span className="text-sm font-semibold text-accent">RANK</span>
+        <Link href="/" className="flex items-center gap-2" aria-label="CholeX">
+          <Image src="/cholex-logo.png" alt="" width={114} height={16} priority unoptimized className="h-4 w-auto" />
         </Link>
         <div className="flex items-center gap-1">
           <LangToggle />
