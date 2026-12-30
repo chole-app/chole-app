@@ -339,20 +339,12 @@ export async function adminRefreshRatings(): Promise<ActionResult> {
 export type ClubSetting =
   | "provisional_matches"
   | "inactive_after_days"
-  | "bo5_weight_pct"
-  | "bo7_weight_pct"
-  | "starting_rating"
-  | "starting_rd"
   | "confirm_hours_loser"
   | "confirm_hours_winner"
   | "dispute_hours";
 const SETTING_RANGE: Record<ClubSetting, [number, number]> = {
   provisional_matches: [1, 20],
   inactive_after_days: [7, 365],
-  bo5_weight_pct: [100, 300],
-  bo7_weight_pct: [100, 300],
-  starting_rating: [100, 3000],
-  starting_rd: [50, 350],
   confirm_hours_loser: [1, 168],
   confirm_hours_winner: [1, 168],
   dispute_hours: [0, 168],

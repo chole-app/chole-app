@@ -18,7 +18,7 @@ describe.skipIf(!hasLegacyData)("replay vs the Python simulation (Day-1 ladder)"
   const { roster, rated } = loadLegacy();
   // The simulation used the original cutoff of 5 rated matches.
   // The simulation predates format weights: every match counted the same.
-  const result = replay([...roster], rated, { provisionalMatches: 5, bo5WeightPct: 100, bo7WeightPct: 100 });
+  const result = replay([...roster], rated, { provisionalMatches: 5, bo5WeightPct: 100, bo7WeightPct: 100, startingRd: 350 });
   const players: ReplayPlayer[] = [...roster].map((id) => ({ id, name: id, status: "active" }));
   const ladder = withNow(result, players, TODAY);
   const byId = Object.fromEntries(ladder.map((e) => [e.id, e]));
@@ -102,10 +102,10 @@ describe("provisional cutoff is the club setting", () => {
     expect(r.rules).toEqual({
       provisionalMatches: 3,
       inactiveAfterDays: 60,
-      bo5WeightPct: 125,
-      bo7WeightPct: 150,
+      bo5WeightPct: 120,
+      bo7WeightPct: 140,
       startingRating: 1500,
-      startingRd: 350,
+      startingRd: 200,
       confirmHoursLoser: 4,
       confirmHoursWinner: 2,
       disputeHours: 48,
@@ -263,7 +263,7 @@ describe("starting RD is the club setting", () => {
       const d = replay(["a", "b"], ms, { startingRd }).deltas.m1;
       return d.aAfter - d.aBefore;
     };
-    expect(gain(350)).toBeCloseTo(replay(["a", "b"], ms).deltas.m1.aAfter - 1500, 6);
+    expect(gain(200)).toBeCloseTo(replay(["a", "b"], ms).deltas.m1.aAfter - 1500, 6);
     expect(gain(250)).toBeLessThan(gain(350));
     expect(gain(200)).toBeLessThan(gain(250));
   });

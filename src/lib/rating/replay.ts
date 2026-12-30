@@ -9,12 +9,20 @@ import {
   applyIdleDays,
   type Glicko,
   INITIAL_RATING,
-  INITIAL_RD,
   initialGlicko,
   toRating,
   toRd,
   update,
 } from "./glicko2";
+
+/** Fixed rating every player starts at. */
+export const STARTING_RATING = INITIAL_RATING;
+/** Fixed starting uncertainty (RD) for a new player. */
+export const STARTING_RD = 200;
+/** Fixed weight (%) of a best-of-5 match compared with best-of-3 (100%). */
+export const BO5_WEIGHT_PCT = 120;
+/** Fixed weight (%) of a best-of-7 match compared with best-of-3 (100%). */
+export const BO7_WEIGHT_PCT = 140;
 
 /** Default rated matches before a player is ranked; the club's value is in club_settings (admin). */
 export const PROVISIONAL_MATCHES = 3;
@@ -48,10 +56,10 @@ export interface ClubRules {
 export const DEFAULT_RULES: ClubRules = {
   provisionalMatches: PROVISIONAL_MATCHES,
   inactiveAfterDays: INACTIVE_AFTER_DAYS,
-  bo5WeightPct: 125,
-  bo7WeightPct: 150,
-  startingRating: INITIAL_RATING,
-  startingRd: INITIAL_RD,
+  bo5WeightPct: BO5_WEIGHT_PCT,
+  bo7WeightPct: BO7_WEIGHT_PCT,
+  startingRating: STARTING_RATING,
+  startingRd: STARTING_RD,
   confirmHoursLoser: CONFIRM_HOURS_LOSER,
   confirmHoursWinner: CONFIRM_HOURS_WINNER,
   disputeHours: DISPUTE_HOURS,

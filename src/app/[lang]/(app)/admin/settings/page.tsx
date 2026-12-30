@@ -9,22 +9,6 @@ export default async function AdminSettingsPage() {
   const [{ t }, rules] = await Promise.all([getT(), getClubRules()]);
   const settings = [
     {
-      key: "starting_rating" as const,
-      title: t.admin.startingRating,
-      hint: t.admin.startingRatingHint,
-      value: rules.startingRating,
-      min: 100,
-      max: 3000,
-    },
-    {
-      key: "starting_rd" as const,
-      title: t.admin.startingRd,
-      hint: t.admin.startingRdHint,
-      value: rules.startingRd,
-      min: 50,
-      max: 350,
-    },
-    {
       key: "provisional_matches" as const,
       title: t.admin.provisionalMatches,
       hint: t.admin.provisionalMatchesHint,
@@ -39,22 +23,6 @@ export default async function AdminSettingsPage() {
       value: rules.inactiveAfterDays,
       min: 7,
       max: 365,
-    },
-    {
-      key: "bo5_weight_pct" as const,
-      title: t.admin.bo5Weight,
-      hint: t.admin.formatWeightHint(5),
-      value: rules.bo5WeightPct,
-      min: 100,
-      max: 300,
-    },
-    {
-      key: "bo7_weight_pct" as const,
-      title: t.admin.bo7Weight,
-      hint: t.admin.formatWeightHint(7),
-      value: rules.bo7WeightPct,
-      min: 100,
-      max: 300,
     },
     {
       key: "confirm_hours_loser" as const,
@@ -81,6 +49,32 @@ export default async function AdminSettingsPage() {
       max: 168,
     },
   ];
+  const fixedSettings = [
+    {
+      key: "starting_rating",
+      title: t.admin.startingRating,
+      hint: t.admin.startingRatingHint,
+      value: rules.startingRating,
+    },
+    {
+      key: "starting_rd",
+      title: t.admin.startingRd,
+      hint: t.admin.startingRdHint,
+      value: rules.startingRd,
+    },
+    {
+      key: "bo5_weight_pct",
+      title: t.admin.bo5Weight,
+      hint: t.admin.formatWeightHint(5),
+      value: rules.bo5WeightPct,
+    },
+    {
+      key: "bo7_weight_pct",
+      title: t.admin.bo7Weight,
+      hint: t.admin.formatWeightHint(7),
+      value: rules.bo7WeightPct,
+    },
+  ];
   return (
     <div className="divide-y rounded-xl border bg-card lg:max-w-2xl">
       {settings.map(({ title, hint, ...s }) => (
@@ -90,6 +84,15 @@ export default async function AdminSettingsPage() {
             <NumberSettingForm save={adminSetClubSetting.bind(null, s.key)} value={s.value} min={s.min} max={s.max} label={title} />
           </div>
           <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
+        </section>
+      ))}
+      {fixedSettings.map((s) => (
+        <section key={s.key} className="space-y-1 px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <h2 className="text-sm font-medium">{s.title}</h2>
+            <span className="shrink-0 text-sm font-medium tabular-nums text-muted-foreground">{s.value}</span>
+          </div>
+          <p className="text-xs leading-snug text-muted-foreground">{s.hint}</p>
         </section>
       ))}
     </div>

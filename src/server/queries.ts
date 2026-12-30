@@ -106,16 +106,16 @@ async function rateState(): Promise<{ version: string; overdue: string[] }> {
 }
 
 const CLUB_SETTINGS_COLUMNS =
-  "provisional_matches, inactive_after_days, bo5_weight_pct, bo7_weight_pct, starting_rating, starting_rd, confirm_hours_loser, confirm_hours_winner, dispute_hours";
+  "provisional_matches, inactive_after_days, confirm_hours_loser, confirm_hours_winner, dispute_hours";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const toRules = (c: any): ClubRules => ({
   provisionalMatches: c?.provisional_matches ?? DEFAULT_RULES.provisionalMatches,
   inactiveAfterDays: c?.inactive_after_days ?? DEFAULT_RULES.inactiveAfterDays,
-  bo5WeightPct: c?.bo5_weight_pct ?? DEFAULT_RULES.bo5WeightPct,
-  bo7WeightPct: c?.bo7_weight_pct ?? DEFAULT_RULES.bo7WeightPct,
-  startingRating: c?.starting_rating ?? DEFAULT_RULES.startingRating,
-  startingRd: c?.starting_rd ?? DEFAULT_RULES.startingRd,
+  bo5WeightPct: DEFAULT_RULES.bo5WeightPct,
+  bo7WeightPct: DEFAULT_RULES.bo7WeightPct,
+  startingRating: DEFAULT_RULES.startingRating,
+  startingRd: DEFAULT_RULES.startingRd,
   confirmHoursLoser: c?.confirm_hours_loser ?? DEFAULT_RULES.confirmHoursLoser,
   confirmHoursWinner: c?.confirm_hours_winner ?? DEFAULT_RULES.confirmHoursWinner,
   disputeHours: c?.dispute_hours ?? DEFAULT_RULES.disputeHours,

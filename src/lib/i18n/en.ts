@@ -273,15 +273,13 @@ export const en = {
     inactiveAfterDaysHint:
       "Players with no match for longer than this move to the Inactive list (their rating is kept). They get a reminder a week before.",
     startingRating: "Starting rating",
-    startingRatingHint:
-      "The rating every new player starts at. Changing it recalculates the whole ladder: every rating moves by the same amount, so the order stays the same.",
+    startingRatingHint: "The rating every new player starts at. Fixed in code.",
     startingRd: "Starting uncertainty (RD)",
     startingRdHint:
-      "How unsure the app is about a new player. Lower means their first matches move them less, but a strong or weak newcomer takes longer to reach their real level. 350 is the Glicko-2 standard. Changing it recalculates every rating from the match history, so the order can change.",
+      "How unsure the app is about a new player (350 is the Glicko-2 standard; lower means first matches move ratings less). Fixed in code.",
     bo5Weight: "Best of 5 weight (%)",
     bo7Weight: "Best of 7 weight (%)",
-    formatWeightHint: (n: number) =>
-      `How much a best of ${n} counts compared with a best of 3 (100%). 150 means it moves ratings like one and a half matches. Changing this recalculates every past best of ${n}.`,
+    formatWeightHint: (n: number) => `How much a best of ${n} counts compared with a best of 3 (100%). Fixed in code.`,
     confirmHoursLoser: "Hours to confirm (receiver lost)",
     confirmHoursLoserHint:
       "Hours the opponent has to confirm or dispute a match when they lost, before it auto-confirms. Applies to matches logged or edited from now on.",
