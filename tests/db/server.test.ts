@@ -49,6 +49,32 @@ describe.skipIf(!enabled)("server against local Supabase", async () => {
     for (const id of authIds) await db().auth.admin.deleteUser(id);
   });
 
+  it("keeps the full photo behind an avatar private, and deletes it with the avatar", async () => {
+    const { commitAvatar, removePhotoFiles, signAvatarUploads, signOriginalPhoto } = await import("@/server/avatar");
+    const id = await mkPlayer();
+    const path = `players/${id}.webp`;
+    const put = async (url: string, body: string) => {
+      const res = await fetch(url, { method: "PUT", headers: { "content-type": "image/webp", "x-upsert": "true" }, body });
+      expect(res.ok).toBe(true);
+    };
+    const urls = await signAvatarUploads(id, true);
+    await put(urls.avatar, "cropped");
+    await put(urls.original!, "full");
+    try {
+      await commitAvatar({ id, avatarPath: null, avatarVersion: 0 });
+      const open = (bucket: string) => fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`);
+      expect((await open("avatars")).ok).toBe(true);
+      expect((await open("avatar-originals")).ok).toBe(false);
+      const link = await signOriginalPhoto({ id, avatarPath: path });
+      expect(await (await fetch(link!)).text()).toBe("full");
+      // No photo, or one inherited from a merged profile: nothing to hand out.
+      expect(await signOriginalPhoto({ id, avatarPath: null })).toBeNull();
+    } finally {
+      await removePhotoFiles(path);
+    }
+    expect(await signOriginalPhoto({ id, avatarPath: path })).toBeNull();
+  });
+
   it("finalizeOverdue run twice concurrently confirms each overdue match exactly once", async () => {
     const past = new Date(Date.now() - 60_000).toISOString();
     const future = new Date(Date.now() + 3_600_000).toISOString();

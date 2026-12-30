@@ -1,6 +1,6 @@
 import "server-only";
 import { type ActivityLogin, type RecentActivity, recentActivity } from "@/lib/recent-activity";
-import { avatarOriginalPath, avatarOwnPath, avatarUrl, db } from "./db";
+import { avatarUrl, db } from "./db";
 import { MATCH_COLUMNS, paginate, type PublicMatch, toPublicMatch } from "./queries";
 
 // Admin-only reads (callers must have passed requireAdminPage). These include private fields.
@@ -17,8 +17,6 @@ export interface AdminPlayer {
   preferredLang: "he" | "en";
   legacyId: string | null;
   avatarUrl: string | null;
-  /** The full photo the avatar was cropped from, if kept (to change the crop). */
-  originalUrl: string | null;
   createdAt: string;
   /** The last thing they did in the app; null if nothing yet. */
   recent: RecentActivity | null;
@@ -82,7 +80,6 @@ export async function adminPlayers(): Promise<AdminPlayer[]> {
     preferredLang: r.preferred_lang,
     legacyId: r.legacy_id,
     avatarUrl: avatarUrl(r.avatar_path, r.avatar_version),
-    originalUrl: r.avatar_path === avatarOwnPath(r.id) ? avatarUrl(avatarOriginalPath(r.id), r.avatar_version) : null,
     createdAt: r.created_at,
     recent: recent[r.id] ?? null,
   }));

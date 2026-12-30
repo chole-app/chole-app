@@ -21,7 +21,7 @@ export const COMPETITION_NUMBERS = {
 export type CompetitionNumber = keyof typeof COMPETITION_NUMBERS;
 export const COMPETITION_NUMBER_KEYS = Object.keys(COMPETITION_NUMBERS) as CompetitionNumber[];
 
-/** What scoring and prizes need; stored with each draw. */
+/** What scoring and prizes need. */
 export type CompetitionRules = Record<CompetitionNumber, number>;
 
 export interface CompetitionConfig extends CompetitionRules {
@@ -31,7 +31,17 @@ export interface CompetitionConfig extends CompetitionRules {
   first_month: string;
   /** Club staff: don't compete, but matches against them count. */
   excluded_players: string[];
+  /** Finished months keep the scoring values they had ('YYYY-MM' → values), filled in by the database. */
+  month_rules: MonthRules;
 }
+
+export type MonthRules = Record<string, Partial<CompetitionRules>>;
+
+/** The scoring values of one month: the ones kept for it, else the current ones. */
+export const rulesFor = (month: string, config: CompetitionRules & { month_rules?: MonthRules }): CompetitionRules => ({
+  ...config,
+  ...config.month_rules?.[month],
+});
 
 export const DEFAULT_COMPETITION_RULES = Object.fromEntries(
   COMPETITION_NUMBER_KEYS.map((k) => [k, COMPETITION_NUMBERS[k].def]),
@@ -178,7 +188,7 @@ export function scoreYear(
   firstMonth: string,
   matches: readonly RatedMatch[],
   result: ReplayResult,
-  rules: CompetitionRules,
+  config: CompetitionRules & { month_rules?: MonthRules },
 ): Record<string, YearlyScore> {
   const jan = `${year}-01`;
   const dec = `${year}-12`;
@@ -190,7 +200,7 @@ export function scoreYear(
   const oppSets: Record<string, Set<string>> = {};
 
   for (let m = startMonth; m <= endMonth; m = nextMonth(m)) {
-    const monthly = scoreMonth(m, matches, result, rules);
+    const monthly = scoreMonth(m, matches, result, rulesFor(m, config));
     for (const [playerId, s] of Object.entries(monthly)) {
       const y = (out[playerId] ??= { playerId, points: 0, opponents: 0, wins: 0, months: {} });
       const opps = (oppSets[playerId] ??= new Set());
@@ -204,6 +214,18 @@ export function scoreYear(
     }
   }
   return out;
+}
+
+/**
+ * A player's points that can be spent now. Points that depend on a match that can still be disputed wait
+ * until it can't. Never more than the player's points with every match counted.
+ */
+export function spendablePoints(
+  playerId: string,
+  all: Record<string, YearlyScore>,
+  settled: Record<string, YearlyScore>,
+): number {
+  return Math.min(all[playerId]?.points ?? 0, settled[playerId]?.points ?? 0);
 }
 
 /** Yearly leaderboard, excluding staff and players with 0 points. */
@@ -265,7 +287,6 @@ export type PrizeBlockReason =
   | "lifetime_limit"
   | "year_limit"
   | "out_of_stock"
-  | "budget_exhausted"
   | "insufficient_points"
   | "staff"
   | "logged_out";
@@ -275,6 +296,15 @@ export interface PrizeEvaluation {
   reason: PrizeBlockReason | null;
   remainingStock: number | null;
   pointsNeeded: number;
+}
+
+/** What a player's browser gets about a prize: nothing about its cost to the club or the budget. */
+export interface StorePrize
+  extends Pick<
+    PrizeItem,
+    "id" | "nameEn" | "nameHe" | "descriptionEn" | "descriptionHe" | "pointsCost" | "perUserYearLimit" | "perUserLifetimeLimit" | "imageUrl"
+  > {
+  ev: PrizeEvaluation;
 }
 
 /** Pure availability & progress check for a prize card in the store. */
@@ -307,7 +337,8 @@ export function evaluatePrize(
     return { available: false, reason: "out_of_stock", remainingStock, pointsNeeded };
   }
   if (prize.costIls > ctx.budgetRemaining) {
-    return { available: false, reason: "budget_exhausted", remainingStock, pointsNeeded };
+    // Players are never told about the budget: for them the prize is sold out this month.
+    return { available: false, reason: "out_of_stock", remainingStock: 0, pointsNeeded };
   }
   if (!ctx.loggedIn) {
     return { available: false, reason: "logged_out", remainingStock, pointsNeeded };

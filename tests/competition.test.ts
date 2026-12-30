@@ -6,6 +6,7 @@ import {
   type Score,
   scoreMonth,
   scoreYear,
+  spendablePoints,
   yearlyStandings,
 } from "@/lib/competition";
 import { type RatedMatch, replay } from "@/lib/rating/replay";
@@ -144,6 +145,29 @@ describe("scoreYear and evaluatePrize", () => {
     expect(board[0].place).toBe(1);
   });
 
+  it("a finished month keeps the scoring values it had", () => {
+    const ms = [mk("feb", "me", "a", "2027-02-10"), mk("mar", "me", "b", "2027-03-05")];
+    const changed = { ...rules, week_points: 10 };
+    const year = (c: typeof changed & { month_rules?: Record<string, Partial<CompetitionRules>> }) =>
+      scoreYear(2027, "2027-03", "2027-02", ms, replay(IDS, ms), c).me;
+    expect(year(changed).months["2027-02"].points).toBe(15);
+    const kept = year({ ...changed, month_rules: { "2027-02": rules } });
+    expect(kept.months["2027-02"].points).toBe(7);
+    expect(kept.months["2027-03"].points).toBe(15);
+    expect(kept.points).toBe(22);
+  });
+
+  it("points from a match that can still be disputed can't be spent yet", () => {
+    const old = mk("old", "me", "a", "2027-02-10");
+    const recent = mk("recent", "me", "b", "2027-02-20");
+    const ms = [old, recent];
+    const year = (list: RatedMatch[]) => scoreYear(2027, "2027-02", "2027-02", list, replay(IDS, ms), rules);
+    expect(year(ms).me.points).toBe(14);
+    expect(spendablePoints("me", year(ms), year([old]))).toBe(7);
+    expect(spendablePoints("me", year(ms), year(ms))).toBe(14);
+    expect(spendablePoints("me", year(ms), year([]))).toBe(0);
+  });
+
   it("evaluates prize availability against all limits", () => {
     const basePrize = {
       costIls: 50,
@@ -175,7 +199,8 @@ describe("scoreYear and evaluatePrize", () => {
     expect(evaluatePrize({ ...basePrize, perUserLifetimeLimit: 1 }, { ...baseCtx, userLifetimeUsed: 1 }).reason).toBe("lifetime_limit");
     expect(evaluatePrize(basePrize, { ...baseCtx, userYearUsed: 1 }).reason).toBe("year_limit");
     expect(evaluatePrize(basePrize, { ...baseCtx, monthlyUsed: 2 }).reason).toBe("out_of_stock");
-    expect(evaluatePrize(basePrize, { ...baseCtx, budgetRemaining: 40 }).reason).toBe("budget_exhausted");
+    // The budget is used up: players only learn that the prize is sold out.
+    expect(evaluatePrize(basePrize, { ...baseCtx, budgetRemaining: 40 })).toMatchObject({ available: false, reason: "out_of_stock", remainingStock: 0 });
     expect(evaluatePrize(basePrize, { ...baseCtx, balance: 60 })).toMatchObject({
       available: false,
       reason: "insufficient_points",

@@ -49,9 +49,24 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
     }
   });
 
+  it("keeps the old scoring values for finished months, once, when one changes", () => {
+    const out = psql(`
+      update public.competition_settings set first_month = to_char((now() at time zone 'Asia/Jerusalem') - interval '2 months', 'YYYY-MM'), week_points = 5, month_rules = '{}';
+      update public.competition_settings set month_rules = '{}';
+      update public.competition_settings set monthly_budget_ils = 299;
+      select 'budget:' || (select count(*) from jsonb_object_keys(month_rules)) from public.competition_settings;
+      update public.competition_settings set week_points = 6;
+      update public.competition_settings set week_points = 7;
+      select 'months:' || count(*) || ' kept:' || string_agg(distinct e.value->>'week_points', ',') || ' fields:' || min((select count(*) from jsonb_object_keys(e.value)))
+        || ' current:' || bool_or(e.key = to_char(now() at time zone 'Asia/Jerusalem', 'YYYY-MM'))
+        from public.competition_settings s, jsonb_each(s.month_rules) e;`);
+    expect(out).toContain("budget:0");
+    expect(out).toContain(`months:2 kept:5 fields:${COMPETITION_NUMBER_KEYS.length - 1} current:false`);
+  });
+
   it("keeps competition tables closed to the public keys", () => {
     for (const role of ["anon", "authenticated"])
-      for (const table of ["competition_settings", "prizes", "prize_redemptions"])
+      for (const table of ["competition_settings", "prizes", "prize_redemptions", "club_details"])
         expect(psql(`select has_table_privilege('${role}', 'public.${table}', 'select');`)).toMatch(/^f/);
   });
 

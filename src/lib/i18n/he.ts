@@ -260,6 +260,20 @@ export const he: Dict = {
     signOut: "יציאה",
   },
   admin: {
+    clubDetails: {
+      title: "פרטי המועדון",
+      hint: "מוצגים לכולם בתנאי השימוש, במדיניות הפרטיות ובתקנון הפרסים. שדה ריק לא מוצג.",
+      numberHint: "אצל עצמאים זה בדרך כלל מספר תעודת הזהות.",
+      fields: {
+        business_name_he: "שם העסק (עברית)",
+        business_name_en: "שם העסק (אנגלית)",
+        business_number: "מספר עוסק",
+        address_he: "כתובת (עברית)",
+        address_en: "כתובת (אנגלית)",
+        email: "אימייל",
+        phone: "טלפון",
+      },
+    },
     title: "ניהול",
     players: "שחקנים",
     matches: "משחקים",
@@ -481,6 +495,8 @@ export const he: Dict = {
     matchDisputed: (name: string) => `${name} ערער/ה על המשחק שלך`,
     disputeOpened: "הוגש ערעור על משחק",
     disputeResolved: "הערעור על המשחק שלך טופל",
+    prizeRedeemed: (name: string, prize: string) => `${name} מימש/ה פרס: ${prize}`,
+    prizeRedeemedBody: "אחרי המסירה, יש לסמן כנמסר בניהול ← פרסים.",
     newPlayer: (name: string) => `שחקן חדש: ${name}`,
     newPlayerBody: (email: string) => `נרשם/ה עם ${email}.`,
     firstLogin: (name: string) => `${name} נכנס/ה בפעם הראשונה`,
@@ -537,6 +553,12 @@ export const he: Dict = {
     notNow: "לא עכשיו",
     dismiss: "סגירה",
   },
+  legal: {
+    terms: "תנאי שימוש",
+    privacy: "מדיניות פרטיות",
+    updated: (day: string) => `עודכן ב-${day}`,
+    loginNote: "הכניסה לאפליקציה היא הסכמה לתנאי השימוש ולמדיניות הפרטיות. הקישורים למטה.",
+  },
   competition: {
     nav: "פרסים",
     title: "פרסים",
@@ -553,6 +575,8 @@ export const he: Dict = {
     earnedYear: (year: number) => `נצבר ב-${year}`,
     spentPoints: "נוצל",
     thisMonthPoints: "החודש",
+    heldPoints: (n: number) =>
+      n === 1 ? "עוד נקודה אחת ממשחקים אחרונים תהיה זמינה כשכבר אי אפשר יהיה לערער עליהם." : `עוד ${n} נקודות ממשחקים אחרונים יהיו זמינות כשכבר אי אפשר יהיה לערער עליהם.`,
     resetsJan1: "הנקודות מתאפסות ב-1 בינואר.",
     leftThisWeek: (n: number, bonus: boolean) =>
       n === 0 ? `המשחקים המלאים שלך לשבוע הזה כבר נספרו${bonus ? ". יריב חדש עדיין נותן נקודות" : ""}` : n === 1 ? "עוד משחק אחד ייספר השבוע" : `עוד ${n} משחקים ייספרו השבוע`,
@@ -561,6 +585,7 @@ export const he: Dict = {
     myPoints: "הנקודות שלי",
     pointsOf: (name: string) => `הנקודות של ${name}`,
     howItWorks: "איך זה עובד?",
+    terms: "תקנון",
     staff: "צוות המועדון לא מממש פרסים, אבל משחקים נגדו נספרים.",
     empty: "עוד לא נצברו נקודות השנה.",
     preview: (month: string) => `תצוגה מקדימה למנהלים: הפרסים מתחילים ב${month}.`,
@@ -576,6 +601,7 @@ export const he: Dict = {
       confirmTitle: (name: string) => `לממש ${name}?`,
       confirmBody: (pts: number) => `הפעולה תנכה ${pts} נקודות. יש להציג את השובר הממתין במועדון כדי לקבל את הפרס.`,
       confirmAction: "אישור מימוש",
+      acceptTerms: "מימוש הפרס הוא בכפוף לתנאים:",
       redeemed: "הפרס מומש! יש להציג במועדון לקבלת הפרס.",
       pointsToGo: (n: number) => `חסרות ${n} נק׳`,
       loginToRedeem: "יש להתחבר כדי לממש",
@@ -584,7 +610,6 @@ export const he: Dict = {
         lifetime_limit: "כבר מומש",
         year_limit: "מומש השנה",
         out_of_stock: "אזל המלאי החודשי",
-        budget_exhausted: "יחזור בחודש הבא",
         staff: "צוות",
       },
     },
@@ -597,8 +622,7 @@ export const he: Dict = {
     leaderboard: (year: number) => `טבלת ${year}`,
     errors: {
       prizeUnavailable: "הפרס הזה לא זמין כרגע.",
-      budgetExhausted: "תקציב הפרסים החודשי הסתיים. יחזור בחודש הבא!",
-      outOfStock: "המלאי החודשי של הפרס הזה אזל.",
+      outOfStock: "הפרס הזה אזל החודש. יחזור בחודש הבא!",
       userYearLimit: "כבר מימשת את המגבלה השנתית לפרס הזה.",
       userLifetimeLimit: "כבר מימשת את הפרס הזה בעבר.",
       insufficientPoints: "אין מספיק נקודות למימוש הפרס הזה.",
@@ -618,8 +642,8 @@ export const he: Dict = {
     noPoints: "אין נקודות החודש.",
     rules: {
       prizes: "איך הפרסים עובדים",
-      prizesBody: (budget: number) =>
-        `צוברים נקודות על משחקים ומממשים אותן בחנות הפרסים. הנקודות מצטברות לאורך השנה ומתאפסות ב-1 בינואר. למועדון יש תקציב פרסים חודשי של ₪${budget} ומלאי חודשי מוגבל לכל פריט — ושניהם מתחדשים ב-1 בכל חודש.`,
+      prizesBody:
+        "צוברים נקודות על משחקים ומממשים אותן בחנות הפרסים. הנקודות מצטברות לאורך השנה ומתאפסות ב-1 בינואר. מכל פרס יש כמות מוגבלת בכל חודש.",
       score: "איך צוברים נקודות",
       match: "על כל משחק, גם בהפסד",
       win: "על ניצחון",
@@ -635,7 +659,8 @@ export const he: Dict = {
       weeks: "השבועות הם ימים 1 עד 7, 8 עד 14, 15 עד 21, ומ-22 עד סוף החודש.",
       more: "טוב לדעת",
       reset: "נקודות שלא נוצלו עוברות מחודש לחודש עד 31 בדצמבר, ומתאפסות ב-1 בינואר.",
-      monthlyCap: "כשהמלאי החודשי של פרס או התקציב החודשי של המועדון מסתיים, הפרס ננעל עד ה-1 בחודש הבא.",
+      hold: (h: number) => `אפשר להשתמש בנקודות ממשחק ${hoursHe(h)} אחרי שאושר, כשכבר אי אפשר לערער עליו.`,
+      monthlyCap: "פרס שאזל חוזר ב-1 בחודש הבא.",
       ties: "אותו מספר נקודות בטבלה? מי ששיחקו נגד יותר יריבים שונים נמצאים למעלה.",
       ratings: "הדירוגים להשוואה הם אלה שהיו בתחילת החודש. שחקנים חדשים בלי מקום בדירוג לא נחשבים לבונוס.",
       separate: "הנקודות האלה לא משפיעות על הדירוג.",
@@ -657,7 +682,7 @@ export const he: Dict = {
       staffNone: "עוד אין",
       redemptionsHeading: "מימושים",
       redemptionsEmpty: "עוד אין מימושים.",
-      deliver: "סומן כנמסר",
+      deliver: "סימון כנמסר",
       cancelRefund: "ביטול וזיכוי",
       cancelConfirmTitle: "לבטל מימוש ולזכות נקודות?",
       cancelConfirmBody: (name: string, prize: string, pts: number) =>
@@ -691,7 +716,7 @@ export const he: Dict = {
         archived: "הפרס הועבר לארכיון",
         invalidImage: "לא ניתן לקרוא את קובץ התמונה.",
       },
-      settingsHint: "שינויי ניקוד חלים מיד על חישוב הנקודות.",
+      settingsHint: "שינויי ניקוד חלים מה-1 בחודש הנוכחי. חודשים שהסתיימו נשארים עם הערכים שהיו בהם.",
       groups: { points: "נקודות", limits: "מגבלות", overrides: "כללים שעוקפים את המגבלות" },
       overridesHint: "הנקודות האלה ניתנות גם כשמשחק עובר את המגבלה השבועית או את המגבלה נגד אותו יריב. 0 מבטל כלל.",
       fields: {

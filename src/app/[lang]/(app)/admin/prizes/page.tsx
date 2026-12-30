@@ -15,7 +15,7 @@ import {
   RedemptionsList,
   StaffForm,
   VisibleSwitch,
-} from "./competition-client";
+} from "./prizes-client";
 
 type ScoringField =
   | "match_points"
@@ -37,7 +37,7 @@ const GROUPS: ["points" | "limits" | "overrides", ScoringField[]][] = [
 ];
 
 export default async function AdminCompetitionPage() {
-  await requireAdminPage("/admin/competition");
+  await requireAdminPage("/admin/prizes");
   const currentMonth = monthOf(clubToday());
   const [{ t, locale }, config, r, prizes] = await Promise.all([
     getT(),

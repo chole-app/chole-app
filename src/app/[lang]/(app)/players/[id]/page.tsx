@@ -19,7 +19,6 @@ import { WhatIf } from "@/components/what-if";
 import { type Rival, rivals } from "@/lib/rating/rivals";
 import { monthOf } from "@/lib/dates";
 import { getMe } from "@/server/auth";
-import { avatarOriginalPath, avatarOwnPath, avatarUrl } from "@/server/db";
 import { followedBy } from "@/server/followers";
 import { getT } from "@/server/i18n";
 import { getExternalResults, getRatings, replayPlayers, toRated } from "@/server/queries";
@@ -122,7 +121,7 @@ async function Profile({ params }: { params: PageProps<"/[lang]/players/[id]">["
 
       {isMe && (
         <SettingsSheet
-          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, originalUrl: me.avatarPath === avatarOwnPath(me.id) ? avatarUrl(avatarOriginalPath(me.id), me.avatarVersion) : null, email: me.email, emailNotifications: me.emailNotifications, following: following.flatMap((f) => { const x = r.byId[f]; return x ? [{ id: x.id, displayName: x.displayName, displayNameHe: x.displayNameHe, avatarUrl: x.avatarUrl }] : []; }), textSize: me.textSize, admin: me.role === "admin" ? { alerts: me.adminAlertEmails, matches: me.adminMatchEmails } : null }}
+          me={{ id: p.id, displayName: me.displayName, displayNameHe: me.displayNameHe, phone: me.phone, avatarUrl: p.avatarUrl, email: me.email, emailNotifications: me.emailNotifications, following: following.flatMap((f) => { const x = r.byId[f]; return x ? [{ id: x.id, displayName: x.displayName, displayNameHe: x.displayNameHe, avatarUrl: x.avatarUrl }] : []; }), textSize: me.textSize, admin: me.role === "admin" ? { alerts: me.adminAlertEmails, matches: me.adminMatchEmails } : null }}
         />
       )}
 

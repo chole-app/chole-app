@@ -19,7 +19,7 @@ import { getT } from "@/server/i18n";
 export const metadata: Metadata = { title: "Prize points" };
 
 // Where a player's points came from, match by match. ?p= another player (default: me), ?m=YYYY-MM.
-export default function CompetitionPointsPage({ searchParams }: PageProps<"/[lang]/competition/points">) {
+export default function CompetitionPointsPage({ searchParams }: PageProps<"/[lang]/prizes/points">) {
   return (
     <Suspense fallback={<PageLoader className="h-[600px]" />}>
       <Points searchParams={searchParams} />
@@ -27,16 +27,16 @@ export default function CompetitionPointsPage({ searchParams }: PageProps<"/[lan
   );
 }
 
-async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/competition/points">["searchParams"] }) {
+async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/prizes/points">["searchParams"] }) {
   const [{ t, locale }, { me, admin, config }, sp] = await Promise.all([getT(), competitionPage(), searchParams]);
   const c = t.competition;
   const current = monthOf(clubToday());
   const asked = typeof sp.m === "string" && isIsoMonth(sp.m) && sp.m < current ? sp.m : current;
   const month = !admin && asked < config.first_month ? current : asked;
   const id = typeof sp.p === "string" ? sp.p : me?.id;
-  const { scores, byId } = await getMonthPoints(month, config);
+  const { scores, byId, rules } = await getMonthPoints(month, config);
   const p = id ? byId[id] : undefined;
-  if (!p) redirect("/competition");
+  if (!p) redirect("/prizes");
   const s = scores[p.id];
   const lastDay = dayOfMonth(monthEnd(month));
 
@@ -48,12 +48,12 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/compe
     if (m !== current) params.set("m", m);
     if (p.id !== me?.id) params.set("p", p.id);
     const qs = params.toString();
-    return qs ? `/competition/points?${qs}` : "/competition/points";
+    return qs ? `/prizes/points?${qs}` : "/prizes/points";
   };
 
   return (
     <div className="space-y-5">
-      <BackButton fallback="/competition" />
+      <BackButton fallback="/prizes" />
       <div className="flex items-center gap-2">
         {canGoBack ? (
           <Button asChild variant="ghost" size="icon" aria-label={c.prevMonth}>
@@ -88,7 +88,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/compe
             <h2 className="font-semibold">
               {c.week(w.week + 1)}{" "}
               <span className="text-xs font-normal text-muted-foreground">
-                <Num>{`${w.week * 7 + 1}–${w.week === 3 ? lastDay : w.week * 7 + 7}`}</Num> · {c.counted(w.counted, config.weekly_limit)}
+                <Num>{`${w.week * 7 + 1}–${w.week === 3 ? lastDay : w.week * 7 + 7}`}</Num> · {c.counted(w.counted, rules.weekly_limit)}
               </span>
             </h2>
             <Num className="font-semibold text-win">+{w.points}</Num>
@@ -108,7 +108,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/compe
                       <p className="text-xs text-muted-foreground">{formatDay(t, m.playedOn)}</p>
                       {m.skipped && (
                         <p className="text-sm leading-snug">
-                          {m.skipped === "week" ? c.skipped.week(config.weekly_limit) : c.skipped.opponent(config.opponent_limit)}
+                          {m.skipped === "week" ? c.skipped.week(rules.weekly_limit) : c.skipped.opponent(rules.opponent_limit)}
                           {m.points > 0 && <>. {c.bonusStill}</>}
                         </p>
                       )}

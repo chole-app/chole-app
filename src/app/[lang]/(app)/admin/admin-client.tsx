@@ -1026,7 +1026,6 @@ export function PlayersAdmin({
               id={editingPhoto.id}
               name={name(editingPhoto)}
               avatarUrl={editingPhoto.avatarUrl}
-              originalUrl={editingPhoto.originalUrl}
               asAdmin
               errorText={(code) => errorText(t, code)}
             />

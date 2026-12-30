@@ -8,19 +8,23 @@ import {
   type PrizeRedemption,
   type PrizeRedemptionStatus,
   type Score,
+  type YearlyScore,
   type YearlyStanding,
+  rulesFor,
   scoreMonth,
   scoreYear,
+  spendablePoints,
   yearlyStandings,
 } from "@/lib/competition";
 import { clubToday, monthOf } from "@/lib/dates";
+import { disputeDeadline } from "@/lib/dispute";
 import { getMe, type Me } from "./auth";
 import { db, prizeImageUrl } from "./db";
-import { getRatings, type PublicPlayer, toRated } from "./queries";
+import { getRatings, type PublicPlayer, type Ratings, toRated } from "./queries";
 
 export const COMPETITION_TAG = "competition";
 
-const COLUMNS = ["visible", "first_month", "excluded_players", ...COMPETITION_NUMBER_KEYS].join(", ");
+const COLUMNS = ["visible", "first_month", "excluded_players", "month_rules", ...COMPETITION_NUMBER_KEYS].join(", ");
 
 export async function readCompetitionConfig(): Promise<CompetitionConfig> {
   const { data, error } = await db().from("competition_settings").select(COLUMNS).single();
@@ -72,8 +76,23 @@ const liveId = (byId: Record<string, PublicPlayer>, id: string): string => {
 /** One month's points breakdown for all players, computed from rated matches. */
 export async function getMonthPoints(month: string, config: CompetitionConfig) {
   const r = await getRatings();
-  const scores = scoreMonth(month, r.rated.map(toRated), r.result, config);
-  return { scores, byId: r.byId };
+  const rules = rulesFor(month, config);
+  const scores = scoreMonth(month, r.rated.map(toRated), r.result, rules);
+  return { scores, byId: r.byId, rules };
+}
+
+/** Everyone's points this year, and the same without the matches that can still be disputed. */
+export function getYearScores(
+  r: Ratings,
+  config: CompetitionConfig,
+  currentMonth: string,
+): { all: Record<string, YearlyScore>; settled: Record<string, YearlyScore> } {
+  const year = Number(currentMonth.slice(0, 4));
+  const score = (matches: Ratings["rated"]) =>
+    scoreYear(year, currentMonth, config.first_month, matches.map(toRated), r.result, config);
+  const settled = r.rated.filter((m) => !disputeDeadline(m, r.result.rules.disputeHours, r.now));
+  const all = score(r.rated);
+  return { all, settled: settled.length === r.rated.length ? all : score(settled) };
 }
 
 // ------------------------------------------------------------------ Prize Store
@@ -152,6 +171,8 @@ export interface PrizeStoreData {
   budgetRemaining: number;
   monthlyUsed: Record<string, number>;
   earnedPoints: number;
+  /** Earned, but from matches that can still be disputed. */
+  heldPoints: number;
   spentPoints: number;
   balance: number;
   thisMonthScore: Score | null;
@@ -187,16 +208,17 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
   const staffSet = new Set(config.excluded_players.map((id) => liveId(r.byId, id)));
   const isStaff = !!me && staffSet.has(liveId(r.byId, me.id));
 
-  const yearScores = scoreYear(year, currentMonth, config.first_month, r.rated.map(toRated), r.result, config);
+  const { all: yearScores, settled } = getYearScores(r, config, currentMonth);
   const meLiveId = me ? liveId(r.byId, me.id) : null;
   const myYearScore = meLiveId ? yearScores[meLiveId] : undefined;
   const earnedPoints = myYearScore?.points ?? 0;
+  const spendable = meLiveId ? spendablePoints(meLiveId, yearScores, settled) : 0;
   const thisMonthScore = myYearScore?.months[currentMonth] ?? null;
 
   const activeMyRedemptions = myAllRedemptions.filter((x) => x.status !== "cancelled");
   const activeMyYearRedemptions = activeMyRedemptions.filter((x) => x.year === year);
   const spentPoints = activeMyYearRedemptions.reduce((sum, x) => sum + x.pointsCost, 0);
-  const balance = Math.max(0, earnedPoints - spentPoints);
+  const balance = Math.max(0, spendable - spentPoints);
 
   const userYearUsed: Record<string, number> = {};
   for (const x of activeMyYearRedemptions) {
@@ -223,6 +245,7 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
     budgetRemaining,
     monthlyUsed,
     earnedPoints,
+    heldPoints: earnedPoints - spendable,
     spentPoints,
     balance,
     thisMonthScore,

@@ -19,6 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/[lang]/log
       <Suspense>
         <Form searchParams={searchParams} />
       </Suspense>
+      <p className="text-xs text-muted-foreground">{t.legal.loginNote}</p>
     </div>
   );
 }

@@ -61,7 +61,6 @@ export interface MyProfile {
   phone: string | null;
   avatarUrl: string | null;
   /** The full photo the avatar was cropped from, if kept (to change the crop). */
-  originalUrl: string | null;
   email: string | null;
   emailNotifications: boolean;
   /** Players they follow (private to them). */
@@ -268,7 +267,6 @@ export function SettingsSheet({ me }: { me: MyProfile }) {
             id={me.id}
             name={name(me)}
             avatarUrl={me.avatarUrl}
-            originalUrl={me.originalUrl}
             errorText={(code) => errorText(t, code)}
           >
             {me.avatarUrl && (

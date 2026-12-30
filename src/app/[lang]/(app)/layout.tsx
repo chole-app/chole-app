@@ -4,6 +4,7 @@ import { NavTracker } from "@/components/back-button";
 import { FireworksHost } from "@/components/ball-fireworks";
 import { BottomNav, BottomNavView } from "@/components/bottom-nav";
 import { InstallPrompt } from "@/components/install-prompt";
+import { LegalLinks } from "@/components/legal-links";
 import { ScrollRestore } from "@/components/scroll-restore";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
@@ -19,6 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
       <SiteHeader />
       <main className="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-28">
         {children}
+        <LegalLinks />
       </main>
       <Suspense fallback={<BottomNavView path={null} competition={competition} />}>
         <NavWithBadge />

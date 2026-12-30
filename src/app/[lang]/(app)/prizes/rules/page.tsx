@@ -1,11 +1,13 @@
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AppLink as Link } from "@/components/app-link";
 import { BackButton } from "@/components/back-button";
 import { Num } from "@/components/num";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { competitionPage } from "@/server/competition";
 import { getT } from "@/server/i18n";
+import { getClubRules } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Prize rules" };
 
@@ -19,7 +21,7 @@ export default function CompetitionRulesPage() {
 }
 
 async function Rules() {
-  const [{ t }, { config }] = await Promise.all([getT(), competitionPage()]);
+  const [{ t }, { config }, { disputeHours }] = await Promise.all([getT(), competitionPage(), getClubRules()]);
   const c = t.competition;
   const r = c.rules;
   const scoring: [number, string][] = [
@@ -44,6 +46,7 @@ async function Rules() {
       r.more,
       [
         r.reset,
+        ...(disputeHours > 0 ? [r.hold(disputeHours)] : []),
         r.monthlyCap,
         c.staff,
         r.ties,
@@ -54,14 +57,14 @@ async function Rules() {
   ];
   return (
     <div className="space-y-6">
-      <BackButton fallback="/competition" />
+      <BackButton fallback="/prizes" />
       <div>
         <h1 className="text-xl font-bold">{c.title}</h1>
         <p className="text-sm text-muted-foreground">{c.howItWorks}</p>
       </div>
       <section className="space-y-2">
         <h2 className="font-semibold">{r.prizes}</h2>
-        <p className="text-[0.9375rem] leading-relaxed">{r.prizesBody(config.monthly_budget_ils)}</p>
+        <p className="text-[0.9375rem] leading-relaxed">{r.prizesBody}</p>
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold">{r.score}</h2>
@@ -89,6 +92,9 @@ async function Rules() {
           </ul>
         </section>
       ))}
+      <Link href="/prizes/terms" className="inline-block text-sm text-muted-foreground underline underline-offset-2">
+        {c.terms}
+      </Link>
     </div>
   );
 }

@@ -1,19 +1,22 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import {
   COMPETITION_NUMBER_KEYS,
   COMPETITION_NUMBERS,
   type CompetitionNumber,
-  scoreYear,
+  spendablePoints,
 } from "@/lib/competition";
 import { clubToday, isIsoMonth, monthOf } from "@/lib/dates";
 import { audit } from "../audit";
 import { ActionError, type ActionResult, type Me, requireAdmin, requirePlayer, run } from "../auth";
-import { COMPETITION_TAG, mergedIdsFor, readCompetitionConfig } from "../competition";
+import { COMPETITION_TAG, getYearScores, mergedIdsFor, readCompetitionConfig } from "../competition";
 import { db, prizeImagePath } from "../db";
-import { getRatings, toRated } from "../queries";
+import { notify } from "../email";
+import { adminIds } from "../push";
+import { getRatings } from "../queries";
 
 async function save(me: Me, column: string, value: unknown) {
   const { data: before } = await db().from("competition_settings").select(column).maybeSingle();
@@ -68,7 +71,6 @@ export async function adminSetCompetitionStaff(playerId: string, staff: boolean)
 
 const REDEEM_ERRORS = new Set([
   "prize_unavailable",
-  "budget_exhausted",
   "out_of_stock",
   "user_year_limit",
   "user_lifetime_limit",
@@ -90,18 +92,19 @@ export async function redeemPrize(prizeId: string): Promise<ActionResult<{ redem
     if (config.excluded_players.some((id) => myIds.includes(id))) throw new ActionError("not_allowed");
 
     const year = Number(currentMonth.slice(0, 4));
-    const yearScores = scoreYear(year, currentMonth, config.first_month, r.rated.map(toRated), r.result, config);
-    const earned = yearScores[me.id]?.points ?? 0;
+    const { all, settled } = getYearScores(r, config, currentMonth);
 
     const { data, error } = await db().rpc("redeem_prize", {
       p_player_id: me.id,
       p_prize_id: prizeId,
       p_month: currentMonth,
       p_year: year,
-      p_earned_points: earned,
+      p_earned_points: spendablePoints(me.id, all, settled),
       p_merged_player_ids: myIds,
     });
     if (error) {
+      // Players are never told about the budget: for them the prize is sold out this month.
+      if (error.message === "budget_exhausted") throw new ActionError("out_of_stock");
       const code = REDEEM_ERRORS.has(error.message) ? error.message : null;
       if (code) throw new ActionError(code);
       throw new Error(error.message);
@@ -109,6 +112,22 @@ export async function redeemPrize(prizeId: string): Promise<ActionResult<{ redem
     const redemptionId = String(data);
     await audit(me, "competition.redeem", "player", me.id, null, { prizeId, month: currentMonth, redemptionId });
     updateTag(COMPETITION_TAG);
+    after(async () => {
+      const [admins, { data: x }] = await Promise.all([
+        adminIds(),
+        db().from("prize_redemptions").select("prize_name_en, prize_name_he").eq("id", redemptionId).maybeSingle(),
+      ]);
+      if (!x) return;
+      const prize = { displayName: x.prize_name_en as string, displayNameHe: x.prize_name_he as string };
+      await notify(
+        admins.filter((a) => a !== me.id),
+        (t, name) => ({
+          title: t.push.prizeRedeemed(name(me), name(prize)),
+          body: t.push.prizeRedeemedBody,
+          url: "/admin/prizes",
+        }),
+      );
+    });
     return { redemptionId };
   });
 }

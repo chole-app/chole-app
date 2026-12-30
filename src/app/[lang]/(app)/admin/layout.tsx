@@ -11,7 +11,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[lang]/adm
   const tabs: AdminTab[] = [
     { href: "/admin", label: t.admin.matches },
     { href: "/admin/players", label: t.admin.players },
-    { href: "/admin/competition", label: t.competition.admin.tab },
+    { href: "/admin/prizes", label: t.competition.admin.tab },
     { href: "/admin/log", label: t.admin.log },
     { href: "/admin/settings", label: t.admin.settings },
   ];

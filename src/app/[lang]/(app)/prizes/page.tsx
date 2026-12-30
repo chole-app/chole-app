@@ -3,11 +3,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppLink as Link } from "@/components/app-link";
 import { monthName } from "@/components/competition";
-import { Num } from "@/components/num";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
-import { type YearlyStanding, weekOfMonth } from "@/lib/competition";
+import { evaluatePrize, type StorePrize, type YearlyStanding, weekOfMonth } from "@/lib/competition";
 import { formatDay, type Locale, nameIn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { competitionPage, getPrizeStoreData } from "@/server/competition";
@@ -39,7 +38,7 @@ async function Competition() {
           <Gift className="mx-auto size-8 text-accent" aria-hidden />
           <p className="font-medium">{c.startsIn(monthName(t, config.first_month))}</p>
           <Button asChild>
-            <Link href="/competition/rules">{c.howItWorks}</Link>
+            <Link href="/prizes/rules">{c.howItWorks}</Link>
           </Button>
         </div>
       </div>
@@ -47,6 +46,28 @@ async function Competition() {
   }
 
   const countedThisWeek = thisMonthScore?.weeks.find((w) => w.week === weekOfMonth(today))?.counted ?? 0;
+  // Worked out here, so that prize costs and the budget never reach the browser.
+  const storePrizes = data.prizes.map((p): StorePrize => ({
+    id: p.id,
+    nameEn: p.nameEn,
+    nameHe: p.nameHe,
+    descriptionEn: p.descriptionEn,
+    descriptionHe: p.descriptionHe,
+    pointsCost: p.pointsCost,
+    perUserYearLimit: p.perUserYearLimit,
+    perUserLifetimeLimit: p.perUserLifetimeLimit,
+    imageUrl: p.imageUrl,
+    ev: evaluatePrize(p, {
+      month: currentMonth,
+      budgetRemaining: data.budgetRemaining,
+      monthlyUsed: data.monthlyUsed[p.id] ?? 0,
+      userYearUsed: data.userYearUsed[p.id] ?? 0,
+      userLifetimeUsed: data.userLifetimeUsed[p.id] ?? 0,
+      balance: data.balance,
+      isStaff,
+      loggedIn: !!me,
+    }),
+  }));
   const matchesLeft = Math.max(0, config.weekly_limit - countedThisWeek);
 
   return (
@@ -94,6 +115,7 @@ async function Competition() {
                   ? c.notPlayed
                   : c.leftThisWeek(matchesLeft, config.week_opponent_points > 0)}
               </p>
+              {data.heldPoints > 0 && <p className="text-xs opacity-75">{c.heldPoints(data.heldPoints)}</p>}
               <p className="text-xs opacity-75">{c.resetsJan1}</p>
             </div>
           </section>
@@ -103,27 +125,17 @@ async function Competition() {
       <div className="flex gap-2">
         {me && !isStaff && (
           <Button asChild className="flex-1">
-            <Link href="/competition/points">{c.myPoints}</Link>
+            <Link href="/prizes/points">{c.myPoints}</Link>
           </Button>
         )}
         <Button asChild variant="outline" className="flex-1">
-          <Link href="/competition/rules">{c.howItWorks}</Link>
+          <Link href="/prizes/rules">{c.howItWorks}</Link>
         </Button>
       </div>
 
       <section className="space-y-2.5">
         <h2 className="font-semibold">{c.store.heading}</h2>
-        <PrizeStoreClient
-          prizes={data.prizes}
-          currentMonth={currentMonth}
-          budgetRemaining={data.budgetRemaining}
-          monthlyUsed={data.monthlyUsed}
-          userYearUsed={data.userYearUsed}
-          userLifetimeUsed={data.userLifetimeUsed}
-          balance={data.balance}
-          isStaff={isStaff}
-          loggedIn={!!me}
-        />
+        <PrizeStoreClient prizes={storePrizes} balance={data.balance} />
       </section>
 
       {data.myRedemptions.length > 0 && (
@@ -135,13 +147,13 @@ async function Competition() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{locale === "he" ? x.prizeNameHe : x.prizeNameEn}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatDay(t, x.redeemedAt.slice(0, 10))} · <Num>{c.store.pointsCost(x.pointsCost)}</Num>
+                    {formatDay(t, x.redeemedAt.slice(0, 10))} · <span className="tabular-nums">{c.store.pointsCost(x.pointsCost)}</span>
                   </p>
                 </div>
                 <span
                   className={cn(
                     "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium",
-                    x.status === "pending" && "bg-accent/15 text-accent-foreground",
+                    x.status === "pending" && "bg-accent/15 text-foreground",
                     x.status === "delivered" && "bg-win/15 text-win",
                     x.status === "cancelled" && "bg-secondary text-muted-foreground",
                   )}
@@ -164,6 +176,9 @@ async function Competition() {
       </section>
 
       <p className="text-sm text-muted-foreground">{c.staff}</p>
+      <Link href="/prizes/terms" className="inline-block text-sm text-muted-foreground underline underline-offset-2">
+        {c.terms}
+      </Link>
     </div>
   );
 }
@@ -187,7 +202,7 @@ function Rows({
         return (
           <li key={s.place}>
             <Link
-              href={`/competition/points?p=${p.id}`}
+              href={`/prizes/points?p=${p.id}`}
               className={cn("flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50", p.id === meId && "bg-accent/10")}
             >
               <span className="w-6 text-center text-sm font-semibold text-muted-foreground tabular-nums">{s.place}</span>

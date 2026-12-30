@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useT } from "@/components/i18n-provider";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
-import { uploadAvatar } from "@/lib/avatar-upload";
+import { originalPhotoUrl, uploadAvatar } from "@/lib/avatar-upload";
 import type { CropRect } from "@/lib/push-client";
 
 // Only needed once a photo is picked: load it then, not with the page.
@@ -21,7 +21,6 @@ export function AvatarEditor({
   id,
   name,
   avatarUrl,
-  originalUrl,
   asAdmin = false,
   errorText,
   children,
@@ -29,8 +28,6 @@ export function AvatarEditor({
   id: string;
   name: string;
   avatarUrl: string | null;
-  /** The full photo the avatar was cropped from, if kept (to change the crop). */
-  originalUrl: string | null;
   /** Changes player `id`'s photo with admin rights, instead of the signed-in player's own. */
   asAdmin?: boolean;
   errorText: (code: string) => string;
@@ -48,7 +45,7 @@ export function AvatarEditor({
   /** Change the crop of the current photo: from the kept full photo, or else the avatar itself. */
   const editPhoto = () =>
     start(async () => {
-      for (const url of [originalUrl, avatarUrl]) {
+      for (const url of [await originalPhotoUrl(asAdmin ? id : undefined), avatarUrl]) {
         if (!url) continue;
         try {
           const res = await fetch(url, { mode: "cors" });

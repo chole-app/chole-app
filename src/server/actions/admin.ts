@@ -2,12 +2,14 @@
 
 import { refresh, updateTag } from "next/cache";
 import { after } from "next/server";
+import { CLUB_DETAIL_KEYS, CLUB_DETAIL_MAX, type ClubDetails } from "@/lib/club-details";
 import { isEmail, normalizeEmail, normalizePhone } from "@/lib/contact";
 import { clubToday } from "@/lib/dates";
 import { type GameScore, validateMatch } from "@/lib/validation/match";
 import { audit } from "../audit";
 import { ActionError, type ActionResult, requireAdmin, run } from "../auth";
-import { type AvatarUploadUrls, commitAvatar, signAvatarUploads } from "../avatar";
+import { type AvatarUploadUrls, commitAvatar, signAvatarUploads, signOriginalPhoto } from "../avatar";
+import { CLUB_DETAILS_TAG } from "../club-details";
 import { COMPETITION_TAG } from "../competition";
 import { db } from "../db";
 import { formatDay, type Dict } from "@/lib/i18n";
@@ -256,6 +258,15 @@ export async function adminAvatarUploadUrls(id: string, original: boolean): Prom
   });
 }
 
+/** A short-lived link to a player's full photo, to change its crop; null if none was kept. */
+export async function adminAvatarOriginalUrl(id: string): Promise<ActionResult<string | null>> {
+  return run(async () => {
+    await requireAdmin();
+    const p = await photoTarget(id);
+    return signOriginalPhoto({ id: p.id, avatarPath: p.avatar_path });
+  });
+}
+
 /** Step 2: point the player's profile at the uploaded photo. */
 export async function adminAvatarCommit(id: string): Promise<ActionResult> {
   return run(async () => {
@@ -328,6 +339,7 @@ export async function adminRefreshRatings(): Promise<ActionResult> {
     const me = await requireAdmin();
     updateTag("ratings");
     updateTag(COMPETITION_TAG);
+    updateTag(CLUB_DETAILS_TAG);
     await audit(me, "ratings.refresh", "system", null, null, null);
     return undefined;
   });
@@ -365,6 +377,27 @@ export async function adminSetClubSetting(key: ClubSetting, n: number): Promise<
     if (error) throw new Error(error.message);
     await audit(me, `settings.${key}`, "system", null, before, { [key]: n });
     updateTag("ratings");
+    return undefined;
+  });
+}
+
+/** The club's business details, shown to everyone in the terms and the privacy policy. Empty = not shown. */
+export async function adminSetClubDetails(input: ClubDetails): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requireAdmin();
+    const next = Object.fromEntries(
+      CLUB_DETAIL_KEYS.map((k) => {
+        const v: unknown = input?.[k];
+        if (typeof v !== "string" || v.trim().length > CLUB_DETAIL_MAX) throw new ActionError("not_allowed");
+        return [k, v.trim()];
+      }),
+    ) as ClubDetails;
+    if (next.email && !isEmail(next.email)) throw new ActionError("invalid_email");
+    const { data: before } = await db().from("club_details").select(CLUB_DETAIL_KEYS.join(", ")).maybeSingle();
+    const { error } = await db().from("club_details").update(next).eq("id", true);
+    if (error) throw new Error(error.message);
+    await audit(me, "settings.club_details", "system", null, before, next);
+    updateTag(CLUB_DETAILS_TAG);
     return undefined;
   });
 }

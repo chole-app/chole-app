@@ -3,8 +3,8 @@
 import { refresh, updateTag } from "next/cache";
 import { normalizePhone } from "@/lib/contact";
 import { type ActionResult, ActionError, requireAdmin, requirePlayer, run } from "../auth";
-import { type AvatarUploadUrls, commitAvatar, signAvatarUploads } from "../avatar";
-import { avatarOriginalPath, db } from "../db";
+import { type AvatarUploadUrls, commitAvatar, removePhotoFiles, signAvatarUploads, signOriginalPhoto } from "../avatar";
+import { db } from "../db";
 
 // Own-profile settings (PLAN.md §8, §11.4). Admins can change a photo too (actions/admin); only the player can remove it.
 
@@ -53,6 +53,11 @@ export async function avatarUploadUrls(original: boolean): Promise<ActionResult<
   return run(async () => signAvatarUploads((await requirePlayer()).id, original));
 }
 
+/** A short-lived link to the caller's own full photo, to change its crop; null if none was kept. */
+export async function avatarOriginalUrl(): Promise<ActionResult<string | null>> {
+  return run(async () => signOriginalPhoto(await requirePlayer()));
+}
+
 /** Step 3: point the profile at the uploaded file. */
 export async function avatarCommit(): Promise<ActionResult> {
   return run(async () => {
@@ -65,8 +70,7 @@ export async function avatarCommit(): Promise<ActionResult> {
 export async function avatarRemove(): Promise<ActionResult> {
   return run(async () => {
     const me = await requirePlayer();
-    const gone = [avatarOriginalPath(me.id), ...(me.avatarPath ? [me.avatarPath] : [])];
-    await db().storage.from("avatars").remove(gone);
+    if (me.avatarPath) await removePhotoFiles(me.avatarPath);
     const { error } = await db()
       .from("players")
       .update({ avatar_path: null, avatar_version: me.avatarVersion + 1 })

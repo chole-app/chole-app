@@ -1,12 +1,14 @@
 import { adminSetClubSetting } from "@/server/actions/admin";
 import { requireAdminPage } from "@/server/auth";
+import { readClubDetails } from "@/server/club-details";
 import { getT } from "@/server/i18n";
 import { getClubRules } from "@/server/queries";
+import { ClubDetailsForm } from "./club-details-form";
 import { NumberSettingForm } from "./settings-form";
 
 export default async function AdminSettingsPage() {
   await requireAdminPage("/admin/settings");
-  const [{ t }, rules] = await Promise.all([getT(), getClubRules()]);
+  const [{ t }, rules, details] = await Promise.all([getT(), getClubRules(), readClubDetails()]);
   const settings = [
     {
       key: "provisional_matches" as const,
@@ -76,25 +78,31 @@ export default async function AdminSettingsPage() {
     },
   ];
   return (
-    <div className="divide-y rounded-xl border bg-card lg:max-w-2xl">
-      {settings.map(({ title, hint, ...s }) => (
-        <section key={s.key} className="space-y-1 px-3 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-            <h2 className="text-sm font-medium">{title}</h2>
-            <NumberSettingForm save={adminSetClubSetting.bind(null, s.key)} value={s.value} min={s.min} max={s.max} label={title} />
-          </div>
-          <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
-        </section>
-      ))}
-      {fixedSettings.map((s) => (
-        <section key={s.key} className="space-y-1 px-3 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-            <h2 className="text-sm font-medium">{s.title}</h2>
-            <span className="shrink-0 text-sm font-medium tabular-nums text-muted-foreground">{s.value}</span>
-          </div>
-          <p className="text-xs leading-snug text-muted-foreground">{s.hint}</p>
-        </section>
-      ))}
+    <div className="space-y-6 lg:max-w-2xl">
+      <div className="divide-y rounded-xl border bg-card">
+        {settings.map(({ title, hint, ...s }) => (
+          <section key={s.key} className="space-y-1 px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+              <h2 className="text-sm font-medium">{title}</h2>
+              <NumberSettingForm save={adminSetClubSetting.bind(null, s.key)} value={s.value} min={s.min} max={s.max} label={title} />
+            </div>
+            <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
+          </section>
+        ))}
+        {fixedSettings.map((s) => (
+          <section key={s.key} className="space-y-1 px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+              <h2 className="text-sm font-medium">{s.title}</h2>
+              <span className="shrink-0 text-sm font-medium tabular-nums text-muted-foreground">{s.value}</span>
+            </div>
+            <p className="text-xs leading-snug text-muted-foreground">{s.hint}</p>
+          </section>
+        ))}
+      </div>
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold text-muted-foreground">{t.admin.clubDetails.title}</h2>
+        <ClubDetailsForm details={details} />
+      </section>
     </div>
   );
 }

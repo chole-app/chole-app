@@ -198,10 +198,13 @@ erDiagram
 - `CHECK (phone ~ '^\+[1-9][0-9]{7,14}$')`. Israeli local numbers like `054-…` are normalized to `+97254…` on input; Israeli landlines and VoIP numbers are refused (the number is for WhatsApp).
 - `external_results`: `UNIQUE (player_id, legacy_result_id)`
 - `avatars` bucket, created in the migration: public read, `file_size_limit = 204800` (200 KB), `allowed_mime_types = {image/webp, image/png, image/jpeg}`
+- `avatar-originals` bucket: **private**, 200 KB, webp only. The full photo an avatar was cropped from, under the same path as the avatar
 
 **Postgres functions (RPC):** only `merge_players` (§7). Everything else is a single-statement write through `supabase-js`. An admin action and its `admin_actions` row are two writes, and a rarely-missing audit row is accepted for v1.
 
 **Derived, never stored:** rating, RD, volatility, provisional and inactive flags, rank, peak, W-L (matches and games), streak, per-match deltas, rating-history points, H2H, monthly awards. These are all outputs of `replay()`.
+
+**Terms and privacy:** `/terms` and `/privacy`, Hebrew and English in `src/lib/legal.ts`, linked at the bottom of every page. The club's business details in them come from `club_details` (Admin → Settings), never from the code: the repo is public. Update the privacy policy whenever the app collects, shows or shares something new.
 
 **Privacy:** public pages render through a `toPublicPlayer()` helper that selects explicit columns, so `email`, `phone`, `auth_user_id` and push data never reach a client component. RLS deny-all is the backstop.
 
@@ -305,7 +308,8 @@ The import script is **insert-only**: it adds what's new and **never updates or 
   3. The client uploads, then the action **sets `avatar_path = 'players/<own id>.webp'`** and bumps `avatar_version`.
      - If the previous `avatar_path` pointed at a different file (inherited from a merged profile, §7), the action deletes that old file.
   4. Limits are enforced **by the bucket** (200 KB; webp/png/jpeg, §4), because the phone-side resize can't be trusted.
-- **Remove photo:** own profile only. It deletes the Storage object `avatar_path` points to (which may be an inherited file) and clears `avatar_path`.
+- **Full photo:** a newly picked photo is also kept uncropped (downscaled) in the private `avatar-originals` bucket, so the crop can be changed later. Only the player and admins can open it, through a link that a Server Action signs for 60 seconds when they tap "Edit photo".
+- **Remove photo:** own profile only. It deletes the Storage objects `avatar_path` points to in both buckets (which may be inherited files) and clears `avatar_path`.
 - **Admins can add or change photos, but not remove them.**
 
 ## 8b. Following players
@@ -389,6 +393,7 @@ Each event goes out as push to every device of the player. **"Email" events go b
 | You're about to drop to the inactive list (days 53–60 idle) | | ✓ | ✓ | Daily cron; once per idle stretch (`players.inactivity_warned_for`) |
 | Your match confirmed or auto-confirmed | | ✓ | | |
 | A pending match against you was cancelled | | ✓ | | |
+| A prize is redeemed (to the other admins) | | ✓ | ✓ | Opens Admin → Prizes |
 | A new player self-signed up (to admins) | ✓ (admin) | ✓ | | Helps catch duplicates for merging |
 
 - **Web Push:**
@@ -450,7 +455,7 @@ Each event goes out as push to every device of the player. **"Email" events go b
 
 ---
 
-## 11b. Monthly prizes (`/competition`)
+## 11b. Monthly prizes (`/prizes`)
 
 A points-redeemable Prize Store, separate from the rating. Its goal: more matches, against more opponents, without favouring those who come almost every day. Logic in `src/lib/competition.ts` (pure), data in `src/server/competition.ts`.
 
@@ -459,7 +464,10 @@ A points-redeemable Prize Store, separate from the rating. Its goal: more matche
 - **Points (defaults):** match 2; win +1; first counted match of the month against each opponent +2; first match ever between two players +2; first match of the week against each opponent +1; each week with a match +2; playing someone rated 50+ above +2, win or lose, once a month per opponent.
 - **Limits:** the first 3 matches of each week count (days 1–7, 8–14, 15–21, 22–end), and 2 a week against the same opponent. A match over the opponent limit doesn't use up a weekly one. The first-ever bonus, the weekly-opponent point and the higher-rating bonus are given even when the match itself doesn't count.
 - **Yearly balance:** points accumulate across months from `max(first_month, YYYY-01)` and reset to 0 on January 1. Redeeming a prize deducts from the current year's earned points.
-- **Prize Store & hard budget cap:** prizes live in `prizes` (with optional image in the `prizes` bucket). Each prize can have a monthly supply limit, per-user yearly limit, per-user lifetime limit, and `paused_month` (inactive for the current month only). `redeem_prize` RPC enforces all limits and the hard `monthly_budget_ils` cap atomically under an advisory lock.
+- **Past months are fixed:** when a scoring value changes, a database trigger keeps the old values for every finished month in `competition_settings.month_rules`. The change applies from the 1st of the current month.
+- **Held points:** points that depend on a match that can still be disputed (`dispute_hours`) show in the table but can't be spent until the window closes.
+- **Prize Store & hard budget cap:** prizes live in `prizes` (with optional image in the `prizes` bucket). Each prize can have a monthly supply limit, per-user yearly limit, per-user lifetime limit, and `paused_month` (inactive for the current month only). `redeem_prize` RPC enforces all limits and the hard `monthly_budget_ils` cap atomically under an advisory lock. **Players never see the budget** or what a prize costs the club: when the budget is used up, a prize simply shows as sold out this month.
+- **Terms and conditions:** `/prizes/terms`, Hebrew and English in `src/lib/prize-terms.ts`, linked from the store, the rules and the redeem dialog.
 - **Fulfillment:** redemptions start as `pending` in `prize_redemptions`. Admins mark them `delivered` or `cancelled` (which refunds the points, monthly stock, and monthly budget).
 - **Club staff** don't redeem prizes, but matches against them count. They are picked in the admin tab, never named in the code.
 

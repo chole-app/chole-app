@@ -158,7 +158,7 @@ export function RedemptionsList({ rows }: { rows: AdminRedemptionRow[] }) {
                 {r.playerName} · {r.prizeName}
               </p>
               <p className="text-xs text-muted-foreground">
-                {r.dateLabel} · <Num>{c.store.pointsCost(r.pointsCost)}</Num> · <Num>{`₪${r.costIls}`}</Num>
+                {r.dateLabel} · {c.store.pointsCost(r.pointsCost)} · <Num>{`₪${r.costIls}`}</Num>
               </p>
             </div>
             {r.status === "pending" ? (
@@ -297,7 +297,7 @@ export function PrizeCatalog({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{name}</p>
                 <p className="text-xs text-muted-foreground">
-                  <Num>{c.store.pointsCost(p.pointsCost)}</Num> · <Num>{`₪${p.costIls}`}</Num> · {a.usedThisMonth(used, p.monthlyLimit)}
+                  {c.store.pointsCost(p.pointsCost)} · <Num>{`₪${p.costIls}`}</Num> · {a.usedThisMonth(used, p.monthlyLimit)}
                 </p>
               </div>
               <div className="flex items-center gap-2">

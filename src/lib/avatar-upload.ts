@@ -1,20 +1,25 @@
 import type { ActionResult } from "@/server/auth";
-import { adminAvatarCommit, adminAvatarUploadUrls } from "@/server/actions/admin";
-import { avatarCommit, avatarUploadUrls } from "@/server/actions/profile";
-import { reloadIfStaleAction } from "./action-client";
+import { adminAvatarCommit, adminAvatarOriginalUrl, adminAvatarUploadUrls } from "@/server/actions/admin";
+import { avatarCommit, avatarOriginalUrl, avatarUploadUrls } from "@/server/actions/profile";
+import { reloadIfStaleAction, runAction } from "./action-client";
 import { type CropRect, toAvatarWebp, toOriginalWebp } from "./push-client";
 
 /** Photo cache lifetime in seconds: a year, since the photo address carries ?v=<version>. */
 const AVATAR_MAX_AGE = 31_536_000;
 
 /** PUT a file to a signed upload URL. */
-const put = (signedUrl: string, blob: Blob) =>
+const put = (signedUrl: string, blob: Blob, maxAge: number) =>
   fetch(signedUrl, {
     method: "PUT",
-    // A year: the photo's address carries ?v=<version>, so a new photo is a new address.
-    headers: { "content-type": blob.type, "x-upsert": "true", "cache-control": `max-age=${AVATAR_MAX_AGE}` },
+    headers: { "content-type": blob.type, "x-upsert": "true", "cache-control": `max-age=${maxAge}` },
     body: blob,
   });
+
+/** A short-lived link to the private full photo of the signed-in player, or of `playerId` for an admin; null if none. */
+export async function originalPhotoUrl(playerId?: string): Promise<string | null> {
+  const r = await runAction(() => (playerId ? adminAvatarOriginalUrl(playerId) : avatarOriginalUrl()));
+  return r?.ok ? r.data : null;
+}
 
 /**
  * Saves a photo, cropped; `fresh` = newly picked, so its full version is kept too. It's the signed-in
@@ -35,8 +40,8 @@ export async function uploadAvatar(
     ]);
     if (!urls.ok) return urls;
     const [res] = await Promise.all([
-      put(urls.data.avatar, blob),
-      original && urls.data.original ? put(urls.data.original, original).catch(() => null) : null,
+      put(urls.data.avatar, blob, AVATAR_MAX_AGE),
+      original && urls.data.original ? put(urls.data.original, original, 0).catch(() => null) : null,
     ]);
     if (!res.ok) return { ok: false, error: "unknown" };
     return await (playerId ? adminAvatarCommit(playerId) : avatarCommit());
