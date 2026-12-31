@@ -43,3 +43,6 @@ next-env.d.ts
 # imported match history, photos and contact details: kept locally, never committed (the repo is public)
 /data/legacy/
 __pycache__/
+
+# chats and notes shared between laptops, may hold player details: never commit (the repo is public)
+/.handoff/

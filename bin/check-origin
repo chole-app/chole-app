@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Is this checkout behind origin/main? Work moves between two laptops, so it often is.
+#
+# Runs at the start of every Claude chat (.claude/settings.json). Updates a clean main by fast-forward
+# only, and prints what the chat has to know. Always exits 0.
+set -uo pipefail
+
+cd "$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.." || exit 0
+
+if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes}" \
+  timeout 15 git fetch --quiet origin main >/dev/null 2>&1; then
+  echo "Git check: could not reach origin, so it is unknown whether this checkout is behind. Tell the user."
+  exit 0
+fi
+
+BEHIND="$(git rev-list --count HEAD..origin/main)" || exit 0
+AHEAD="$(git rev-list --count origin/main..HEAD)" || exit 0
+BRANCH="$(git symbolic-ref --short -q HEAD || echo 'no branch')"
+[ "$BEHIND" -eq 0 ] && exit 0
+
+list_incoming() { git log --format='  %h %s' -n 20 "$1..origin/main"; }
+
+if [ "$BRANCH" != "main" ]; then
+  echo "Git check: on '$BRANCH', which is $BEHIND commit(s) behind origin/main. Nothing was changed. Tell the user."
+elif [ "$AHEAD" -gt 0 ]; then
+  echo "Git check: main has $AHEAD commit(s) of its own and is $BEHIND behind origin/main. Nothing was changed. Tell the user and ask before rebasing or merging. New on origin:"
+  list_incoming HEAD
+elif [ -n "$(git status --porcelain)" ]; then
+  echo "Git check: main is $BEHIND commit(s) behind origin/main and has uncommitted changes. Nothing was changed. Tell the user before starting work; never stash or reset without asking. New on origin:"
+  list_incoming HEAD
+else
+  OLD="$(git rev-parse HEAD)"
+  if ! git merge --ff-only --quiet origin/main >/dev/null 2>&1; then
+    echo "Git check: main is $BEHIND commit(s) behind origin/main and the fast-forward failed. Tell the user."
+    exit 0
+  fi
+  echo "Git check: main was $BEHIND commit(s) behind origin/main and is now up to date. Tell the user in one line. Reread any project file read before this. New commits:"
+  list_incoming "$OLD"
+  CHANGED="$(git diff --name-only "$OLD" HEAD)"
+  grep -q '^supabase/migrations/' <<<"$CHANGED" && echo "New database migrations: run npx supabase migration up (with the local stack running) before using the app."
+  grep -q '^package-lock.json$' <<<"$CHANGED" && echo "Packages changed: run npm install."
+fi
+exit 0
