@@ -47,4 +47,14 @@ describe("daySummary", () => {
     const s = daySummary([m("1", "x", "y", true)], { "1": d(1499.6, 1510, 1500, 1489.6) });
     expect(s.upset).toBeNull();
   });
+
+  it("keeps club staff in the table but gives the awards to the next in line", () => {
+    const ms = [m("1", "x", "y", true), m("2", "x", "z", true), m("3", "z", "y", true)];
+    const deltas = { "1": d(1500, 1520, 1700, 1680), "2": d(1520, 1530, 1550, 1540), "3": d(1540, 1555, 1680, 1665) };
+    const s = daySummary(ms, deltas, new Set(["x"]));
+    expect(s.rows.map((r) => r.playerId)).toContain("x");
+    expect(s.biggestGain?.playerId).toBe("z");
+    expect(s.upset?.winnerId).toBe("z");
+    expect(s.mostMatches?.playerId).toBe("z");
+  });
 });

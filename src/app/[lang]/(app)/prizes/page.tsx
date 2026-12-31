@@ -120,46 +120,43 @@ async function Competition() {
       )}
 
       {me && (
-        isStaff ? (
-          <p className="rounded-xl border bg-card px-3 py-2.5 text-sm">{c.youAreStaff}</p>
-        ) : (
-          <section className="space-y-3 rounded-2xl bg-primary p-4 text-primary-foreground">
-            <div className="flex flex-wrap items-baseline justify-between gap-4">
+        <section className="space-y-3 rounded-2xl bg-primary p-4 text-primary-foreground">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <div>
+              <p className="text-sm opacity-75">{c.availablePoints}</p>
+              <p className="text-4xl leading-none font-bold tabular-nums">{data.balance}</p>
+            </div>
+            <dl className="flex gap-5 text-sm">
               <div>
-                <p className="text-sm opacity-75">{c.availablePoints}</p>
-                <p className="text-4xl leading-none font-bold tabular-nums">{data.balance}</p>
+                <dt className="opacity-75">{c.earnedPoints}</dt>
+                <dd className="font-semibold tabular-nums">{data.earnedPoints}</dd>
               </div>
-              <dl className="flex gap-5 text-sm">
-                <div>
-                  <dt className="opacity-75">{c.earnedPoints}</dt>
-                  <dd className="font-semibold tabular-nums">{data.earnedPoints}</dd>
-                </div>
-                <div>
-                  <dt className="opacity-75">{c.spentPoints}</dt>
-                  <dd className="font-semibold tabular-nums">{data.spentPoints}</dd>
-                </div>
-                <div>
-                  <dt className="opacity-75">{c.thisMonthPoints}</dt>
-                  <dd className="font-semibold tabular-nums">{thisMonthScore?.points ?? 0}</dd>
-                </div>
-              </dl>
-            </div>
-            <div className="space-y-1.5 border-t border-primary-foreground/15 pt-3 text-sm">
-              <p className="flex items-center gap-2 [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-accent">
-                <CircleCheck aria-hidden />
-                {data.earnedPoints === 0
-                  ? c.notPlayed
-                  : c.thisWeek(new Set(thisWeek?.matches.map((m) => m.opponentId)).size)}
-              </p>
-              {data.heldPoints > 0 && <p className="text-xs opacity-75">{c.heldPoints(data.heldPoints)}</p>}
-              <p className="text-xs opacity-75">{c.neverExpire}</p>
-            </div>
-          </section>
-        )
+              <div>
+                <dt className="opacity-75">{c.spentPoints}</dt>
+                <dd className="font-semibold tabular-nums">{data.spentPoints}</dd>
+              </div>
+              <div>
+                <dt className="opacity-75">{c.thisMonthPoints}</dt>
+                <dd className="font-semibold tabular-nums">{thisMonthScore?.points ?? 0}</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="space-y-1.5 border-t border-primary-foreground/15 pt-3 text-sm">
+            <p className="flex items-center gap-2 [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-accent">
+              <CircleCheck aria-hidden />
+              {data.earnedPoints === 0
+                ? c.notPlayed
+                : c.thisWeek(new Set(thisWeek?.matches.map((m) => m.opponentId)).size)}
+            </p>
+            {data.heldPoints > 0 && <p className="text-xs opacity-75">{c.heldPoints(data.heldPoints)}</p>}
+            <p className="text-xs opacity-75">{c.neverExpire}</p>
+            {isStaff && <p className="text-xs opacity-75">{c.youAreStaff}</p>}
+          </div>
+        </section>
       )}
 
       <div className="flex gap-2">
-        {me && !isStaff && (
+        {me && (
           <Button asChild className="flex-1">
             <Link href="/prizes/points">{c.myPoints}</Link>
           </Button>
@@ -168,7 +165,7 @@ async function Competition() {
           <Link href="/prizes/rules">{c.howItWorks}</Link>
         </Button>
       </div>
-      {me && !isStaff && (
+      {me && (
         <Button asChild variant="outline" className="-mt-4 w-full">
           <Link href="/prizes/opponents">
             <Swords className="size-4" aria-hidden />

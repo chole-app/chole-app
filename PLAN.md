@@ -458,6 +458,7 @@ Each event goes out as push to every device of the player. **"Email" events go b
 - **Hot Streak 🔥:** current run of 3 or more wins; shown live, not monthly.
 - **Deactivated players** are left out of current-month highlight cards. Badges they already won stay on their profile as history.
 - Past monthly winners are shown as badges on profiles.
+- **Club staff** (`players.club_staff`, set in Admin → Players) never get badges, highlights or the day's and week's awards, past months included: the next in line gets them. They stay on the ladder.
 
 ---
 
@@ -466,7 +467,7 @@ Each event goes out as push to every device of the player. **"Email" events go b
 A points-redeemable Prize Store, separate from the rating. Its goal: more matches, against more opponents, without favouring those who come almost every day. Logic in `src/lib/competition.ts` (pure), data in `src/server/competition.ts`.
 
 - **Who sees it:** the Prizes tab in the bottom navigation, and its pages, are for admins only until **Show to everyone** is switched on in Admin → Prizes → Settings.
-- **Settings:** scoring numbers, `monthly_budget_ils` (default 300), `first_month` and `excluded_players` are in `competition_settings` (one row), edited in Admin → Prizes → Settings. The rules page is written from them.
+- **Settings:** scoring numbers, `monthly_budget_ils` (default 300), and `first_month` are in `competition_settings` (one row), edited in Admin → Prizes → Settings. The rules page is written from them.
 - **Points (defaults):** each week with a match +4; each different opponent that week +2; first match ever between the two +2 more; an opponent rated above you +1 more, win or lose; beating them +1 more. Only the week's first match against each opponent counts (weeks are days 1–7, 8–14, 15–21, 22–end). No points for winning as such, and no other limits. `upset_gap` (1 = any higher rating) sets how far above counts, by the ratings at the start of the month.
 - **Old columns:** `match_points`, `win_points`, `first_opponent_points`, `weekly_limit` and `opponent_limit` in `competition_settings` are left from the rules before 2026-12-31 and are not read.
 - **Points never expire:** the balance is everything earned since `first_month` minus everything ever redeemed. Only the leaderboard and the limits per player per year go by calendar year.
@@ -479,7 +480,7 @@ A points-redeemable Prize Store, separate from the rating. Its goal: more matche
 - **Voucher:** `/prizes/voucher/[id]`, opened from "My redemptions" while a prize waits for pickup. Only its player can open it. It has a running clock (a screenshot stands still) and turns to "Delivered" by itself after staff mark it in Admin → Prizes.
 - **Terms and conditions:** `/prizes/terms`, Hebrew and English in `src/lib/prize-terms.ts`, linked from the store, the rules and the redeem dialog.
 - **Fulfillment:** redemptions start as `pending` in `prize_redemptions`. Admins mark them `delivered` or `cancelled` (which refunds the points, monthly stock, and monthly budget).
-- **Club staff** don't redeem prizes, but matches against them count. They are picked in the admin tab, never named in the code.
+- **Club staff** earn points and see everything like other players, leaderboard included, but can't redeem prizes (checked in `redeem_prize` too). They are picked in Admin → Players (`players.club_staff`), never named in the code. `competition_settings.excluded_players` is the old list and is not read.
 
 ---
 

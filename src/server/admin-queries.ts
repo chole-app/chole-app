@@ -14,6 +14,7 @@ export interface AdminPlayer {
   role: "player" | "admin";
   status: "active" | "deactivated";
   registered: boolean;
+  clubStaff: boolean;
   preferredLang: "he" | "en";
   legacyId: string | null;
   avatarUrl: string | null;
@@ -41,7 +42,7 @@ export async function adminPlayers(): Promise<AdminPlayer[]> {
   const [{ data, error }, logins, matches] = await Promise.all([
     db()
       .from("players")
-      .select("id, display_name, display_name_he, email, phone, role, status, auth_user_id, preferred_lang, legacy_id, avatar_path, avatar_version, created_at")
+      .select("id, display_name, display_name_he, email, phone, role, status, club_staff, auth_user_id, preferred_lang, legacy_id, avatar_path, avatar_version, created_at")
       .is("merged_into", null)
       .order("display_name"),
     loginTimes(),
@@ -77,6 +78,7 @@ export async function adminPlayers(): Promise<AdminPlayer[]> {
     role: r.role,
     status: r.status,
     registered: r.auth_user_id !== null,
+    clubStaff: r.club_staff,
     preferredLang: r.preferred_lang,
     legacyId: r.legacy_id,
     avatarUrl: avatarUrl(r.avatar_path, r.avatar_version),

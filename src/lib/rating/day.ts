@@ -33,8 +33,15 @@ export interface DaySummary {
 
 export const MOST_MATCHES_MIN = 2;
 
-/** Matches are the day's results (confirmed and pending; not cancelled, voided or disputed). */
-export function daySummary(matches: readonly DayMatch[], deltas: Record<string, MatchDelta>): DaySummary {
+/**
+ * Matches are the day's results (confirmed and pending; not cancelled, voided or disputed).
+ * Club `staff` are in the table, but the awards go to the next in line.
+ */
+export function daySummary(
+  matches: readonly DayMatch[],
+  deltas: Record<string, MatchDelta>,
+  staff: ReadonlySet<string> = new Set(),
+): DaySummary {
   const rows = new Map<string, DayRow>();
   const row = (id: string) => {
     let r = rows.get(id);
@@ -60,7 +67,7 @@ export function daySummary(matches: readonly DayMatch[], deltas: Record<string, 
     if (d) {
       const [winnerBefore, loserBefore] = aWon ? [d.aBefore, d.bBefore] : [d.bBefore, d.aBefore];
       const gap = loserBefore - winnerBefore;
-      if (Math.round(gap) > 0 && (!upset || gap > upset.gap)) {
+      if (!staff.has(aWon ? m.a : m.b) && Math.round(gap) > 0 && (!upset || gap > upset.gap)) {
         upset = { matchId: m.id, winnerId: aWon ? m.a : m.b, loserId: aWon ? m.b : m.a, gap };
       }
     }
@@ -73,9 +80,9 @@ export function daySummary(matches: readonly DayMatch[], deltas: Record<string, 
       y.matches - x.matches ||
       x.playerId.localeCompare(y.playerId),
   );
-  const gain = list.filter((r) => r.delta !== null && Math.round(r.delta) > 0)[0];
+  const gain = list.filter((r) => !staff.has(r.playerId) && r.delta !== null && Math.round(r.delta) > 0)[0];
   const most = [...list]
-    .filter((r) => r.matches >= MOST_MATCHES_MIN)
+    .filter((r) => r.matches >= MOST_MATCHES_MIN && !staff.has(r.playerId))
     .sort((x, y) => y.matches - x.matches || y.wins - x.wins || x.playerId.localeCompare(y.playerId))[0];
 
   return {

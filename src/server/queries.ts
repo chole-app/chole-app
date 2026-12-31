@@ -19,6 +19,8 @@ export interface PublicPlayer {
   status: "active" | "deactivated";
   registered: boolean;
   mergedInto: string | null;
+  /** Club staff (Admin → Players): no badges or highlights, and no redeeming of prizes. */
+  clubStaff: boolean;
 }
 
 export type MatchStatus = "pending" | "confirmed" | "disputed" | "voided" | "cancelled";
@@ -43,7 +45,7 @@ export interface PublicMatch {
 }
 
 export const PLAYER_COLUMNS =
-  "id, display_name, display_name_he, avatar_path, avatar_version, status, auth_user_id, merged_into";
+  "id, display_name, display_name_he, avatar_path, avatar_version, status, auth_user_id, merged_into, club_staff";
 export const MATCH_COLUMNS =
   "id, player_a_id, player_b_id, best_of, sets_a, sets_b, game_scores, status, confirm_source, played_on, created_at, submitted_by, auto_confirm_at, confirmed_at, cancelled_at, disputed_at";
 
@@ -56,6 +58,7 @@ export const toPublicPlayer = (r: any): PublicPlayer => ({
   status: r.status,
   registered: r.auth_user_id !== null,
   mergedInto: r.merged_into,
+  clubStaff: r.club_staff,
 });
 
 export const toPublicMatch = (r: any): PublicMatch => ({
@@ -239,7 +242,7 @@ export const getRatings = cache(async (): Promise<Ratings> => {
 export const replayPlayers = (players: PublicPlayer[]): ReplayPlayer[] =>
   players
     .filter((p) => !p.mergedInto)
-    .map((p) => ({ id: p.id, name: p.displayName, status: p.status }));
+    .map((p) => ({ id: p.id, name: p.displayName, status: p.status, staff: p.clubStaff }));
 
 export async function getLadder() {
   const r = await getRatings();
@@ -339,6 +342,7 @@ export async function getDay(day: string) {
   const summary = daySummary(
     matches.map((m) => ({ id: m.id, a: m.a, b: m.b, setsA: m.setsA, setsB: m.setsB, counted: countedIds.has(m.id) })),
     r.result.deltas,
+    new Set(r.players.filter((p) => p.clubStaff).map((p) => p.id)),
   );
   return { ...r, day, matches, countedIds, summary };
 }

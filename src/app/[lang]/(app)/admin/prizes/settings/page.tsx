@@ -1,31 +1,24 @@
 import { monthName } from "@/components/competition";
 import { activeMonth, COMPETITION_NUMBERS, ILS_PER_POINT, rulesFor } from "@/lib/competition";
 import { clubToday, monthOf } from "@/lib/dates";
-import { nameIn } from "@/lib/i18n";
 import { adminSetCompetitionNumber, adminSetIlsPerPoint } from "@/server/actions/competition";
 import { requireAdminPage } from "@/server/auth";
 import { getRedemptions, readCompetitionConfig } from "@/server/competition";
 import { getT } from "@/server/i18n";
 import { getRatings } from "@/server/queries";
 import { NumberSettingForm } from "../../settings/settings-form";
-import { FirstMonthForm, StaffForm, VisibleSwitch } from "../prizes-client";
+import { FirstMonthForm, VisibleSwitch } from "../prizes-client";
 
 /** The point rules, in the order the rules page lists them. */
 const POINT_FIELDS = ["week_points", "week_opponent_points", "first_ever_points", "upset_points", "upset_win_points", "upset_gap"] as const;
 
-// Everything about the prizes that is a setting: who sees them, the budget, staff, and how points are earned.
+// Everything about the prizes that is a setting: who sees them, the budget, and how points are earned.
 export default async function AdminPrizeSettingsPage() {
   await requireAdminPage("/admin/prizes/settings");
   const currentMonth = monthOf(clubToday());
-  const [{ t, locale }, config, r] = await Promise.all([getT(), readCompetitionConfig(), getRatings()]);
+  const [{ t }, config, r] = await Promise.all([getT(), readCompetitionConfig(), getRatings()]);
   const redemptions = await getRedemptions(r.byId, { month: currentMonth });
   const a = t.competition.admin;
-  const name = (id: string) => (r.byId[id] ? nameIn(r.byId[id], locale) : "?");
-  const staff = config.excluded_players.filter((id) => r.byId[id]).map((id) => ({ id, name: name(id) }));
-  const others = r.players
-    .filter((p) => p.status === "active" && !p.mergedInto && !config.excluded_players.includes(p.id))
-    .map((p) => ({ id: p.id, name: nameIn(p, locale) }))
-    .sort((x, y) => x.name.localeCompare(y.name, locale));
 
   // A change waits for the next month: show what still counts until then.
   const inForce = rulesFor(activeMonth(clubToday(), config), config);
@@ -74,11 +67,6 @@ export default async function AdminPrizeSettingsPage() {
               <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${budgetPct}%` }} />
             </div>
           </div>
-        </section>
-        <section className="space-y-2 px-3 py-2.5">
-          <h2 className="text-sm font-medium">{a.staff}</h2>
-          <StaffForm staff={staff} others={others} />
-          <p className="text-xs leading-snug text-muted-foreground">{a.staffHint}</p>
         </section>
       </div>
 

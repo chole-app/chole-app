@@ -25,8 +25,6 @@ export interface CompetitionConfig extends CompetitionRules {
   visible: boolean;
   /** 'YYYY-MM' */
   first_month: string;
-  /** Club staff: don't compete, but matches against them count. */
-  excluded_players: string[];
   /** What one point is worth in shekels: sets every prize's price in points. */
   ils_per_point: number;
   /**
@@ -281,7 +279,7 @@ export function spendablePoints(
   return Math.min(all[playerId]?.points ?? 0, settled[playerId]?.points ?? 0);
 }
 
-/** Yearly leaderboard, excluding staff and players with 0 points. */
+/** Yearly leaderboard, excluding players with 0 points. */
 export function yearlyStandings(
   scores: Record<string, TotalScore>,
   eligible: ReadonlyMap<string, string>,
@@ -392,7 +390,7 @@ export function evaluatePrize(
   },
 ): PrizeEvaluation {
   const remainingStock = prize.monthlyLimit !== null ? Math.max(0, prize.monthlyLimit - ctx.monthlyUsed) : null;
-  const pointsNeeded = ctx.loggedIn && !ctx.isStaff ? Math.max(0, prize.pointsCost - ctx.balance) : prize.pointsCost;
+  const pointsNeeded = ctx.loggedIn ? Math.max(0, prize.pointsCost - ctx.balance) : prize.pointsCost;
 
   if (prize.archived || prize.pausedMonth === ctx.month) {
     return { available: false, reason: "paused", remainingStock, pointsNeeded };
@@ -416,11 +414,12 @@ export function evaluatePrize(
   if (!ctx.loggedIn) {
     return { available: false, reason: "logged_out", remainingStock, pointsNeeded };
   }
-  if (ctx.isStaff) {
-    return { available: false, reason: "staff", remainingStock, pointsNeeded };
-  }
   if (ctx.balance < prize.pointsCost) {
     return { available: false, reason: "insufficient_points", remainingStock, pointsNeeded };
+  }
+  // Staff see their progress like everyone; only the last step is closed to them.
+  if (ctx.isStaff) {
+    return { available: false, reason: "staff", remainingStock, pointsNeeded };
   }
   return { available: true, reason: null, remainingStock, pointsNeeded: 0 };
 }

@@ -319,6 +319,20 @@ export async function adminSetRole(id: string, role: "player" | "admin"): Promis
   });
 }
 
+/** Club staff get no badges or highlights, and can't redeem prizes. Everything else works as for any player. */
+export async function adminSetClubStaff(id: string, staff: boolean): Promise<ActionResult> {
+  return run(async () => {
+    const me = await requireAdmin();
+    const { data: before } = await db().from("players").select("*").eq("id", id).maybeSingle();
+    if (!before || before.merged_into) throw new ActionError("not_found");
+    const { data, error } = await db().from("players").update({ club_staff: staff === true }).eq("id", id).select("*").single();
+    if (error) throw new Error(error.message);
+    await audit(me, staff === true ? "player.make_staff" : "player.remove_staff", "player", id, before, data);
+    updateTag("ratings");
+    return undefined;
+  });
+}
+
 /** One transaction in Postgres (merge_players); it writes its own audit row. */
 export async function adminMergePlayers(sourceId: string, targetId: string): Promise<ActionResult> {
   return run(async () => {

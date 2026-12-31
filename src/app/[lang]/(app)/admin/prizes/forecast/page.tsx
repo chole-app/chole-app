@@ -11,12 +11,11 @@ import { Forecast } from "./forecast-client";
 export default async function AdminPrizeForecastPage() {
   await requireAdminPage("/admin/prizes/forecast");
   const [{ locale }, config, r, prizes] = await Promise.all([getT(), readCompetitionConfig(), getRatings(), getPrizes(false)]);
-  const staff = new Set(config.excluded_players);
   const recent = recentPlay(r.today, r.rated.map(toRated), r.result);
   const names = Object.fromEntries(
     Object.keys(recent.ratings.players).flatMap((id) => {
       const p = r.byId[id];
-      return p && p.status === "active" && !p.mergedInto && !staff.has(id) ? [[id, nameIn(p, locale)]] : [];
+      return p && p.status === "active" && !p.mergedInto && !p.clubStaff ? [[id, nameIn(p, locale)]] : [];
     }),
   );
   const rules = Object.fromEntries(COMPETITION_NUMBER_KEYS.map((k) => [k, config[k]])) as CompetitionRules;

@@ -80,6 +80,14 @@ select 'f:' || string_agg(right(follower_id::text, 1) || '>' || right(followed_i
     expect(out.trim().split("\n").at(-1)).toBe("f:2>3,3>2");
   });
 
+  it("keeps club staff when the merged profile was staff", () => {
+    const out = sqlRollback(`${SETUP}
+update players set club_staff = true where id = '10000000-0000-0000-0000-000000000001';
+select merge_players('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000099');
+select 'staff:' || club_staff from players where id = '10000000-0000-0000-0000-000000000002';`);
+    expect(out.trim().split("\n").at(-1)).toBe("staff:true");
+  });
+
   it("refuses when both profiles have logins", () => {
     expect(() =>
       sqlRollback(`${SETUP}

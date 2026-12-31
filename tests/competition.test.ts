@@ -188,6 +188,8 @@ describe("scoreYear and evaluatePrize", () => {
       pointsNeeded: 40,
     });
     expect(evaluatePrize(basePrize, { ...baseCtx, isStaff: true }).reason).toBe("staff");
+    // Staff follow their progress like everyone until they have the points.
+    expect(evaluatePrize(basePrize, { ...baseCtx, isStaff: true, balance: 60 })).toMatchObject({ reason: "insufficient_points", pointsNeeded: 40 });
     expect(evaluatePrize(basePrize, { ...baseCtx, loggedIn: false }).reason).toBe("logged_out");
   });
 });

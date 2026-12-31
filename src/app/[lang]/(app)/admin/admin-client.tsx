@@ -56,6 +56,7 @@ import {
   adminEnterMatch,
   adminMergePlayers,
   adminRefreshRatings,
+  adminSetClubStaff,
   adminSetPlayerStatus,
   adminSetRole,
   adminUpdatePlayer,
@@ -701,6 +702,9 @@ export function PlayersAdmin({
             {t.admin.makeAdmin}
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem onSelect={() => act(() => adminSetClubStaff(p.id, !p.clubStaff))}>
+          {p.clubStaff ? t.admin.removeStaff : t.admin.makeStaff}
+        </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
             setMergeTarget(null);
@@ -718,6 +722,11 @@ export function PlayersAdmin({
       {p.role === "admin" && (
         <Badge className="ms-2" variant="secondary">
           {t.admin.admin}
+        </Badge>
+      )}
+      {p.clubStaff && (
+        <Badge className="ms-2" variant="secondary" title={t.admin.staffHint}>
+          {t.admin.staff}
         </Badge>
       )}
       {p.status === "deactivated" && (

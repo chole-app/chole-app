@@ -33,7 +33,7 @@ interface Row {
 
 /**
  * Highlights for `month`. With `excludeDeactivated`, deactivated players are left out — used for
- * current-month cards; past badges keep them as history.
+ * current-month cards; past badges keep them as history. Club staff are always left out: the next in line gets it.
  */
 export function monthHighlights(
   result: ReplayResult,
@@ -45,6 +45,7 @@ export function monthHighlights(
   let giant: (Award & { playedOn: string; name: string }) | null = null;
 
   for (const p of players) {
+    if (p.staff) continue;
     if (excludeDeactivated && p.status !== "active") continue;
     const s = result.players[p.id];
     if (!s) continue;

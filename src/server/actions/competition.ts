@@ -66,18 +66,6 @@ export async function adminSetCompetitionFirstMonth(month: string): Promise<Acti
   });
 }
 
-/** Club staff: doesn't compete, but matches against them count. */
-export async function adminSetCompetitionStaff(playerId: string, staff: boolean): Promise<ActionResult> {
-  return run(async () => {
-    const me = await requireAdmin();
-    const { data } = await db().from("players").select("id").eq("id", playerId).maybeSingle();
-    if (!data) throw new ActionError("not_allowed");
-    const others = (await readCompetitionConfig()).excluded_players.filter((id) => id !== playerId);
-    await save(me, "excluded_players", staff ? [...others, playerId] : others);
-    return undefined;
-  });
-}
-
 // ------------------------------------------------------------------ Prize Store
 
 const REDEEM_ERRORS = new Set([
@@ -101,7 +89,7 @@ export async function redeemPrize(prizeId: string): Promise<ActionResult<{ redem
     if (currentMonth < config.first_month) throw new ActionError("not_allowed");
 
     const myIds = mergedIdsFor(r.byId, me.id);
-    if (config.excluded_players.some((id) => myIds.includes(id))) throw new ActionError("not_allowed");
+    if (r.byId[me.id]?.clubStaff) throw new ActionError("not_allowed");
 
     const year = Number(currentMonth.slice(0, 4));
     const { all, settled } = getTotalScores(r, config, currentMonth);

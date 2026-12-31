@@ -77,6 +77,16 @@ describe("monthHighlights", () => {
   });
 });
 
+it("club staff never get highlights or badges: the next in line does", () => {
+  const strong = [1, 2, 3, 4, 5, 6].map((i) => mk(`s${i}`, "s", "w", `2026-11-1${i}`));
+  const r = replay(["s", "w", "x"], [...strong, mk("gk", "w", "s", "2026-12-01"), mk("d2", "w", "x", "2026-12-02")]);
+  const players = [P("s"), { ...P("w"), staff: true }, P("x")];
+  const hl = monthHighlights(r, players, "2026-12", { excludeDeactivated: true });
+  expect(hl.giantKiller).toBeNull();
+  expect(hl.mostActive?.playerId).toBe("s");
+  expect(pastAwards(r, players, "2027-01").some((a) => a.playerId === "w")).toBe(false);
+});
+
 it("hot streak starts at 3 wins", () => {
   expect(isHotStreak(2)).toBe(false);
   expect(isHotStreak(3)).toBe(true);

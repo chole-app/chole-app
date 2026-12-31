@@ -47,6 +47,7 @@ ${check("insert confirmed", `insert into matches (player_a_id, player_b_id, best
 ${check("name edit", `update players set display_name = 'Version A2' where id = '${P1}'`, true)}
 ${check("photo", `update players set avatar_version = avatar_version + 1 where id = '${P1}'`, true)}
 ${check("deactivate", `update players set status = 'deactivated' where id = '${P2}'`, true)}
+${check("club staff", `update players set club_staff = true where id = '${P1}'`, true)}
 ${check("new player", `insert into players (display_name) values ('Version C')`, true)}
 ${check("club setting", `update club_settings set provisional_matches = provisional_matches`, true)}
 ${check("confirm hours loser", `update club_settings set confirm_hours_loser = confirm_hours_loser`, true)}

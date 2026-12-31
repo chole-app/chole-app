@@ -29,7 +29,7 @@ import { getOpenMatchesFor, getRatings, type PublicPlayer, type Ratings, toRated
 
 export const COMPETITION_TAG = "competition";
 
-const COLUMNS = ["visible", "first_month", "excluded_players", "ils_per_point", "month_rules", ...COMPETITION_NUMBER_KEYS].join(", ");
+const COLUMNS = ["visible", "first_month", "ils_per_point", "month_rules", ...COMPETITION_NUMBER_KEYS].join(", ");
 
 export async function readCompetitionConfig(): Promise<CompetitionConfig> {
   const { data, error } = await db().from("competition_settings").select(COLUMNS).single();
@@ -101,7 +101,7 @@ export function getTotalScores(
 
 /**
  * What the next match against each opponent would give `me` ("Who to play", and a player's profile). Null when it
- * doesn't concern them: logged out, club staff, or before the first month (admins get a preview of that month).
+ * doesn't concern them: logged out, or before the first month (admins get a preview of that month).
  */
 export async function getNextMatchPoints(
   me: Me | null,
@@ -109,7 +109,6 @@ export async function getNextMatchPoints(
 ): Promise<{ weekBonus: number; opponents: NextMatchPoints[]; byId: Record<string, PublicPlayer> } | null> {
   if (me?.status !== "active" || !(await canSeeCompetition(me))) return null;
   const [r, config, open] = await Promise.all([getRatings(), getCompetitionConfig(), getOpenMatchesFor(me.id)]);
-  if (config.excluded_players.some((id) => liveId(r.byId, id) === me.id)) return null;
   const month = activeMonth(r.today, config);
   if (month !== monthOf(r.today) && !isAdmin(me)) return null;
   // The same opponents as on the log page.
@@ -259,8 +258,7 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
     monthlyUsed[x.prizeId] = (monthlyUsed[x.prizeId] ?? 0) + 1;
   }
 
-  const staffSet = new Set(config.excluded_players.map((id) => liveId(r.byId, id)));
-  const isStaff = !!me && staffSet.has(liveId(r.byId, me.id));
+  const isStaff = !!me && !!r.byId[liveId(r.byId, me.id)]?.clubStaff;
 
   const { all: totals, settled } = getTotalScores(r, config, currentMonth);
   const meLiveId = me ? liveId(r.byId, me.id) : null;
@@ -289,7 +287,7 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
 
   const eligible = new Map(
     r.players
-      .filter((p) => p.status === "active" && !p.mergedInto && !staffSet.has(p.id))
+      .filter((p) => p.status === "active" && !p.mergedInto)
       .map((p) => [p.id, p.displayName]),
   );
   const yearScores = scoreYear(year, currentMonth, config.first_month, r.rated.map(toRated), r.result, config);

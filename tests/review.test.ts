@@ -96,6 +96,13 @@ describe("buildReview", () => {
     expect(cRow!.rankDelta).toBeGreaterThan(0);
   });
 
+  it("gives a week's highlights to the next in line after club staff", () => {
+    const week = { kind: "week", start: "2026-12-13", end: "2026-12-19", today: "2026-12-21" } as const;
+    const rev = buildReview(fullResult, players.map((p) => (p.id === "c" ? { ...p, staff: true } : p)), allMatches, week);
+    expect(rev.highlights.mostActive).not.toBeNull();
+    expect(Object.values(rev.highlights).some((h) => h?.playerId === "c")).toBe(false);
+  });
+
   it("matches monthHighlights for monthly reviews", () => {
     const rev = buildReview(fullResult, players, allMatches, {
       kind: "month",

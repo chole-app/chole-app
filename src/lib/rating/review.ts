@@ -141,7 +141,8 @@ export function buildReview(
       ratedBeforePeriod: first.ratedCount - 1,
     });
 
-    if (kind === "week") {
+    // Club staff get no highlights (monthHighlights does the same for months).
+    if (kind === "week" && !p.staff) {
       for (const h of inP) {
         if (!h.won) continue;
         const opp = endResult.players[h.opponentId]?.history.find((x) => x.matchId === h.matchId);
@@ -168,6 +169,7 @@ export function buildReview(
   }
 
   const statsList = [...statsById.values()];
+  const staff = new Set(players.filter((p) => p.staff).map((p) => p.id));
 
   let highlights: ReviewHighlights;
   if (kind === "month") {
@@ -196,6 +198,7 @@ export function buildReview(
     const improved = statsList
       .filter(
         (r) =>
+          !staff.has(r.playerId) &&
           r.ratedBeforePeriod >= endResult.rules.provisionalMatches &&
           r.matches >= WEEKLY_MOST_IMPROVED_MIN_MATCHES &&
           r.delta > 0,
@@ -203,7 +206,7 @@ export function buildReview(
       .sort((a, b) => b.delta - a.delta || b.matches - a.matches || a.name.localeCompare(b.name))[0];
 
     const active = statsList
-      .filter((r) => r.matches >= 1)
+      .filter((r) => r.matches >= 1 && !staff.has(r.playerId))
       .sort((a, b) => b.matches - a.matches || b.wins - a.wins || a.name.localeCompare(b.name))[0];
 
     highlights = {

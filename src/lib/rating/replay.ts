@@ -89,6 +89,8 @@ export interface ReplayPlayer {
   id: string;
   name: string; // display_name, used for deterministic tie-breaks
   status: "active" | "deactivated";
+  /** Club staff: rated like everyone, but never get badges or highlights. */
+  staff?: boolean;
 }
 
 export interface RatedMatch {

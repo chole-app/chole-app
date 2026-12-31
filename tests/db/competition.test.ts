@@ -34,7 +34,6 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
       expect(c[k]).toBeLessThanOrEqual(COMPETITION_NUMBERS[k].max);
     }
     expect(typeof c.visible).toBe("boolean");
-    expect(Array.isArray(c.excluded_players)).toBe(true);
   });
 
   it("the database has the same defaults and bounds as the code", async () => {
@@ -95,6 +94,21 @@ describe.skipIf(!enabled)("competition against local Supabase", async () => {
     for (const role of ["anon", "authenticated"])
       for (const table of ["competition_settings", "prizes", "prize_redemptions", "club_details"])
         expect(psql(`select has_table_privilege('${role}', 'public.${table}', 'select');`)).toMatch(/^f/);
+  });
+
+  it("closes redeeming to club staff, and only to them", async () => {
+    const id = randomUUID();
+    expect((await db().from("players").insert({ id, display_name: "Prize Staff", email: `test-prize-${id}@example.com`, club_staff: true })).error).toBeNull();
+    const { data: soda } = await db()
+      .from("prizes")
+      .insert({ name_en: "Test Prize Staff", name_he: "בדיקה צוות", cost_ils: 10, sort_order: 995 })
+      .select("id")
+      .single();
+    const redeem = () =>
+      db().rpc("redeem_prize", { p_player_id: id, p_prize_id: soda!.id, p_month: "2098-11", p_year: 2098, p_earned_points: 5000, p_merged_player_ids: [id] });
+    expect((await redeem()).error?.message).toBe("not_allowed");
+    await db().from("players").update({ club_staff: false }).eq("id", id);
+    expect((await redeem()).error).toBeNull();
   });
 
   it("counts what was spent in earlier years, because points never expire", async () => {

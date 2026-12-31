@@ -1,6 +1,6 @@
 "use client";
 
-import { Gift, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Gift, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -9,7 +9,6 @@ import { Num } from "@/components/num";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { pointsFor, type PrizeItem } from "@/lib/competition";
 import { isIsoMonth } from "@/lib/dates";
@@ -21,7 +20,6 @@ import {
   adminHandleRedemption,
   adminRemovePrizeImage,
   adminSetCompetitionFirstMonth,
-  adminSetCompetitionStaff,
   adminSetCompetitionVisible,
   adminSetPrizePausedForMonth,
   adminSignPrizeImageUpload,
@@ -81,47 +79,6 @@ export function FirstMonthForm({ month }: { month: string }) {
         {t.common.save}
       </Button>
     </form>
-  );
-}
-
-interface Option {
-  id: string;
-  name: string;
-}
-
-export function StaffForm({ staff, others }: { staff: Option[]; others: Option[] }) {
-  const { t, pending, save } = useSave();
-  const a = t.competition.admin;
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {staff.length === 0 && <span className="text-sm text-muted-foreground">{a.staffNone}</span>}
-      {staff.map((p) => (
-        <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-secondary ps-3 pe-1 text-sm">
-          {p.name}
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => save(() => adminSetCompetitionStaff(p.id, false))}
-            aria-label={a.staffRemove(p.name)}
-            className="flex size-8 items-center justify-center rounded-full hover:bg-muted disabled:opacity-50"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        </span>
-      ))}
-      <Select value="" disabled={pending} onValueChange={(id) => id && save(() => adminSetCompetitionStaff(id, true))}>
-        <SelectTrigger aria-label={a.staffAdd} className="w-44">
-          <SelectValue placeholder={a.staffAdd} />
-        </SelectTrigger>
-        <SelectContent>
-          {others.map((p) => (
-            <SelectItem key={p.id} value={p.id}>
-              {p.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
   );
 }
 
