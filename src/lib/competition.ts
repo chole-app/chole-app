@@ -279,6 +279,28 @@ export function spendablePoints(
   return Math.min(all[playerId]?.points ?? 0, settled[playerId]?.points ?? 0);
 }
 
+export interface PointBalance {
+  earned: number;
+  /** Earned, but from matches that can still be disputed. */
+  held: number;
+  spent: number;
+  /** What can be spent now. */
+  available: number;
+}
+
+/** A player's points: everything earned, minus what is on hold and what their prizes cost (cancelled ones are refunded). */
+export function pointBalance(
+  playerId: string,
+  all: Record<string, TotalScore>,
+  settled: Record<string, TotalScore>,
+  redemptions: readonly PrizeRedemption[],
+): PointBalance {
+  const earned = all[playerId]?.points ?? 0;
+  const spendable = spendablePoints(playerId, all, settled);
+  const spent = redemptions.reduce((sum, x) => (x.playerId === playerId && x.status !== "cancelled" ? sum + x.pointsCost : sum), 0);
+  return { earned, held: earned - spendable, spent, available: Math.max(0, spendable - spent) };
+}
+
 /** Yearly leaderboard, excluding players with 0 points. */
 export function yearlyStandings(
   scores: Record<string, TotalScore>,

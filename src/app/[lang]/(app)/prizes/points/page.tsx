@@ -1,18 +1,15 @@
-import { CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppLink as Link } from "@/components/app-link";
 import { BackButton } from "@/components/back-button";
 import { monthName } from "@/components/competition";
-import { Num } from "@/components/num";
 import { PageLoader } from "@/components/ping-pong-loader";
-import { PlayerAvatar } from "@/components/player-avatar";
-import { Score } from "@/components/score";
+import { PointsWeeks } from "@/components/points-weeks";
 import { Button } from "@/components/ui/button";
-import { clubToday, dayOfMonth, isIsoMonth, monthEnd, monthOf, nextMonth, prevMonth } from "@/lib/dates";
-import { formatDay, nameIn } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { clubToday, isIsoMonth, monthOf, nextMonth, prevMonth } from "@/lib/dates";
+import { nameIn } from "@/lib/i18n";
 import { competitionPage, getMonthPoints } from "@/server/competition";
 import { getT } from "@/server/i18n";
 
@@ -38,7 +35,6 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/prize
   const p = id ? byId[id] : undefined;
   if (!p) redirect("/prizes");
   const s = scores[p.id];
-  const lastDay = dayOfMonth(monthEnd(month));
 
   const Prev = locale === "he" ? ChevronRight : ChevronLeft;
   const Next = locale === "he" ? ChevronLeft : ChevronRight;
@@ -81,59 +77,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/prize
           </Button>
         )}
       </div>
-      {!s && <p className="text-muted-foreground">{c.noPoints}</p>}
-      {s?.weeks.toReversed().map((w) => (
-        <section key={w.week} className="space-y-2">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-semibold">
-              {c.week(w.week + 1)}{" "}
-              <span className="text-xs font-normal text-muted-foreground">
-                <Num>{`${w.week * 7 + 1}–${w.week === 3 ? lastDay : w.week * 7 + 7}`}</Num>
-              </span>
-            </h2>
-            <Num className="font-semibold text-win">+{w.points}</Num>
-          </div>
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-            {w.matches.toReversed().map((m) => {
-              const o = byId[m.opponentId];
-              const name = o ? nameIn(o, locale) : "?";
-              return (
-                <li key={m.matchId}>
-                  <Link href={`/matches/${m.matchId}`} className="flex gap-2.5 px-3 py-2.5 hover:bg-muted/50">
-                    <PlayerAvatar id={m.opponentId} name={name} url={o?.avatarUrl ?? null} size={32} className={m.points === 0 ? "opacity-60" : ""} />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className={cn("text-[0.9375rem] leading-snug font-medium", m.points === 0 && "text-muted-foreground")}>
-                        {m.won ? c.win : c.loss} <Score winner={m.setsFor} loser={m.setsAgainst} /> · {name}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{formatDay(t, m.playedOn)}</p>
-                      {m.points === 0 && <p className="text-sm leading-snug">{c.next.lastMet.thisWeek}</p>}
-                      {m.parts.length > 0 && (
-                        <p className="flex flex-wrap gap-1">
-                          {m.parts.map((x) => (
-                            <span key={x.kind} className="rounded-md bg-secondary px-1.5 py-0.5 text-xs">
-                              {c.part[x.kind]} <Num>+{x.points}</Num>
-                            </span>
-                          ))}
-                        </p>
-                      )}
-                    </div>
-                    <Num className={cn("font-semibold", !m.points && "text-muted-foreground")}>{m.points ? `+${m.points}` : 0}</Num>
-                  </Link>
-                </li>
-              );
-            })}
-            {w.bonus > 0 && (
-              <li className="flex items-center gap-2.5 px-3 py-2.5">
-                <span className="flex w-8 justify-center">
-                  <CalendarCheck className="size-5" aria-hidden />
-                </span>
-                <span className="flex-1 text-[0.9375rem] font-medium">{c.played}</span>
-                <Num className="font-semibold">+{w.bonus}</Num>
-              </li>
-            )}
-          </ul>
-        </section>
-      ))}
+      <PointsWeeks t={t} locale={locale} month={month} score={s} byId={byId} self={p.id === me?.id} />
     </div>
   );
 }

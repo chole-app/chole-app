@@ -672,6 +672,8 @@ export const en = {
     win: "Win",
     loss: "Loss",
     part: { weekFirst: "New opponent this week", everFirst: "Your first match ever", upset: "Rated above you", upsetWin: "Beating someone rated above you" },
+    /** The same, about another player. */
+    partOf: { weekFirst: "New opponent this week", everFirst: "First match ever", upset: "Higher-rated opponent", upsetWin: "Beat a higher-rated player" },
     noPoints: "No points this month.",
     next: {
       title: "Who should I play?",
@@ -712,7 +714,23 @@ export const en = {
     },
     admin: {
       tab: "Prizes",
-      nav: { manage: "Prizes", settings: "Settings", forecast: "Prize simulator" },
+      nav: { manage: "Prizes", points: "Player points", settings: "Settings", forecast: "Prize simulator" },
+      playerPoints: {
+        total: "Available to all players now",
+        worth: (ils: number) => `points, worth about ₪${ils} in prizes`,
+        noStaff: "Without club staff, who don't redeem prizes.",
+        search: "Search players",
+        sort: { available: "Most available", earned: "Most earned", spent: "Most spent", name: "Name" },
+        earned: (n: number) => `Earned ${n}`,
+        spent: (n: number) => `Spent ${n}`,
+        held: (n: number) => `On hold ${n}`,
+        onHold: "On hold",
+        none: "No points yet",
+        holdNote: "On hold: points from recent matches that can still be disputed. They become available after that.",
+        redeemed: "Redeemed prizes",
+        redeemedNone: "No prizes redeemed yet.",
+        how: "How the points were earned",
+      },
       forecast: {
         intro: "How long it takes to earn each prize, starting from 0 points. It starts from the live settings. Change a number here to see what would happen: nothing is saved.",
         tryIt: "Try other numbers",

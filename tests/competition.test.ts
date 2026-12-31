@@ -6,7 +6,9 @@ import {
   evaluatePrize,
   isIlsPerPoint,
   nextMatchPoints,
+  pointBalance,
   pointsFor,
+  type PrizeRedemption,
   type Score,
   scoreMonth,
   scoreMonths,
@@ -191,6 +193,21 @@ describe("scoreYear and evaluatePrize", () => {
     // Staff follow their progress like everyone until they have the points.
     expect(evaluatePrize(basePrize, { ...baseCtx, isStaff: true, balance: 60 })).toMatchObject({ reason: "insufficient_points", pointsNeeded: 40 });
     expect(evaluatePrize(basePrize, { ...baseCtx, loggedIn: false }).reason).toBe("logged_out");
+  });
+});
+
+describe("pointBalance", () => {
+  const total = (points: number) => ({ me: { playerId: "me", points, opponents: 0, wins: 0, months: {} } });
+  const redemption = (playerId: string, pointsCost: number, status: PrizeRedemption["status"]) => ({ playerId, pointsCost, status }) as PrizeRedemption;
+
+  it("is what was earned, minus points on hold and prizes that weren't cancelled", () => {
+    const redeemed = [redemption("me", 40, "delivered"), redemption("me", 10, "pending"), redemption("me", 20, "cancelled"), redemption("a", 5, "delivered")];
+    expect(pointBalance("me", total(96), total(88), redeemed)).toEqual({ earned: 96, held: 8, spent: 50, available: 38 });
+  });
+
+  it("is never below 0, and all zeros for someone without points", () => {
+    expect(pointBalance("me", total(30), total(30), [redemption("me", 40, "delivered")])).toEqual({ earned: 30, held: 0, spent: 40, available: 0 });
+    expect(pointBalance("a", total(30), total(30), [])).toEqual({ earned: 0, held: 0, spent: 0, available: 0 });
   });
 });
 

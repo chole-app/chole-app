@@ -18,7 +18,8 @@ import {
   scoreMonth,
   scoreMonths,
   scoreYear,
-  spendablePoints,
+  type PointBalance,
+  pointBalance,
   yearlyStandings,
 } from "@/lib/competition";
 import { clubToday, monthOf, monthStart } from "@/lib/dates";
@@ -263,14 +264,11 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
   const { all: totals, settled } = getTotalScores(r, config, currentMonth);
   const meLiveId = me ? liveId(r.byId, me.id) : null;
   const myTotal = meLiveId ? totals[meLiveId] : undefined;
-  const earnedPoints = myTotal?.points ?? 0;
-  const spendable = meLiveId ? spendablePoints(meLiveId, totals, settled) : 0;
   const thisMonthScore = myTotal?.months[currentMonth] ?? null;
 
   const activeMyRedemptions = myAllRedemptions.filter((x) => x.status !== "cancelled");
   const activeMyYearRedemptions = activeMyRedemptions.filter((x) => x.year === year);
-  const spentPoints = activeMyRedemptions.reduce((sum, x) => sum + x.pointsCost, 0);
-  const balance = Math.max(0, spendable - spentPoints);
+  const mine = pointBalance(meLiveId ?? "", totals, settled, myAllRedemptions);
 
   const userMonthUsed: Record<string, number> = {};
   for (const x of activeMyYearRedemptions) {
@@ -301,10 +299,10 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
     budgetUsed,
     budgetRemaining,
     monthlyUsed,
-    earnedPoints,
-    heldPoints: earnedPoints - spendable,
-    spentPoints,
-    balance,
+    earnedPoints: mine.earned,
+    heldPoints: mine.held,
+    spentPoints: mine.spent,
+    balance: mine.available,
     thisMonthScore,
     isStaff,
     userMonthUsed,
@@ -316,3 +314,29 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
   };
 }
 
+/**
+ * Every player's points, for Admin → Prizes → Player points. Without points or prizes, only active players who have logged in
+ * (most of the imported roster never has).
+ */
+export async function getPlayerBalances(config: CompetitionConfig): Promise<{ player: PublicPlayer; balance: PointBalance }[]> {
+  const r = await getRatings();
+  const redemptions = await getRedemptions(r.byId);
+  const { all, settled } = getTotalScores(r, config, monthOf(r.today));
+  return r.players
+    .filter((p) => !p.mergedInto)
+    .map((player) => ({ player, balance: pointBalance(player.id, all, settled, redemptions) }))
+    .filter(({ player, balance: b }) => (player.status === "active" && player.registered) || b.earned > 0 || b.spent > 0);
+}
+
+/** One player's points and all their redemptions, newest first. Null when there is no such player. */
+export async function getPlayerBalance(
+  config: CompetitionConfig,
+  id: string,
+): Promise<{ player: PublicPlayer; balance: PointBalance; redemptions: PrizeRedemption[] } | null> {
+  const r = await getRatings();
+  const player = r.byId[liveId(r.byId, id)];
+  if (!player) return null;
+  const redemptions = await getRedemptions(r.byId, { playerIds: mergedIdsFor(r.byId, player.id) });
+  const { all, settled } = getTotalScores(r, config, monthOf(r.today));
+  return { player, balance: pointBalance(player.id, all, settled, redemptions), redemptions };
+}

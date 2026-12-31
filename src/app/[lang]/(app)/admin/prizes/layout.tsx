@@ -9,6 +9,7 @@ export default async function AdminPrizesLayout({ children }: LayoutProps<"/[lan
       <PrizesNav
         items={[
           { href: "/admin/prizes", label: nav.manage },
+          { href: "/admin/prizes/points", label: nav.points },
           { href: "/admin/prizes/settings", label: nav.settings },
           { href: "/admin/prizes/forecast", label: nav.forecast },
         ]}
