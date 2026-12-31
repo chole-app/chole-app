@@ -19,7 +19,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/matches/[id
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "not_found" }, { status: 404 });
   let me: Me;
   try {
-    me = await confirmAsOpponent(id);
+    ({ me } = await confirmAsOpponent(id));
   } catch (e) {
     if (e instanceof ActionError) {
       const status = e.code === "not_logged_in" || e.code === "needs_profile" ? 401 : e.code === "not_found" ? 404 : 409;

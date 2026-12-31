@@ -135,15 +135,15 @@ export async function logMatch(input: LogInput): Promise<ActionResult<LogResult>
   });
 }
 
-export async function confirmMatch(id: string): Promise<ActionResult> {
+export async function confirmMatch(id: string): Promise<ActionResult<{ won: boolean }>> {
   return run(async () => {
-    await confirmAsOpponent(id);
+    const { won } = await confirmAsOpponent(id);
     updateTag("ratings");
-    return undefined;
+    return { won };
   });
 }
 
-export async function confirmMatches(ids: string[]): Promise<ActionResult<{ confirmed: number }>> {
+export async function confirmMatches(ids: string[]): Promise<ActionResult<{ confirmed: number; won: boolean }>> {
   return run(async () => {
     const res = await confirmManyAsOpponent(ids);
     updateTag("ratings");

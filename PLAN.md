@@ -357,7 +357,7 @@ The import script is **insert-only**: it adds what's new and **never updates or 
   - **voided:** "This match was voided by an admin."
   - **confirmed:** the result, game points and both players' rating deltas.
   - An unknown id renders a custom `not-found.tsx`.
-- **Opponent:** confirm or dispute (with a reason).
+- **Opponent:** confirm or dispute (with a reason). Confirming a match they won plays the ball fireworks.
 - **Dispute after confirmation:** once a match counts, either player can still dispute it for `club_settings.dispute_hours` (default 48, 0 = off, Admin → Settings) after it was confirmed; auto-confirmed matches count from `auto_confirm_at`. It leaves the ratings until an admin resolves it. One dispute per match (`matches.disputed_at`), so the admin's decision is final.
 - **Submitter:** can cancel or edit while the match is pending.
   - **Cancel** sets `status='cancelled'` and `cancelled_at`; the row is kept, not deleted.

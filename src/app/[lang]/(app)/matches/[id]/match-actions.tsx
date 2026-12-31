@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AppLink } from "@/components/app-link";
+import { startFireworks } from "@/components/ball-fireworks";
 import { markReplaceNav } from "@/components/back-button";
 import { DisputeCountdown } from "@/components/countdown";
 import { useT } from "@/components/i18n-provider";
@@ -229,12 +230,19 @@ export function PlayerMatchActions({
     [],
   );
 
+  // The winner gets the ping-pong fireworks, as when logging a win.
+  const confirm = () =>
+    act(async () => {
+      const r = await confirmMatch(matchId);
+      if (r.ok && r.data.won) startFireworks();
+      return r;
+    }, t.matches.confirmedToast);
 
   if (role === "opponent") {
     return (
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-2">
-          <Button className="h-12 text-base" disabled={pending} onClick={() => act(() => confirmMatch(matchId), t.matches.confirmedToast)}>
+          <Button className="h-12 text-base" disabled={pending} onClick={confirm}>
             {pending ? <ButtonLoading /> : t.matches.confirm}
           </Button>
           <Button variant="outline" className="h-12 text-base" disabled={pending} onClick={() => setDisputeOpen(true)}>

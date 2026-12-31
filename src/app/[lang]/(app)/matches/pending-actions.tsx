@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { startFireworks } from "@/components/ball-fireworks";
 import { useT } from "@/components/i18n-provider";
 import { ButtonLoading } from "@/components/ping-pong-loader";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ export function PendingActions({
         const r = await confirmMatch(id);
         if (r.ok) {
           toast.success(t.matches.confirmedToast);
+          if (r.data.won) startFireworks();
           return;
         }
         toast.error(errorText(t, r.error));
@@ -68,6 +70,7 @@ export function PendingActions({
         const r = await confirmMatches(ids);
         if (r.ok) {
           toast.success(t.matches.confirmedManyToast(r.data.confirmed));
+          if (r.data.won) startFireworks();
           return;
         }
         toast.error(errorText(t, r.error));

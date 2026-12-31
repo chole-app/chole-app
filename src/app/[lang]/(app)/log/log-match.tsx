@@ -150,6 +150,7 @@ export function LogMatch({
       setOppParam("");
       setQuery("");
       toast.success(t.matches.confirmedToast);
+      if (r.data.won) startFireworks();
       router.push(localizedPath(locale, `/matches/${id}`));
     });
 

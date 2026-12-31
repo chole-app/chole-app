@@ -196,8 +196,8 @@ describe.skipIf(!enabled)("server against local Supabase", async () => {
     expect(res.confirmed).toBe(2);
     expect(res.matches).toEqual(
       expect.arrayContaining([
-        { id: ids[0], opponentId: a },
-        { id: ids[1], opponentId: c },
+        { id: ids[0], opponentId: a, won: false },
+        { id: ids[1], opponentId: c, won: true },
       ]),
     );
     const { data: rows } = await db().from("matches").select("id, status, confirm_source").in("id", ids);
