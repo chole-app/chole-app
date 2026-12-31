@@ -10,25 +10,8 @@ import { getRatings } from "@/server/queries";
 import { NumberSettingForm } from "../../settings/settings-form";
 import { FirstMonthForm, StaffForm, VisibleSwitch } from "../prizes-client";
 
-type ScoringField =
-  | "match_points"
-  | "win_points"
-  | "first_opponent_points"
-  | "week_points"
-  | "weekly_limit"
-  | "opponent_limit"
-  | "first_ever_points"
-  | "week_opponent_points"
-  | "upset_points"
-  | "upset_win_points"
-  | "upset_gap";
-
-const GROUPS: ["points" | "limits" | "overrides", ScoringField[]][] = [
-  ["points", ["match_points", "win_points", "first_opponent_points", "week_points"]],
-  ["limits", ["weekly_limit", "opponent_limit"]],
-  // Given even when the match is over a limit (scoreMonth).
-  ["overrides", ["first_ever_points", "week_opponent_points", "upset_points", "upset_win_points", "upset_gap"]],
-];
+/** The point rules, in the order the rules page lists them. */
+const POINT_FIELDS = ["week_points", "week_opponent_points", "first_ever_points", "upset_points", "upset_win_points", "upset_gap"] as const;
 
 // Everything about the prizes that is a setting: who sees them, the budget, staff, and how points are earned.
 export default async function AdminPrizeSettingsPage() {
@@ -99,30 +82,27 @@ export default async function AdminPrizeSettingsPage() {
         </section>
       </div>
 
-      <p className="text-xs leading-snug text-muted-foreground">{a.settingsHint}</p>
-      {GROUPS.map(([group, keys]) => (
-        <section key={group} className="space-y-2">
-          <h2 className={heading}>{a.groups[group]}</h2>
-          {group === "overrides" && <p className="text-xs leading-snug text-muted-foreground">{a.overridesHint}</p>}
-          <div className={card}>
-            {keys.map((key) => {
-              const [title, hint] = a.fields[key];
-              const { min, max } = COMPETITION_NUMBERS[key];
-              return (
-                <Setting key={key} title={title} hint={inForce[key] === config[key] ? hint : `${hint} ${a.stillThisMonth(inForce[key])}`}>
-                  <NumberSettingForm
-                    save={adminSetCompetitionNumber.bind(null, key)}
-                    value={config[key]}
-                    min={min}
-                    max={max}
-                    label={title}
-                  />
-                </Setting>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      <section className="space-y-2">
+        <h2 className={heading}>{a.pointsHeading}</h2>
+        <p className="text-xs leading-snug text-muted-foreground">{a.settingsHint}</p>
+        <div className={card}>
+          {POINT_FIELDS.map((key) => {
+            const [title, hint] = a.fields[key];
+            const { min, max } = COMPETITION_NUMBERS[key];
+            return (
+              <Setting key={key} title={title} hint={inForce[key] === config[key] ? hint : `${hint} ${a.stillThisMonth(inForce[key])}`}>
+                <NumberSettingForm
+                  save={adminSetCompetitionNumber.bind(null, key)}
+                  value={config[key]}
+                  min={min}
+                  max={max}
+                  label={title}
+                />
+              </Setting>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { AppLink as Link } from "@/components/app-link";
 import { BackButton } from "@/components/back-button";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { PlayerAvatar } from "@/components/player-avatar";
-import { activeMonth, rulesFor, weekOfMonth } from "@/lib/competition";
+import { activeMonth, weekOfMonth } from "@/lib/competition";
 import { clubToday, monthOf } from "@/lib/dates";
 import { nameIn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -31,9 +31,8 @@ async function Opponents() {
   const n = c.next;
   const today = clubToday();
   const month = activeMonth(today, config);
-  const rules = rulesFor(month, config);
   const weeks = month === monthOf(today) ? (await getMonthPoints(month, config)).scores[me.id]?.weeks : undefined;
-  const left = Math.max(0, rules.weekly_limit - (weeks?.find((w) => w.week === weekOfMonth(today))?.counted ?? 0));
+  const met = new Set(weeks?.find((w) => w.week === weekOfMonth(today))?.matches.map((m) => m.opponentId)).size;
 
   return (
     <div className="space-y-4">
@@ -43,7 +42,7 @@ async function Opponents() {
         <p className="text-sm text-muted-foreground">{n.intro}</p>
       </div>
       <div className="space-y-1 rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground">
-        <p className="font-medium">{c.leftThisWeek(left, rules.week_opponent_points > 0)}</p>
+        <p className="font-medium">{c.thisWeek(met)}</p>
         {next.weekBonus > 0 && <p className="opacity-80">{n.weekBonus(next.weekBonus)}</p>}
       </div>
       {next.opponents.length === 0 ? (
@@ -53,7 +52,7 @@ async function Opponents() {
           {next.opponents.map((x) => {
             const p = next.byId[x.opponentId];
             const name = nameIn(p, locale);
-            const higher = [...x.parts, ...x.winParts].some((part) => part.kind === "upset" || part.kind === "upsetWin");
+            const higher = x.winParts.length > 0 || x.parts.some((part) => part.kind === "upset");
             return (
               <li key={p.id}>
                 <Link href={`/players/${p.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">

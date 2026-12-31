@@ -6,7 +6,7 @@ import { monthName } from "@/components/competition";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
-import { activeMonth, evaluatePrize, rulesFor, type StorePrize, type YearlyStanding, weekOfMonth } from "@/lib/competition";
+import { evaluatePrize, type StorePrize, type YearlyStanding, weekOfMonth } from "@/lib/competition";
 import { clubToday } from "@/lib/dates";
 import { formatDay, type Locale, nameIn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -46,7 +46,7 @@ async function Competition() {
     );
   }
 
-  const countedThisWeek = thisMonthScore?.weeks.find((w) => w.week === weekOfMonth(today))?.counted ?? 0;
+  const thisWeek = thisMonthScore?.weeks.find((w) => w.week === weekOfMonth(today));
   // Worked out here, so that prize costs and the budget never reach the browser.
   const storePrizes = data.prizes.map((p): StorePrize => ({
     id: p.id,
@@ -71,8 +71,6 @@ async function Competition() {
       loggedIn: !!me,
     }),
   }));
-  const rules = rulesFor(activeMonth(today, config), config);
-  const matchesLeft = Math.max(0, rules.weekly_limit - countedThisWeek);
   // A prize waiting for pickup goes above the store, so that its voucher is easy to find at the club.
   const waiting = data.myRedemptions.some((x) => x.status === "pending");
   const redemptions = data.myRedemptions.length > 0 && (
@@ -151,7 +149,7 @@ async function Competition() {
                 <CircleCheck aria-hidden />
                 {data.earnedPoints === 0
                   ? c.notPlayed
-                  : c.leftThisWeek(matchesLeft, rules.week_opponent_points > 0)}
+                  : c.thisWeek(new Set(thisWeek?.matches.map((m) => m.opponentId)).size)}
               </p>
               {data.heldPoints > 0 && <p className="text-xs opacity-75">{c.heldPoints(data.heldPoints)}</p>}
               <p className="text-xs opacity-75">{c.neverExpire}</p>

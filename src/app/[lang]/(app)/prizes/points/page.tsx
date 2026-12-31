@@ -34,7 +34,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/prize
   const asked = typeof sp.m === "string" && isIsoMonth(sp.m) && sp.m < current ? sp.m : current;
   const month = !admin && asked < config.first_month ? current : asked;
   const id = typeof sp.p === "string" ? sp.p : me?.id;
-  const { scores, byId, rules } = await getMonthPoints(month, config);
+  const { scores, byId } = await getMonthPoints(month, config);
   const p = id ? byId[id] : undefined;
   if (!p) redirect("/prizes");
   const s = scores[p.id];
@@ -88,7 +88,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/prize
             <h2 className="font-semibold">
               {c.week(w.week + 1)}{" "}
               <span className="text-xs font-normal text-muted-foreground">
-                <Num>{`${w.week * 7 + 1}–${w.week === 3 ? lastDay : w.week * 7 + 7}`}</Num> · {c.counted(w.counted, rules.weekly_limit)}
+                <Num>{`${w.week * 7 + 1}–${w.week === 3 ? lastDay : w.week * 7 + 7}`}</Num>
               </span>
             </h2>
             <Num className="font-semibold text-win">+{w.points}</Num>
@@ -100,18 +100,13 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/prize
               return (
                 <li key={m.matchId}>
                   <Link href={`/matches/${m.matchId}`} className="flex gap-2.5 px-3 py-2.5 hover:bg-muted/50">
-                    <PlayerAvatar id={m.opponentId} name={name} url={o?.avatarUrl ?? null} size={32} className={m.skipped ? "opacity-60" : ""} />
+                    <PlayerAvatar id={m.opponentId} name={name} url={o?.avatarUrl ?? null} size={32} className={m.points === 0 ? "opacity-60" : ""} />
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className={cn("text-[0.9375rem] leading-snug font-medium", m.skipped && "text-muted-foreground")}>
+                      <p className={cn("text-[0.9375rem] leading-snug font-medium", m.points === 0 && "text-muted-foreground")}>
                         {m.won ? c.win : c.loss} <Score winner={m.setsFor} loser={m.setsAgainst} /> · {name}
                       </p>
                       <p className="text-xs text-muted-foreground">{formatDay(t, m.playedOn)}</p>
-                      {m.skipped && (
-                        <p className="text-sm leading-snug">
-                          {m.skipped === "week" ? c.skipped.week(rules.weekly_limit) : c.skipped.opponent(rules.opponent_limit)}
-                          {m.points > 0 && <>. {c.bonusStill}</>}
-                        </p>
-                      )}
+                      {m.points === 0 && <p className="text-sm leading-snug">{c.next.lastMet.thisWeek}</p>}
                       {m.parts.length > 0 && (
                         <p className="flex flex-wrap gap-1">
                           {m.parts.map((x) => (

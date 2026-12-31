@@ -5,17 +5,12 @@ import { type ClubRules, compareMatches, type HistoryPoint, type RatedMatch, typ
 
 /** Number settings: the allowed range of each (the database checks the same bounds) and its default. */
 export const COMPETITION_NUMBERS = {
-  match_points: { min: 0, max: 20, def: 2 },
-  win_points: { min: 0, max: 20, def: 1 },
-  first_opponent_points: { min: 0, max: 20, def: 2 },
+  week_points: { min: 0, max: 20, def: 4 },
+  week_opponent_points: { min: 0, max: 20, def: 2 },
   first_ever_points: { min: 0, max: 20, def: 2 },
-  week_opponent_points: { min: 0, max: 20, def: 1 },
-  week_points: { min: 0, max: 20, def: 2 },
-  upset_points: { min: 0, max: 20, def: 2 },
+  upset_points: { min: 0, max: 20, def: 1 },
   upset_win_points: { min: 0, max: 20, def: 1 },
-  upset_gap: { min: 1, max: 1000, def: 50 },
-  weekly_limit: { min: 1, max: 50, def: 3 },
-  opponent_limit: { min: 1, max: 50, def: 2 },
+  upset_gap: { min: 1, max: 1000, def: 1 },
   monthly_budget_ils: { min: 0, max: 100000, def: 300 },
 } as const;
 
@@ -57,9 +52,8 @@ export const DEFAULT_COMPETITION_RULES = Object.fromEntries(
   COMPETITION_NUMBER_KEYS.map((k) => [k, COMPETITION_NUMBERS[k].def]),
 ) as CompetitionRules;
 
-export type PartKind = "match" | "win" | "first" | "everFirst" | "weekFirst" | "upset" | "upsetWin";
-/** Why a match gave no match points: the weekly limit, or the weekly limit against one opponent. */
-export type SkipReason = "week" | "opponent";
+/** A new opponent this week, their first match ever, a higher-rated opponent, and beating them. */
+export type PartKind = "weekFirst" | "everFirst" | "upset" | "upsetWin";
 
 export interface ScoredMatch {
   matchId: string;
@@ -69,15 +63,13 @@ export interface ScoredMatch {
   setsFor: number;
   setsAgainst: number;
   parts: { kind: PartKind; points: number }[];
+  /** 0 for another match against the same opponent in the same week. */
   points: number;
-  skipped: SkipReason | null;
 }
 
 export interface ScoredWeek {
   /** 0–3: days 1–7, 8–14, 15–21, 22–end of the month. */
   week: number;
-  /** Matches counted towards the weekly limit. */
-  counted: number;
   /** Points for playing at all this week. */
   bonus: number;
   /** All of the week's points, bonus included. */
@@ -122,55 +114,37 @@ export function scoreMonth(
   };
 
   const scores: Record<string, Score> = {};
-  const counted: Record<string, Record<string, number>> = {};
   const met: Record<string, Set<string>> = {};
-  const upsets: Record<string, Set<string>> = {};
-  const upsetWins: Record<string, Set<string>> = {};
   // Every pair that has already played each other, before this month and then as the month goes on.
   const pair = (m: RatedMatch) => [m.playerA, m.playerB].sort().join(" ");
   const everMet = new Set(matches.filter((m) => m.playedOn < start).map(pair));
 
   const add = (m: RatedMatch, me: string, opp: string, setsFor: number, setsAgainst: number, newPair: boolean) => {
     const s = (scores[me] ??= { playerId: me, points: 0, opponents: 0, wins: 0, weeks: [] });
-    const vs = (counted[me] ??= {});
     const n = weekOfMonth(m.playedOn);
     let week = s.weeks.find((w) => w.week === n);
     if (!week) {
-      week = { week: n, counted: 0, bonus: rules.week_points, points: rules.week_points, matches: [] };
+      week = { week: n, bonus: rules.week_points, points: rules.week_points, matches: [] };
       s.weeks.push(week);
       s.points += rules.week_points;
     }
     const won = setsFor > setsAgainst;
-    const skipped: SkipReason | null =
-      week.counted >= rules.weekly_limit ? "week" : week.matches.filter((x) => x.opponentId === opp && !x.skipped).length >= rules.opponent_limit ? "opponent" : null;
     const parts: ScoredMatch["parts"] = [];
-    if (!skipped) {
-      parts.push({ kind: "match", points: rules.match_points });
-      if (won) parts.push({ kind: "win", points: rules.win_points });
-      if (!vs[opp]) parts.push({ kind: "first", points: rules.first_opponent_points });
-      vs[opp] = (vs[opp] ?? 0) + 1;
-      week.counted++;
-    }
-    // Their first match ever, also over the limits.
-    if (newPair) parts.push({ kind: "everFirst", points: rules.first_ever_points });
-    // The week's first match against each opponent, also for a match over the limits.
-    if (!week.matches.some((x) => x.opponentId === opp)) parts.push({ kind: "weekFirst", points: rules.week_opponent_points });
-    // For playing someone rated well above, win or lose, and more for beating them: each once a month per
-    // opponent, also over the limits. A loss doesn't use up the points for a later win.
-    const mine = ratingAtStart(me);
-    const theirs = ratingAtStart(opp);
-    if (mine !== null && theirs !== null && theirs - mine >= rules.upset_gap) {
-      const once = (given: Record<string, Set<string>>, kind: PartKind, points: number) => {
-        const opps = (given[me] ??= new Set());
-        if (!opps.has(opp)) parts.push({ kind, points });
-        opps.add(opp);
-      };
-      once(upsets, "upset", rules.upset_points);
-      if (won) once(upsetWins, "upsetWin", rules.upset_win_points);
+    // Only the week's first match against each opponent gives points.
+    if (!week.matches.some((x) => x.opponentId === opp)) {
+      parts.push({ kind: "weekFirst", points: rules.week_opponent_points });
+      if (newPair) parts.push({ kind: "everFirst", points: rules.first_ever_points });
+      // For playing someone rated above you, win or lose, and more for beating them.
+      const mine = ratingAtStart(me);
+      const theirs = ratingAtStart(opp);
+      if (mine !== null && theirs !== null && theirs - mine >= rules.upset_gap) {
+        parts.push({ kind: "upset", points: rules.upset_points });
+        if (won) parts.push({ kind: "upsetWin", points: rules.upset_win_points });
+      }
     }
     const kept = parts.filter((p) => p.points > 0);
     const points = kept.reduce((sum, p) => sum + p.points, 0);
-    week.matches.push({ matchId: m.id, opponentId: opp, playedOn: m.playedOn, won, setsFor, setsAgainst, parts: kept, points, skipped });
+    week.matches.push({ matchId: m.id, opponentId: opp, playedOn: m.playedOn, won, setsFor, setsAgainst, parts: kept, points });
     week.points += points;
     s.points += points;
     if (won) s.wins++;
@@ -188,7 +162,7 @@ export function scoreMonth(
 }
 
 /** When two players last met, as far as points are concerned. */
-export type LastMet = "never" | "beforeThisMonth" | "thisMonth" | "thisWeek";
+export type LastMet = "never" | "beforeThisWeek" | "thisWeek";
 
 export interface NextMatchPoints {
   opponentId: string;
@@ -203,7 +177,7 @@ export interface NextMatchPoints {
 
 /**
  * What `me`'s next match, played on `day`, would give against each opponent. Scored with scoreMonth, as if the match had
- * been played, so it follows every rule and limit. `weekBonus`: also given, for the first match of the week.
+ * been played, so it follows every rule. `weekBonus`: also given, for the first match of the week.
  */
 export function nextMatchPoints(
   me: string,
@@ -217,24 +191,22 @@ export function nextMatchPoints(
   // My points depend only on my own matches.
   const mine = matches.filter((m) => m.playerA === me || m.playerB === me);
   const week = weekOfMonth(day);
-  const playedThisWeek = mine.some((m) => monthOf(m.playedOn) === month && weekOfMonth(m.playedOn) === week);
+  const thisWeek = (m: RatedMatch) => monthOf(m.playedOn) === month && weekOfMonth(m.playedOn) === week;
   const opponents = opponentIds.map((opp): NextMatchPoints => {
     const met = mine.filter((m) => m.playerA === opp || m.playerB === opp);
-    const inMonth = met.filter((m) => monthOf(m.playedOn) === month);
     const next: RatedMatch = { id: "next", playerA: me, playerB: opp, setsA: 1, setsB: 0, playedOn: day, createdAt: "9999" };
     const scored = scoreMonth(month, [...mine, next], result, rules)[me].weeks.flatMap((w) => w.matches).find((m) => m.matchId === "next")!;
-    const forWin = (kind: PartKind) => kind === "win" || kind === "upsetWin";
-    const winParts = scored.parts.filter((p) => forWin(p.kind));
+    const winParts = scored.parts.filter((p) => p.kind === "upsetWin");
     return {
       opponentId: opp,
-      lastMet: !met.length ? "never" : !inMonth.length ? "beforeThisMonth" : inMonth.some((m) => weekOfMonth(m.playedOn) === week) ? "thisWeek" : "thisMonth",
-      parts: scored.parts.filter((p) => !forWin(p.kind)),
+      lastMet: !met.length ? "never" : met.some(thisWeek) ? "thisWeek" : "beforeThisWeek",
+      parts: scored.parts.filter((p) => p.kind !== "upsetWin"),
       winParts,
       win: scored.points,
       loss: scored.points - winParts.reduce((sum, p) => sum + p.points, 0),
     };
   });
-  return { weekBonus: playedThisWeek ? 0 : rules.week_points, opponents };
+  return { weekBonus: mine.some(thisWeek) ? 0 : rules.week_points, opponents };
 }
 
 // ------------------------------------------------------------------ Prize Store (points that never expire + monthly budget)

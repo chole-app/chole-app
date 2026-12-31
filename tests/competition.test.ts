@@ -18,8 +18,7 @@ import { type RatedMatch, replay } from "@/lib/rating/replay";
 import { mk } from "./helpers";
 
 const IDS = ["me", "a", "b", "c", "d", "strong", "x", "y"];
-/** Most tests leave the first-ever, weekly-opponent and higher-rating win points out, to look at one rule at a time. */
-const rules = { ...DEFAULT_COMPETITION_RULES, week_opponent_points: 0, first_ever_points: 0, upset_win_points: 0 };
+const rules = DEFAULT_COMPETITION_RULES;
 const score = (ms: RatedMatch[], r: CompetitionRules = rules, month = "2027-02") => scoreMonth(month, ms, replay(IDS, ms), r);
 const kinds = (s: Score, week: number, i: number) => s.weeks.find((w) => w.week === week)!.matches[i].parts.map((p) => p.kind);
 
@@ -27,121 +26,60 @@ const kinds = (s: Score, week: number, i: number) => s.weeks.find((w) => w.week 
 const january = [1, 2, 3, 4].flatMap((d) => [mk(`s${d}`, "strong", "x", `2027-01-0${d}`), mk(`m${d}`, "y", "me", `2027-01-0${d}`)]);
 
 describe("scoreMonth", () => {
-  it("gives match, win, first-opponent and week points", () => {
-    const s = score([mk("1", "me", "a", "2027-02-01"), mk("2", "me", "a", "2027-02-03", false)]);
-    // Win: 2+1+2. Loss: 2. The week: 2, once.
-    expect(s.me.points).toBe(9);
-    expect(s.a.points).toBe(2 + 2 + (2 + 1) + 2);
-    expect(kinds(s.me, 0, 0)).toEqual(["match", "win", "first"]);
-    expect(kinds(s.me, 0, 1)).toEqual(["match"]);
+  const at = (d: number, o: string, won = true) => mk(`${String(d).padStart(2, "0")}${o}${won}`, "me", o, `2027-02-${String(d).padStart(2, "0")}`, won);
+  const points = (s: Score) => s.weeks.map((w) => w.matches.map((m) => m.points));
+
+  it("gives points for the week and for each different opponent, win or lose", () => {
+    const s = score([at(1, "a"), at(2, "b", false), at(8, "a")]);
+    // The first match ever: 2 more.
+    expect(points(s.me)).toEqual([[4, 4], [2]]);
+    expect(kinds(s.me, 0, 0)).toEqual(["weekFirst", "everFirst"]);
+    expect(kinds(s.me, 1, 0)).toEqual(["weekFirst"]);
+    expect(s.me.points).toBe(4 + 4 + 4 + 4 + 2);
+    expect(s.b.points).toBe(4 + 4);
+    expect(s.me).toMatchObject({ opponents: 2, wins: 2 });
   });
 
-  it("counts only the first 3 matches of a week, in playing order", () => {
-    const ms = ["a", "b", "c", "d"].map((o, i) => mk(`${i}`, "me", o, `2027-02-0${i + 1}`));
-    const s = score([...ms].reverse());
-    expect(s.me.points).toBe(3 * 5 + 2);
-    expect(s.me.weeks[0].matches[3]).toMatchObject({ opponentId: "d", points: 0, skipped: "week" });
-    // The opponent's own limit is separate: d's match counts for d.
-    expect(s.d.points).toBe(2 + 2 + 2);
+  it("counts each opponent once a week, in playing order, with no limit on opponents", () => {
+    const s = score([at(5, "a"), at(1, "a"), at(2, "b"), at(3, "c"), at(4, "d"), at(6, "x")]);
+    expect(points(s.me)).toEqual([[4, 4, 4, 4, 0, 4]]);
+    expect(s.me.weeks[0].matches[4]).toMatchObject({ opponentId: "a", parts: [] });
   });
 
   it("weeks are days 1-7, 8-14, 15-21 and 22 to the end", () => {
-    const s = score([7, 8, 14, 15, 21, 22, 28].map((d) => mk(`${d}`, "me", "a", `2027-02-${String(d).padStart(2, "0")}`)));
+    const s = score([7, 8, 14, 15, 21, 22, 28].map((d) => at(d, "a")));
     expect(s.me.weeks.map((w) => w.week)).toEqual([0, 1, 2, 3]);
-    expect(s.me.weeks.map((w) => w.matches.length)).toEqual([1, 2, 2, 2]);
+    expect(points(s.me)).toEqual([[4], [2, 0], [2, 0], [2, 0]]);
     const jan = score([mk("1", "me", "a", "2027-01-22"), mk("2", "me", "a", "2027-01-31")], rules, "2027-01");
     expect(jan.me.weeks).toHaveLength(1);
   });
 
-  it("a third match against the same opponent gives nothing and leaves the weekly limit alone", () => {
-    const s = score([
-      mk("1", "me", "a", "2027-02-01"),
-      mk("2", "me", "a", "2027-02-02"),
-      mk("3", "me", "a", "2027-02-03"),
-      mk("4", "me", "b", "2027-02-04"),
-    ]);
-    expect(s.me.weeks[0].matches[2]).toMatchObject({ points: 0, skipped: "opponent" });
-    expect(s.me.weeks[0].matches[3]).toMatchObject({ points: 5, skipped: null });
-    expect(s.me.weeks[0].counted).toBe(3);
+  it("knows who has met before, in earlier months too", () => {
+    const s = score([mk("old", "a", "me", "2026-02-01"), at(1, "a"), at(2, "b")]);
+    expect(points(s.me)).toEqual([[2, 4]]);
+    expect(kinds(s.b, 0, 0)).toContain("everFirst");
   });
 
-  it("gives the higher-rating bonus once per opponent, also after the weekly limit", () => {
-    const fill = ["a", "b", "c"].map((o, i) => mk(`f${i}`, "me", o, `2027-02-0${i + 1}`));
-    const s = score([...january, ...fill, mk("u1", "me", "strong", "2027-02-05"), mk("u2", "me", "strong", "2027-02-08")]);
-    expect(s.me.weeks[0].matches[3]).toMatchObject({ skipped: "week", points: 2, parts: [{ kind: "upset", points: 2 }] });
-    // Its first counted match against `strong`, but the month's bonus is used.
-    expect(kinds(s.me, 1, 0)).toEqual(["match", "win", "first"]);
-    // Playing someone lower gives no bonus.
-    expect(s.strong.weeks[0].matches[0].parts.map((p) => p.kind)).toEqual(["match", "first"]);
+  it("gives more against someone rated above, and for beating them, every week", () => {
+    const s = score([...january, at(1, "strong", false), at(2, "strong"), at(8, "strong"), at(15, "strong")]);
+    expect(kinds(s.me, 0, 0)).toEqual(["weekFirst", "everFirst", "upset"]);
+    // The same week again gives nothing, not even for a win.
+    expect(points(s.me)).toEqual([[5, 0], [4], [4]]);
+    expect(kinds(s.me, 1, 0)).toEqual(["weekFirst", "upset", "upsetWin"]);
+    // The higher-rated player gets nothing more, winning or losing.
+    expect(s.strong.weeks.flatMap((w) => w.matches.flatMap((m) => m.parts.map((p) => p.kind)))).toEqual(["weekFirst", "everFirst", "weekFirst", "weekFirst"]);
   });
 
-  it("gives the higher-rating bonus for a loss too, and a later win doesn't add another", () => {
-    const s = score([...january, mk("1", "me", "strong", "2027-02-01", false), mk("2", "me", "strong", "2027-02-08")]);
-    expect(kinds(s.me, 0, 0)).toEqual(["match", "first", "upset"]);
-    expect(kinds(s.me, 1, 0)).toEqual(["match", "win"]);
-    // The higher-rated player gets no bonus, winning or losing.
-    expect(s.strong.weeks.flatMap((w) => w.matches.flatMap((m) => m.parts.map((p) => p.kind)))).not.toContain("upset");
-  });
-
-  it("gives more for beating a higher-rated player: once per opponent, after an earlier loss too, and over the limits", () => {
-    const r = { ...rules, upset_win_points: 3 };
-    const at = (d: number, o: string, won = true) => mk(`${d}${o}`, "me", o, `2027-02-${String(d).padStart(2, "0")}`, won);
-    // Lost, then won twice.
-    const s = score([...january, at(1, "strong", false), at(8, "strong"), at(15, "strong")], r);
-    expect(kinds(s.me, 0, 0)).toEqual(["match", "first", "upset"]);
-    expect(kinds(s.me, 1, 0)).toEqual(["match", "win", "upsetWin"]);
-    expect(kinds(s.me, 2, 0)).toEqual(["match", "win"]);
-    // A first win gives both, even as the week's fourth match.
-    const over = score([...january, at(1, "a"), at(2, "b"), at(3, "c"), at(4, "strong")], r);
-    expect(over.me.weeks[0].matches[3]).toMatchObject({ skipped: "week", points: 5, parts: [{ kind: "upset", points: 2 }, { kind: "upsetWin", points: 3 }] });
-    // Beating someone lower gives nothing more.
-    expect(kinds(s.strong, 0, 0)).toEqual(["match", "win", "first"]);
-  });
-
-  it("uses start-of-month ratings, and skips provisional players for the higher-rating bonus", () => {
-    // Both players are new this month: no rating to compare.
-    const s = score([...january, mk("1", "a", "strong", "2027-02-01")]);
-    expect(kinds(s.a, 0, 0)).toEqual(["match", "win", "first"]);
-    // A gap above the real one switches it off.
-    const far = score([...january, mk("1", "me", "strong", "2027-02-01")], { ...rules, upset_gap: 1000 });
-    expect(kinds(far.me, 0, 0)).toEqual(["match", "win", "first"]);
-  });
-
-  it("gives a point for the week's first match against each opponent, also over the limits", () => {
-    const at = (d: number, o: string) => mk(`${d}${o}`, "me", o, `2027-02-${String(d).padStart(2, "0")}`, false);
-    const s = score(
-      [at(1, "a"), at(2, "b"), at(3, "c"), at(4, "d"), at(5, "d"), at(8, "a"), at(15, "a"), at(16, "a")],
-      { ...rules, week_opponent_points: 1 },
-    );
-    const got = s.me.weeks.map((w) => w.matches.map((m) => [m.points, m.skipped]));
-    expect(got[0]).toEqual([[5, null], [5, null], [5, null], [1, "week"], [0, "week"]]);
-    expect(got[1]).toEqual([[3, null]]);
-    // The limit against one opponent is weekly: both of these count.
-    expect(got[2]).toEqual([[3, null], [2, null]]);
-    expect(s.me.points).toBe(16 + 3 + 5 + 3 * 2);
-  });
-
-  it("the limit against one opponent starts again every week", () => {
-    const s = score([1, 2, 3, 8, 9, 10].map((d) => mk(`${d}`, "me", "a", `2027-02-${String(d).padStart(2, "0")}`, false)));
-    expect(s.me.weeks.map((w) => w.matches.map((m) => m.skipped))).toEqual([[null, null, "opponent"], [null, null, "opponent"]]);
-    // The month's first match against a is still once.
-    expect(s.me.points).toBe(4 + 2 + 0 + 2 + 2 + 0 + 2 * 2);
-  });
-
-  it("gives both players points for their first match ever, once, also over the limits", () => {
-    const r = { ...rules, first_ever_points: 2 };
-    const at = (d: number, o: string) => mk(`${d}${o}`, "me", o, `2027-02-0${d}`, false);
-    // They met a year ago: not new. b, c and d are; d comes after the 3 weekly matches.
-    const s = score([mk("old", "a", "me", "2026-02-01"), at(1, "a"), at(2, "b"), at(3, "c"), at(4, "d"), at(5, "d")], r);
-    expect(s.me.weeks[0].matches.map((m) => [m.points, m.skipped])).toEqual([[4, null], [6, null], [6, null], [2, "week"], [0, "week"]]);
-    expect(kinds(s.d, 0, 0)).toContain("everFirst");
-    expect(kinds(s.d, 0, 1)).not.toContain("everFirst");
+  it("uses start-of-month ratings, needs a rank on both sides, and follows the gap setting", () => {
+    expect(kinds(score([...january, mk("1", "a", "strong", "2027-02-01")]).a, 0, 0)).toEqual(["weekFirst", "everFirst"]);
+    const far = score([...january, at(1, "strong")], { ...rules, upset_gap: 1000 });
+    expect(kinds(far.me, 0, 0)).toEqual(["weekFirst", "everFirst"]);
   });
 
   it("follows changed settings", () => {
-    const s = score([mk("1", "me", "a", "2027-02-01"), mk("2", "me", "b", "2027-02-02")], { ...rules, week_points: 0, win_points: 0, weekly_limit: 1 });
-    expect(s.me.points).toBe(4);
-    expect(kinds(s.me, 0, 0)).toEqual(["match", "first"]);
+    const s = score([at(1, "a"), at(2, "b")], { ...rules, week_points: 0, first_ever_points: 0, week_opponent_points: 3 });
+    expect(s.me.points).toBe(6);
+    expect(kinds(s.me, 0, 0)).toEqual(["weekFirst"]);
   });
 });
 
@@ -155,7 +93,8 @@ describe("scoreYear and evaluatePrize", () => {
       mk("mar2", "me", "a", "2027-03-06", false),
     ];
     const ys = scoreYear(2027, "2027-03", "2027-02", ms, replay(IDS, ms), rules);
-    expect(ys.me.points).toBe(7 + (7 + 4));
+    // a isn't new: 4 + 2. Then b is, and a counts again: 4 + 4 + 2.
+    expect(ys.me.points).toBe(6 + 10);
     expect(ys.me.opponents).toBe(2);
     expect(ys.me.wins).toBe(2);
     expect(Object.keys(ys.me.months)).toEqual(["2027-02", "2027-03"]);
@@ -169,9 +108,9 @@ describe("scoreYear and evaluatePrize", () => {
     const ms = [mk("nov", "me", "a", "2027-11-10"), mk("jan", "me", "b", "2028-01-10"), mk("early", "me", "c", "2027-01-10")];
     const res = replay(IDS, ms);
     const total = scoreMonths("2027-02", "2028-01", ms, res, rules).me;
-    expect(total.points).toBe(14);
+    expect(total.points).toBe(8 + 8);
     expect(Object.keys(total.months)).toEqual(["2027-11", "2028-01"]);
-    expect(scoreYear(2028, "2028-01", "2027-02", ms, res, rules).me.points).toBe(7);
+    expect(scoreYear(2028, "2028-01", "2027-02", ms, res, rules).me.points).toBe(8);
     expect(scoreMonths("2028-02", "2028-01", ms, res, rules)).toEqual({});
   });
 
@@ -180,10 +119,10 @@ describe("scoreYear and evaluatePrize", () => {
     const changed = { ...rules, week_points: 10 };
     const year = (c: typeof changed & { month_rules?: Record<string, Partial<CompetitionRules>> }) =>
       scoreYear(2027, "2027-03", "2027-02", ms, replay(IDS, ms), c).me;
-    expect(year(changed).months["2027-02"].points).toBe(15);
+    expect(year(changed).months["2027-02"].points).toBe(14);
     const kept = year({ ...changed, month_rules: { "2027-02": rules } });
-    expect(kept.months["2027-02"].points).toBe(7);
-    expect(kept.months["2027-03"].points).toBe(15);
+    expect(kept.months["2027-02"].points).toBe(8);
+    expect(kept.months["2027-03"].points).toBe(14);
     expect(kept.points).toBe(22);
   });
 
@@ -192,9 +131,9 @@ describe("scoreYear and evaluatePrize", () => {
     const recent = mk("recent", "me", "b", "2027-02-20");
     const ms = [old, recent];
     const year = (list: RatedMatch[]) => scoreYear(2027, "2027-02", "2027-02", list, replay(IDS, ms), rules);
-    expect(year(ms).me.points).toBe(14);
-    expect(spendablePoints("me", year(ms), year([old]))).toBe(7);
-    expect(spendablePoints("me", year(ms), year(ms))).toBe(14);
+    expect(year(ms).me.points).toBe(16);
+    expect(spendablePoints("me", year(ms), year([old]))).toBe(8);
+    expect(spendablePoints("me", year(ms), year(ms))).toBe(16);
     expect(spendablePoints("me", year(ms), year([]))).toBe(0);
   });
 
@@ -254,38 +193,30 @@ describe("scoreYear and evaluatePrize", () => {
 });
 
 describe("nextMatchPoints", () => {
-  const all: CompetitionRules = {
-    ...DEFAULT_COMPETITION_RULES,
-    match_points: 1, win_points: 1, first_opponent_points: 1, first_ever_points: 3, week_opponent_points: 1, week_points: 4,
-    upset_points: 1, upset_win_points: 1, weekly_limit: 2, opponent_limit: 1,
-  };
-  const next = (ms: RatedMatch[], day: string, opps = ["a", "b", "strong"]) => nextMatchPoints("me", opps, day, ms, replay(IDS, ms), all);
+  const next = (ms: RatedMatch[], day: string, opps = ["a", "b", "strong"]) => nextMatchPoints("me", opps, day, ms, replay(IDS, ms), rules);
 
   it("says what each opponent is worth, and why", () => {
     const { weekBonus, opponents } = next([...january, mk("1", "me", "a", "2027-01-20"), mk("2", "x", "b", "2027-02-01")], "2027-02-02");
     expect(weekBonus).toBe(4);
     expect(opponents.map((o) => [o.opponentId, o.lastMet, o.loss, o.win])).toEqual([
-      ["a", "beforeThisMonth", 3, 4],
-      ["b", "never", 6, 7],
-      ["strong", "never", 7, 9],
+      ["a", "beforeThisWeek", 2, 2],
+      ["b", "never", 4, 4],
+      ["strong", "never", 5, 6],
     ]);
   });
 
-  it("follows the limits, and starts again with a new week and month", () => {
+  it("gives nothing for the same opponent again, until the next week", () => {
     const ms = [...january, mk("1", "me", "a", "2027-02-01")];
     expect(next(ms, "2027-02-02").weekBonus).toBe(0);
     expect(next(ms, "2027-02-02").opponents[0]).toMatchObject({ lastMet: "thisWeek", loss: 0, win: 0 });
-    expect(next(ms, "2027-02-08").opponents[0]).toMatchObject({ lastMet: "thisMonth", loss: 2, win: 3 });
-    // The weekly limit is used up: a new opponent still gives the points that are always given.
-    const full = [...ms, mk("2", "me", "c", "2027-02-02")];
-    expect(next(full, "2027-02-03").opponents[1]).toMatchObject({ lastMet: "never", loss: 4, win: 4 });
+    expect(next(ms, "2027-02-08").opponents[0]).toMatchObject({ lastMet: "beforeThisWeek", loss: 2, win: 2 });
   });
 
   it("promises exactly what the match then gives", () => {
     const ms = [...january, mk("1", "me", "a", "2027-02-01"), mk("2", "strong", "me", "2027-02-01")];
     for (const day of ["2027-02-01", "2027-02-03", "2027-02-09"]) {
       const { weekBonus, opponents } = next(ms, day);
-      const total = (list: RatedMatch[]) => scoreMonth("2027-02", list, replay(IDS, ms), all).me.points;
+      const total = (list: RatedMatch[]) => scoreMonth("2027-02", list, replay(IDS, ms), rules).me.points;
       for (const o of opponents)
         for (const won of [true, false])
           expect(total([...ms, mk("9", "me", o.opponentId, day, won)]) - total(ms), `${o.opponentId} ${day} ${won}`).toBe((won ? o.win : o.loss) + weekBonus);

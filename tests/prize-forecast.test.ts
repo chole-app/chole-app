@@ -4,17 +4,13 @@ import { profilePoints, recentPace, recentPlay, waitFor } from "@/lib/prize-fore
 import { type RatedMatch, replay } from "@/lib/rating/replay";
 import { mk } from "./helpers";
 
-const rules: CompetitionRules = {
-  ...DEFAULT_COMPETITION_RULES,
-  match_points: 1, win_points: 1, first_opponent_points: 1, week_points: 4, week_opponent_points: 1,
-  upset_points: 1, upset_win_points: 1, weekly_limit: 3, opponent_limit: 1,
-};
+const rules: CompetitionRules = DEFAULT_COMPETITION_RULES;
 
 describe("prize forecast", () => {
   it("estimates a typical player's points from the rules, and follows a change", () => {
-    // 4 weeks × (4 for the week + 3 matches + 1.5 wins + 4 opponents) + 4 new + 2 × (1 + ~0.83) for higher ratings.
-    expect(profilePoints(rules, 4)).toBeGreaterThan(56);
-    expect(profilePoints(rules, 4)).toBeLessThan(59);
+    // 4 weeks × (4 for the week + 4 opponents × 2 + 2 higher ratings × (1 + ~0.36 wins)).
+    expect(profilePoints(rules, 4)).toBeGreaterThan(57.5);
+    expect(profilePoints(rules, 4)).toBeLessThan(60);
     expect(profilePoints(rules, 4)).toBe(profilePoints(rules, 4));
     expect(profilePoints({ ...rules, week_points: 5 }, 4) - profilePoints(rules, 4)).toBeCloseTo(4);
     // The rating gap only says who counts as higher: half the opponents, whatever it is.

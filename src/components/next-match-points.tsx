@@ -1,20 +1,10 @@
 import { Num } from "@/components/num";
-import type { NextMatchPoints as Next, PartKind } from "@/lib/competition";
+import type { NextMatchPoints as Next } from "@/lib/competition";
 import type { Dict } from "@/lib/i18n";
 
 /** On another player's profile: the prize points my next match against them would give, and what for. */
 export function NextMatchPoints({ t, next, weekBonus }: { t: Dict; next: Next; weekBonus: number }) {
   const n = t.competition.next;
-  const sum = (parts: Next["parts"], ...kinds: PartKind[]) =>
-    parts.filter((p) => kinds.includes(p.kind)).reduce((total, p) => total + p.points, 0);
-  const rows = (
-    [
-      [t.competition.part.match, sum(next.parts, "match")],
-      [n.firstMeeting[next.lastMet], sum(next.parts, "everFirst", "first", "weekFirst")],
-      [n.higher, sum(next.parts, "upset")],
-      [t.competition.part.win, sum(next.winParts, "win", "upsetWin")],
-    ] as const
-  ).filter(([, points]) => points > 0);
   return (
     <section className="space-y-2.5 rounded-xl border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
@@ -27,12 +17,12 @@ export function NextMatchPoints({ t, next, weekBonus }: { t: Dict; next: Next; w
           <span className="text-4xl leading-none font-bold tabular-nums">{next.win}</span>
         </p>
       </div>
-      {rows.length > 0 ? (
+      {next.win > 0 ? (
         <>
           <dl className="space-y-1.5 border-t pt-2.5 text-[0.9375rem]">
-            {rows.map(([label, points]) => (
-              <div key={label} className="flex justify-between gap-3">
-                <dt>{label}</dt>
+            {[...next.parts, ...next.winParts].map(({ kind, points }) => (
+              <div key={kind} className="flex justify-between gap-3">
+                <dt>{t.competition.part[kind]}</dt>
                 <dd className="font-semibold">
                   <Num>+{points}</Num>
                 </dd>

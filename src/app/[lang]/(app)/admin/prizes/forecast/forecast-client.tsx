@@ -9,18 +9,7 @@ import { COMPETITION_NUMBERS, type CompetitionRules, ILS_PER_POINT, isIlsPerPoin
 import { PROFILES, profilePoints, RECENT_MONTHS, type RecentPlay, recentPace, waitFor } from "@/lib/prize-forecast";
 
 /** The settings that change the pace, in the order of the settings page. */
-const FIELDS = [
-  "match_points",
-  "win_points",
-  "first_opponent_points",
-  "week_points",
-  "weekly_limit",
-  "opponent_limit",
-  "week_opponent_points",
-  "upset_points",
-  "upset_win_points",
-  "upset_gap",
-] as const;
+const FIELDS = ["week_points", "week_opponent_points", "upset_points", "upset_win_points", "upset_gap"] as const;
 type Field = (typeof FIELDS)[number] | "ils_per_point";
 
 export function Forecast({

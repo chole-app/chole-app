@@ -30,16 +30,12 @@ async function Rules() {
   const month = activeMonth(today, config);
   const now = rulesFor(month, config);
   const scoringOf = (x: CompetitionRules): [number, string][] => [
-    [x.match_points, r.match],
-    [x.win_points, r.win],
-    [x.first_opponent_points, r.first],
-    [x.first_ever_points, r.everFirst],
-    [x.week_opponent_points, r.weekFirst],
     [x.week_points, r.week],
+    [x.week_opponent_points, r.weekFirst],
+    [x.first_ever_points, r.everFirst],
     [x.upset_points, r.upset(x.upset_gap)],
-    [x.upset_win_points, r.upsetWin(x.upset_gap)],
+    [x.upset_win_points, r.upsetWin],
   ];
-  const limitsOf = (x: CompetitionRules) => [r.weekly(x.weekly_limit), r.opponent(x.opponent_limit)];
   const scoring = scoringOf(now);
   // Changes made this month start on the 1st of the next one: tell the players before.
   const coming = rulesFor(nextMonth(month), config);
@@ -47,19 +43,10 @@ async function Rules() {
     ...scoringOf(coming)
       .filter(([n, text], i) => n !== scoring[i][0] || (n > 0 && text !== scoring[i][1]))
       .map(([n, text]) => (n > 0 ? `+${n} ${text}` : `${r.stops} ${text}`)),
-    ...limitsOf(coming).filter((text, i) => text !== limitsOf(now)[i]),
   ];
-  const upset = now.upset_points > 0;
-  const upsetWin = now.upset_win_points > 0;
-  // Given even when the match is over a limit.
-  const always = [
-    ...(now.first_ever_points > 0 ? [c.part.everFirst] : []),
-    ...(now.week_opponent_points > 0 ? [c.part.weekFirst] : []),
-    ...(upset ? [c.part.upset] : []),
-    ...(upsetWin ? [c.part.upsetWin] : []),
-  ];
+  const higher = now.upset_points > 0 || now.upset_win_points > 0;
   const lists: [string, string[]][] = [
-    [r.limits, [...limitsOf(now), ...(always.length ? [r.always(always.join(", "))] : []), r.weeks]],
+    [r.counting, [r.once, r.weeks]],
     [
       r.more,
       [
@@ -68,7 +55,7 @@ async function Rules() {
         r.monthlyCap,
         c.staff,
         r.ties,
-        ...(upset || upsetWin ? [r.ratings] : []),
+        ...(higher ? [r.ratings] : []),
         r.separate,
       ],
     ],
