@@ -159,6 +159,25 @@ export function scoreMonth(
   return scores;
 }
 
+/** What one match gave a player, for its page. */
+export interface MatchPoints {
+  parts: ScoredMatch["parts"];
+  /** The points for playing this week, when this was the week's first match. */
+  weekBonus: number;
+  total: number;
+}
+
+/** What `matchId` gave the player whose month `score` is. Null when the match isn't in it. */
+export function matchPoints(score: Score | undefined, matchId: string): MatchPoints | null {
+  for (const w of score?.weeks ?? []) {
+    const i = w.matches.findIndex((m) => m.matchId === matchId);
+    if (i < 0) continue;
+    const weekBonus = i === 0 ? w.bonus : 0;
+    return { parts: w.matches[i].parts, weekBonus, total: w.matches[i].points + weekBonus };
+  }
+  return null;
+}
+
 /** When two players last met, as far as points are concerned. */
 export type LastMet = "never" | "beforeThisWeek" | "thisWeek";
 
@@ -209,7 +228,7 @@ export function nextMatchPoints(
 
 // ------------------------------------------------------------------ Prize Store (points that never expire + monthly budget)
 
-/** Points added up over several months: a year (the leaderboard) or everything since the first month (the balance). */
+/** Points added up over several months, normally everything since the first month (the balance). Private: only the player and admins see it. */
 export interface TotalScore {
   playerId: string;
   points: number;
@@ -217,24 +236,6 @@ export interface TotalScore {
   opponents: number;
   wins: number;
   months: Record<string, Score>;
-}
-
-export interface YearlyStanding extends TotalScore {
-  place: number;
-}
-
-/** Everyone's points in `year` from `max(firstMonth, YYYY-01)` through `min(upToMonth, YYYY-12)`. */
-export function scoreYear(
-  year: number,
-  upToMonth: string,
-  firstMonth: string,
-  matches: readonly RatedMatch[],
-  result: ReplayResult,
-  config: CompetitionRules & { month_rules?: MonthRules },
-): Record<string, TotalScore> {
-  const jan = `${year}-01`;
-  const dec = `${year}-12`;
-  return scoreMonths(firstMonth > jan ? firstMonth : jan, upToMonth < dec ? upToMonth : dec, matches, result, config);
 }
 
 /** Everyone's points from `startMonth` through `endMonth`, across years. */
@@ -301,23 +302,6 @@ export function pointBalance(
   const spendable = spendablePoints(playerId, all, settled);
   const spent = redemptions.reduce((sum, x) => (x.playerId === playerId && x.status !== "cancelled" ? sum + x.pointsCost : sum), 0);
   return { earned, held: earned - spendable, spent, available: Math.max(0, spendable - spent), total: Math.max(0, earned - spent) };
-}
-
-/** Yearly leaderboard, excluding players with 0 points. */
-export function yearlyStandings(
-  scores: Record<string, TotalScore>,
-  eligible: ReadonlyMap<string, string>,
-): YearlyStanding[] {
-  return Object.values(scores)
-    .filter((s) => eligible.has(s.playerId) && s.points > 0)
-    .sort(
-      (x, y) =>
-        y.points - x.points ||
-        y.opponents - x.opponents ||
-        y.wins - x.wins ||
-        eligible.get(x.playerId)!.localeCompare(eligible.get(y.playerId)!),
-    )
-    .map((s, i) => ({ ...s, place: i + 1 }));
 }
 
 /** What one point is worth in shekels: the allowed range (the database checks the same bounds) and the default. */

@@ -4,7 +4,7 @@ import type { Locale } from "./i18n";
 // The app's terms of use (/terms) and privacy policy (/privacy). Kept out of the dictionaries, which every page
 // loads. Update the privacy policy whenever the app starts to collect, show or share something new.
 
-export const LEGAL_UPDATED = "2026-12-30";
+export const LEGAL_UPDATED = "2027-01-01";
 
 export interface LegalDoc {
   title: string;
@@ -161,7 +161,7 @@ const privacyEn = ({ club, prizes }: LegalOptions): LegalDoc => ({
         "Everyone, also without signing in: names, photos, ratings, matches and statistics.",
         "Players who are signed in: who is at the club now. This comes from \"I'm here\" and from matches logged in the last hour.",
         "An opponent who logged a match against you: a link that opens a WhatsApp chat with your number, while the match waits for your confirmation.",
-        `App admins: also email, phone number, the full photo and sign-in times${prizes ? ", and redeemed prizes" : ""}.`,
+        `App admins: also email, phone number, the full photo${prizes ? ", sign-in times, prize points and redeemed prizes" : " and sign-in times"}.`,
         "The reason you write for a dispute: the other player in the match and the app admins.",
         "The players you follow aren't told, and the list isn't shown to other players.",
       ],
@@ -234,7 +234,7 @@ const privacyHe = ({ club, prizes }: LegalOptions): LegalDoc => ({
         "כולם, גם בלי להתחבר: שמות, תמונות, דירוגים, משחקים וסטטיסטיקות.",
         "שחקנים מחוברים: מי נמצא במועדון עכשיו. זה נקבע לפי \"אני כאן\" ולפי משחקים שנרשמו בשעה האחרונה.",
         "יריב/ה שרשמו משחק נגדך: קישור שפותח שיחת וואטסאפ עם המספר שלך, כל עוד המשחק ממתין לאישור שלך.",
-        `מנהלי האפליקציה: גם אימייל, מספר טלפון, התמונה המלאה, זמני כניסה${prizes ? " ופרסים שמומשו" : ""}.`,
+        `מנהלי האפליקציה: גם אימייל, מספר טלפון, התמונה המלאה, זמני כניסה${prizes ? ", נקודות ופרסים שמומשו" : ""}.`,
         "הסיבה שכתבת לערעור: השחקן/ית השני/ה במשחק ומנהלי האפליקציה.",
         "מי שבחרת לעקוב אחריהם לא מקבלים על כך הודעה, והרשימה לא מוצגת לשחקנים אחרים.",
       ],

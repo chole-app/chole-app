@@ -6,6 +6,8 @@ import {
   activeMonth,
   COMPETITION_NUMBER_KEYS,
   type CompetitionConfig,
+  type MatchPoints,
+  matchPoints,
   type NextMatchPoints,
   nextMatchPoints,
   type PrizeItem,
@@ -13,20 +15,17 @@ import {
   type PrizeRedemptionStatus,
   type Score,
   type TotalScore,
-  type YearlyStanding,
   rulesFor,
   scoreMonth,
   scoreMonths,
-  scoreYear,
   type PointBalance,
   pointBalance,
-  yearlyStandings,
 } from "@/lib/competition";
 import { clubToday, monthOf, monthStart } from "@/lib/dates";
 import { disputeDeadline } from "@/lib/dispute";
 import { getMe, type Me } from "./auth";
 import { db, prizeImageUrl } from "./db";
-import { getOpenMatchesFor, getRatings, type PublicPlayer, type Ratings, toRated } from "./queries";
+import { getOpenMatchesFor, getRatings, type PublicMatch, type PublicPlayer, type Ratings, toRated } from "./queries";
 
 export const COMPETITION_TAG = "competition";
 
@@ -98,6 +97,30 @@ export function getTotalScores(
   const settled = r.rated.filter((m) => !disputeDeadline(m, r.result.rules.disputeHours, r.now));
   const all = score(r.rated);
   return { all, settled: settled.length === r.rated.length ? all : score(settled) };
+}
+
+/**
+ * The prize points a match gave `me`, one of its players, or will give once it's confirmed. Players see only their own.
+ * Null when there is nothing to show: not their match, prizes hidden or not started, or a match that doesn't count.
+ */
+export async function getMyMatchPoints(
+  me: Me | null,
+  m: PublicMatch,
+): Promise<(MatchPoints & { state: "earned" | "pending" | "ifConfirmed" }) | null> {
+  if (me?.status !== "active" || (me.id !== m.a && me.id !== m.b)) return null;
+  const [r, config, visible] = await Promise.all([getRatings(), getCompetitionConfig(), canSeeCompetition(me)]);
+  const month = monthOf(m.playedOn);
+  if (!visible || month < config.first_month) return null;
+  const counted = r.rated.some((x) => x.id === m.id);
+  if (!counted && m.status !== "pending") return null;
+  // An unconfirmed match is scored together with my other unconfirmed ones, or the same points would be promised twice.
+  const rated = new Set(r.rated.map((x) => x.id));
+  const open = counted ? [] : (await getOpenMatchesFor(me.id)).filter((x) => x.status === "pending" && !rated.has(x.id));
+  const scores = scoreMonth(month, [...r.rated, ...open].map(toRated), r.result, rulesFor(month, config));
+  const points = matchPoints(scores[me.id], m.id);
+  if (!points) return null;
+  const disputable = !!disputeDeadline(m, r.result.rules.disputeHours, r.now);
+  return { ...points, state: !counted ? "ifConfirmed" : disputable ? "pending" : "earned" };
 }
 
 /**
@@ -237,7 +260,6 @@ export interface PrizeStoreData {
   userYearUsed: Record<string, number>;
   userLifetimeUsed: Record<string, number>;
   myRedemptions: PrizeRedemption[];
-  leaderboard: YearlyStanding[];
   byId: Record<string, PublicPlayer>;
 }
 
@@ -286,14 +308,6 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
     userLifetimeUsed[x.prizeId] = (userLifetimeUsed[x.prizeId] ?? 0) + 1;
   }
 
-  const eligible = new Map(
-    r.players
-      .filter((p) => p.status === "active" && !p.mergedInto)
-      .map((p) => [p.id, p.displayName]),
-  );
-  const yearScores = scoreYear(year, currentMonth, config.first_month, r.rated.map(toRated), r.result, config);
-  const leaderboard = yearlyStandings(yearScores, eligible);
-
   return {
     today,
     currentMonth,
@@ -313,7 +327,6 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
     userYearUsed,
     userLifetimeUsed,
     myRedemptions: myAllRedemptions,
-    leaderboard,
     byId: r.byId,
   };
 }

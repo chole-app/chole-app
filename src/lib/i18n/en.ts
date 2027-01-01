@@ -158,7 +158,7 @@ export const en = {
     feed: "Club feed",
     noMatches: "No matches yet.",
     ifConfirmed: "points if confirmed",
-    ifConfirmedHint: "Points each player gets once this match is confirmed.",
+    ifConfirmedHint: "Rating points each player gets once this match is confirmed.",
     pending: "Pending",
     confirmed: "Confirmed",
     disputed: "Disputed",
@@ -614,11 +614,9 @@ export const en = {
     notPlayed: "You haven't earned points yet. Your first match starts earning them.",
     youAreStaff: "You're club staff: you earn points like everyone, but you don't redeem prizes.",
     myPoints: "My points",
-    pointsOf: (name: string) => `${name}: points`,
     howItWorks: "How it works",
     terms: "Terms and conditions",
     staff: "Club staff earn points but don't redeem prizes.",
-    empty: "No points earned this year yet.",
     preview: (month: string) => `Preview for admins: the monthly prizes start in ${month}.`,
     startsIn: (month: string) => `The prizes start in ${month}`,
     store: {
@@ -663,7 +661,6 @@ export const en = {
       used: "This voucher has been used.",
       refunded: "This redemption was cancelled and the points were returned.",
     },
-    leaderboard: (year: number) => `${year} leaderboard`,
     errors: {
       prizeUnavailable: "This prize is not available right now.",
       outOfStock: "This prize is sold out for this month. Back next month!",
@@ -680,6 +677,14 @@ export const en = {
     part: { weekFirst: "New opponent this week", everFirst: "Your first match ever", upset: "Rated above you", upsetWin: "Beating someone rated above you" },
     /** The same, about another player. */
     partOf: { weekFirst: "New opponent this week", everFirst: "First match ever", upset: "Higher-rated opponent", upsetWin: "Beat a higher-rated player" },
+    /** On the match page: the player's own points from that match. */
+    match: {
+      title: "Your prize points",
+      private: "Other players don't see this.",
+      none: "You already played each other this week, so this match gives no points.",
+      pending: "Still pending: you can spend them once the match can no longer be disputed.",
+      ifConfirmed: "You'll get them once the match is confirmed.",
+    },
     noPoints: "No points this month.",
     next: {
       title: "Who should I play?",
@@ -711,10 +716,9 @@ export const en = {
       once: "Each opponent counts once a week: only your first match of the week against them gives points.",
       weeks: "The weeks are days 1–7, 8–14, 15–21, and 22 to the end of the month.",
       more: "Good to know",
-      reset: "Points never expire: what you don't spend stays yours next year too. The leaderboard starts again every January 1.",
+      reset: "Points never expire: what you don't spend stays yours next year too.",
       hold: (h: number) => `Points from a match can be used ${hoursEn(h)} after it is confirmed, when it can no longer be disputed.`,
       monthlyCap: "When a prize is sold out, it comes back on the 1st of next month.",
-      ties: "Same points on the leaderboard? The player who met more different opponents is ahead.",
       ratings: "Ratings are compared as they were at the start of the month. New players without a rank don't count for the bonus.",
       separate: "These points don't affect your rating.",
     },

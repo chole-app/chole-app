@@ -5,7 +5,7 @@ import type { LegalDoc } from "./legal";
 // Terms and conditions of the prizes (/prizes/terms). Kept out of the dictionaries, which every page loads.
 // The scoring itself is on the rules page, written from the live settings.
 
-export const PRIZE_TERMS_UPDATED = "2026-12-30";
+export const PRIZE_TERMS_UPDATED = "2027-01-01";
 
 /**
  * `disputeHours`: how long a match can be disputed (0 = points can be used right away).
@@ -65,8 +65,8 @@ const english = (h: number, club: ClubDetails): LegalDoc => ({
     {
       heading: "Privacy",
       items: [
-        "Names, points and matches are shown in the app, also to visitors who aren't signed in.",
-        "Only you and the app's admins can see which prizes you redeemed.",
+        "Names and matches are shown in the app, also to visitors who aren't signed in.",
+        "Only you and the app's admins can see how many points you have and which prizes you redeemed.",
       ],
     },
     {
@@ -131,8 +131,8 @@ const hebrew = (h: number, club: ClubDetails): LegalDoc => ({
     {
       heading: "פרטיות",
       items: [
-        "שמות, נקודות ומשחקים מוצגים באפליקציה, גם למי שלא מחוברים.",
-        "הפרסים שמימשת מוצגים רק לך ולמנהלי האפליקציה.",
+        "שמות ומשחקים מוצגים באפליקציה, גם למי שלא מחוברים.",
+        "הנקודות שצברת והפרסים שמימשת מוצגים רק לך ולמנהלי האפליקציה.",
       ],
     },
     {

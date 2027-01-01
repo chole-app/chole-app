@@ -4,15 +4,13 @@ import { Suspense } from "react";
 import { AppLink as Link } from "@/components/app-link";
 import { monthName } from "@/components/competition";
 import { PageLoader } from "@/components/ping-pong-loader";
-import { PlayerAvatar } from "@/components/player-avatar";
 import { Button } from "@/components/ui/button";
-import { evaluatePrize, type StorePrize, type YearlyStanding, weekOfMonth } from "@/lib/competition";
+import { evaluatePrize, type StorePrize, weekOfMonth } from "@/lib/competition";
 import { clubToday } from "@/lib/dates";
-import { formatDay, type Locale, nameIn } from "@/lib/i18n";
+import { formatDay } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { competitionPage, getPrizeStoreData } from "@/server/competition";
 import { getT } from "@/server/i18n";
-import type { PublicPlayer } from "@/server/queries";
 import { PrizeStoreClient } from "./prize-store-client";
 
 export const metadata: Metadata = { title: "Prizes" };
@@ -29,7 +27,7 @@ async function Competition() {
   const [{ t, locale }, { me, admin, config }] = await Promise.all([getT(), competitionPage()]);
   const c = t.competition;
   const data = await getPrizeStoreData(config, me);
-  const { currentMonth, year, today, thisMonthScore, isStaff } = data;
+  const { currentMonth, today, thisMonthScore, isStaff } = data;
 
   if (!admin && currentMonth < config.first_month) {
     return (
@@ -184,53 +182,10 @@ async function Competition() {
 
       {!waiting && redemptions}
 
-      <section className="space-y-2.5">
-        <h2 className="font-semibold">{c.leaderboard(year)}</h2>
-        {data.leaderboard.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{c.empty}</p>
-        ) : (
-          <Rows rows={data.leaderboard} byId={data.byId} meId={me?.id} locale={locale} />
-        )}
-      </section>
-
       <p className="text-sm text-muted-foreground">{c.staff}</p>
       <Link href="/prizes/terms" className="inline-block text-sm text-muted-foreground underline underline-offset-2">
         {c.terms}
       </Link>
     </div>
-  );
-}
-
-function Rows({
-  rows,
-  byId,
-  meId,
-  locale,
-}: {
-  rows: YearlyStanding[];
-  byId: Record<string, PublicPlayer>;
-  meId?: string;
-  locale: Locale;
-}) {
-  return (
-    <ol className="divide-y overflow-hidden rounded-xl border bg-card">
-      {rows.map((s) => {
-        const p = byId[s.playerId];
-        if (!p) return null;
-        return (
-          <li key={s.place}>
-            <Link
-              href={`/prizes/points?p=${p.id}`}
-              className={cn("flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50", p.id === meId && "bg-accent/10")}
-            >
-              <span className="w-6 text-center text-sm font-semibold text-muted-foreground tabular-nums">{s.place}</span>
-              <PlayerAvatar id={p.id} name={nameIn(p, locale)} url={p.avatarUrl} size={36} />
-              <span className="min-w-0 flex-1 truncate font-medium">{nameIn(p, locale)}</span>
-              <span className="font-semibold tabular-nums">{s.points}</span>
-            </Link>
-          </li>
-        );
-      })}
-    </ol>
   );
 }

@@ -9,13 +9,12 @@ import { PageLoader } from "@/components/ping-pong-loader";
 import { PointsWeeks } from "@/components/points-weeks";
 import { Button } from "@/components/ui/button";
 import { clubToday, isIsoMonth, monthOf, nextMonth, prevMonth } from "@/lib/dates";
-import { nameIn } from "@/lib/i18n";
 import { competitionPage, getMonthPoints } from "@/server/competition";
 import { getT } from "@/server/i18n";
 
 export const metadata: Metadata = { title: "Prize points" };
 
-// Where a player's points came from, match by match. ?p= another player (default: me), ?m=YYYY-MM.
+// Where my points came from, match by match. ?m=YYYY-MM. Points are private: admins see other players' in /prizes/players/[id].
 export default function CompetitionPointsPage({ searchParams }: PageProps<"/[lang]/prizes/points">) {
   return (
     <Suspense fallback={<PageLoader className="h-[600px]" />}>
@@ -30,22 +29,14 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/prize
   const current = monthOf(clubToday());
   const asked = typeof sp.m === "string" && isIsoMonth(sp.m) && sp.m < current ? sp.m : current;
   const month = !admin && asked < config.first_month ? current : asked;
-  const id = typeof sp.p === "string" ? sp.p : me?.id;
+  if (!me) redirect("/prizes");
   const { scores, byId } = await getMonthPoints(month, config);
-  const p = id ? byId[id] : undefined;
-  if (!p) redirect("/prizes");
-  const s = scores[p.id];
+  const s = scores[me.id];
 
   const Prev = locale === "he" ? ChevronRight : ChevronLeft;
   const Next = locale === "he" ? ChevronLeft : ChevronRight;
   const canGoBack = admin || prevMonth(month) >= config.first_month;
-  const href = (m: string) => {
-    const params = new URLSearchParams();
-    if (m !== current) params.set("m", m);
-    if (p.id !== me?.id) params.set("p", p.id);
-    const qs = params.toString();
-    return qs ? `/prizes/points?${qs}` : "/prizes/points";
-  };
+  const href = (m: string) => (m === current ? "/prizes/points" : `/prizes/points?m=${m}`);
 
   return (
     <div className="space-y-5">
@@ -61,7 +52,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/prize
           <span className="size-9" />
         )}
         <div className="min-w-0 flex-1 text-center">
-          <h1 className="truncate text-xl font-bold">{p.id === me?.id ? c.myPoints : c.pointsOf(nameIn(p, locale))}</h1>
+          <h1 className="truncate text-xl font-bold">{c.myPoints}</h1>
           <p className="text-sm text-muted-foreground">
             {monthName(t, month)}
             {s && <> · {c.pointsN(s.points)}</>}
@@ -77,7 +68,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/[lang]/prize
           </Button>
         )}
       </div>
-      <PointsWeeks t={t} locale={locale} month={month} score={s} byId={byId} self={p.id === me?.id} />
+      <PointsWeeks t={t} locale={locale} month={month} score={s} byId={byId} self />
     </div>
   );
 }

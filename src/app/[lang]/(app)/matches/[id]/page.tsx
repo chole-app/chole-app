@@ -8,6 +8,7 @@ import { Countdown } from "@/components/countdown";
 import { formatDate, MatchDate, StatusBadge } from "@/components/match-row";
 import { Delta, Num } from "@/components/num";
 import { PlayerAvatar } from "@/components/player-avatar";
+import { MatchPointsCard } from "@/components/match-points-card";
 import { RankMoved } from "@/components/rank-moved";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { dictFor, isLocale, type Locale, nameIn } from "@/lib/i18n";
 import { localizedPath, previewMetadata, SITE_URL } from "@/lib/site";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { getMe } from "@/server/auth";
+import { getMyMatchPoints } from "@/server/competition";
 import { getT } from "@/server/i18n";
 import { getMatch, getOpenMatchesFor, getRatings, opponentPhone, projectedDeltas } from "@/server/queries";
 import { AdminMatchActions, LateDispute, NextPendingMatch, PlayerMatchActions } from "./match-actions";
@@ -129,6 +131,7 @@ async function MatchView({
         }
       : null;
 
+  const points = await getMyMatchPoints(me, m);
   const aWon = m.setsA > m.setsB;
   return (
     <div className="space-y-5">
@@ -162,6 +165,8 @@ async function MatchView({
         {side(B, m.setsB, shown ? shown.bAfter - shown.bBefore : null, !aWon)}
       </div>
       {!counted && projected && <p className="-mt-3 text-center text-xs text-muted-foreground">{t.matches.ifConfirmedHint}</p>}
+
+      {points && <MatchPointsCard t={t} points={points} />}
 
       {m.games && m.games.length > 0 && (
         <div className="space-y-1">

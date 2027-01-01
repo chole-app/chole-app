@@ -54,7 +54,6 @@ async function Rules() {
         ...(disputeHours > 0 ? [r.hold(disputeHours)] : []),
         r.monthlyCap,
         c.staff,
-        r.ties,
         ...(higher ? [r.ratings] : []),
         r.separate,
       ],

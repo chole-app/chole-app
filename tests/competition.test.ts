@@ -5,6 +5,7 @@ import {
   DEFAULT_COMPETITION_RULES,
   evaluatePrize,
   isIlsPerPoint,
+  matchPoints,
   nextMatchPoints,
   pointBalance,
   pointsFor,
@@ -12,9 +13,7 @@ import {
   type Score,
   scoreMonth,
   scoreMonths,
-  scoreYear,
   spendablePoints,
-  yearlyStandings,
 } from "@/lib/competition";
 import { type RatedMatch, replay } from "@/lib/rating/replay";
 import { mk } from "./helpers";
@@ -85,34 +84,29 @@ describe("scoreMonth", () => {
   });
 });
 
-describe("scoreYear and evaluatePrize", () => {
-  it("sums points across months within the year starting from firstMonth", () => {
+describe("scoreMonths and evaluatePrize", () => {
+  it("sums points across months starting from the first one", () => {
     const ms = [
-      mk("dec", "me", "a", "2026-12-15"), // previous year: ignored
-      mk("jan", "me", "a", "2027-01-10"), // before firstMonth 2027-02: ignored
+      mk("dec", "me", "a", "2026-12-15"), // before the first month: ignored
+      mk("jan", "me", "a", "2027-01-10"), // the same
       mk("feb", "me", "a", "2027-02-10"),
       mk("mar1", "me", "b", "2027-03-05"),
       mk("mar2", "me", "a", "2027-03-06", false),
     ];
-    const ys = scoreYear(2027, "2027-03", "2027-02", ms, replay(IDS, ms), rules);
+    const ys = scoreMonths("2027-02", "2027-03", ms, replay(IDS, ms), rules);
     // a isn't new: 4 + 2. Then b is, and a counts again: 4 + 4 + 2.
     expect(ys.me.points).toBe(6 + 10);
     expect(ys.me.opponents).toBe(2);
     expect(ys.me.wins).toBe(2);
     expect(Object.keys(ys.me.months)).toEqual(["2027-02", "2027-03"]);
-
-    const board = yearlyStandings(ys, new Map([["me", "Me"], ["a", "A"], ["b", "B"]]));
-    expect(board[0].playerId).toBe("me");
-    expect(board[0].place).toBe(1);
   });
 
-  it("points never expire: the total runs across years, while the leaderboard's year starts again", () => {
+  it("points never expire: the total runs across years", () => {
     const ms = [mk("nov", "me", "a", "2027-11-10"), mk("jan", "me", "b", "2028-01-10"), mk("early", "me", "c", "2027-01-10")];
     const res = replay(IDS, ms);
     const total = scoreMonths("2027-02", "2028-01", ms, res, rules).me;
     expect(total.points).toBe(8 + 8);
     expect(Object.keys(total.months)).toEqual(["2027-11", "2028-01"]);
-    expect(scoreYear(2028, "2028-01", "2027-02", ms, res, rules).me.points).toBe(8);
     expect(scoreMonths("2028-02", "2028-01", ms, res, rules)).toEqual({});
   });
 
@@ -120,7 +114,7 @@ describe("scoreYear and evaluatePrize", () => {
     const ms = [mk("feb", "me", "a", "2027-02-10"), mk("mar", "me", "b", "2027-03-05")];
     const changed = { ...rules, week_points: 10 };
     const year = (c: typeof changed & { month_rules?: Record<string, Partial<CompetitionRules>> }) =>
-      scoreYear(2027, "2027-03", "2027-02", ms, replay(IDS, ms), c).me;
+      scoreMonths("2027-02", "2027-03", ms, replay(IDS, ms), c).me;
     expect(year(changed).months["2027-02"].points).toBe(14);
     const kept = year({ ...changed, month_rules: { "2027-02": rules } });
     expect(kept.months["2027-02"].points).toBe(8);
@@ -132,7 +126,7 @@ describe("scoreYear and evaluatePrize", () => {
     const old = mk("old", "me", "a", "2027-02-10");
     const recent = mk("recent", "me", "b", "2027-02-20");
     const ms = [old, recent];
-    const year = (list: RatedMatch[]) => scoreYear(2027, "2027-02", "2027-02", list, replay(IDS, ms), rules);
+    const year = (list: RatedMatch[]) => scoreMonths("2027-02", "2027-02", list, replay(IDS, ms), rules);
     expect(year(ms).me.points).toBe(16);
     expect(spendablePoints("me", year(ms), year([old]))).toBe(8);
     expect(spendablePoints("me", year(ms), year(ms))).toBe(16);
@@ -197,6 +191,18 @@ describe("scoreYear and evaluatePrize", () => {
     // Staff follow their progress like everyone until they have the points.
     expect(evaluatePrize(basePrize, { ...baseCtx, isStaff: true, balance: 60 })).toMatchObject({ reason: "insufficient_points", pointsNeeded: 40 });
     expect(evaluatePrize(basePrize, { ...baseCtx, loggedIn: false }).reason).toBe("logged_out");
+  });
+});
+
+describe("matchPoints", () => {
+  it("is what one match gave, with the week's points on the week's first match only", () => {
+    const s = score([mk("1", "me", "a", "2027-02-01"), mk("2", "me", "b", "2027-02-02"), mk("3", "me", "a", "2027-02-03")]);
+    expect(matchPoints(s.me, "1")).toMatchObject({ weekBonus: 4, total: 8 });
+    expect(matchPoints(s.me, "2")).toMatchObject({ weekBonus: 0, total: 4 });
+    expect(matchPoints(s.me, "3")).toEqual({ parts: [], weekBonus: 0, total: 0 });
+    expect(["1", "2", "3"].reduce((sum, id) => sum + matchPoints(s.me, id)!.total, 0)).toBe(s.me.points);
+    expect(matchPoints(s.b, "1")).toBeNull();
+    expect(matchPoints(undefined, "1")).toBeNull();
   });
 });
 
