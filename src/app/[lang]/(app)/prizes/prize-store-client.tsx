@@ -8,7 +8,7 @@ import { AppLink as Link } from "@/components/app-link";
 import { useT } from "@/components/i18n-provider";
 import { Num } from "@/components/num";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { runAction } from "@/lib/action-client";
 import type { StorePrize } from "@/lib/competition";
 import { errorText } from "@/lib/error-text";
@@ -59,11 +59,20 @@ export function PrizeStoreClient({ prizes, points }: { prizes: StorePrize[]; /**
             <article key={p.id} className="flex flex-col overflow-hidden rounded-xl border bg-card">
               <div className="flex gap-3 p-3.5">
                 {p.imageUrl ? (
-                  <img
-                    src={p.imageUrl}
-                    alt={title}
-                    className="size-16 shrink-0 rounded-lg border object-cover"
-                  />
+                  <Dialog>
+                    <DialogTrigger
+                      aria-label={s.viewImage(title)}
+                      className="size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <img src={p.imageUrl} alt="" className="size-full object-cover" />
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-xl" aria-describedby={undefined}>
+                      <DialogHeader>
+                        <DialogTitle className="pe-8">{title}</DialogTitle>
+                      </DialogHeader>
+                      <img src={p.imageUrl} alt={title} className="max-h-[calc(100dvh-7rem)] w-full rounded-lg object-contain" />
+                    </DialogContent>
+                  </Dialog>
                 ) : (
                   <div className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-secondary text-accent">
                     <Gift className="size-7" aria-hidden />

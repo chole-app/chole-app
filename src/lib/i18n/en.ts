@@ -629,6 +629,7 @@ export const en = {
       onceEver: "Once per member",
       onceMonth: (n: number) => (n === 1 ? "Once per month" : `Up to ${n} per month`),
       onceYear: (n: number) => (n === 1 ? "Once per year" : `Up to ${n} per year`),
+      viewImage: (name: string) => `View a large picture of ${name}`,
       redeem: "Redeem",
       confirmTitle: (name: string) => `Redeem ${name}?`,
       confirmBody: (pts: number) => `This will spend ${pts} points. Show your pending voucher at the club to collect your prize.`,

@@ -629,6 +629,7 @@ export const he: Dict = {
       onceEver: "פעם אחת לחבר/ה",
       onceMonth: (n: number) => (n === 1 ? "פעם אחת בחודש" : `עד ${n} בחודש`),
       onceYear: (n: number) => (n === 1 ? "פעם אחת בשנה" : `עד ${n} בשנה`),
+      viewImage: (name: string) => `תמונה גדולה של ${name}`,
       redeem: "מימוש",
       confirmTitle: (name: string) => `לממש ${name}?`,
       confirmBody: (pts: number) => `הפעולה תנכה ${pts} נקודות. יש להציג את השובר הממתין במועדון כדי לקבל את הפרס.`,
