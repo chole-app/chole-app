@@ -224,10 +224,13 @@ export interface PrizeStoreData {
   budgetRemaining: number;
   monthlyUsed: Record<string, number>;
   earnedPoints: number;
-  /** Earned, but from matches that can still be disputed. */
-  heldPoints: number;
   spentPoints: number;
+  /** What can be spent now. */
   balance: number;
+  /** Not spent yet, pending points included. */
+  totalPoints: number;
+  /** The part of totalPoints from matches that can still be disputed. */
+  pendingPoints: number;
   thisMonthScore: Score | null;
   isStaff: boolean;
   userMonthUsed: Record<string, number>;
@@ -300,9 +303,10 @@ export async function getPrizeStoreData(config: CompetitionConfig, me: Me | null
     budgetRemaining,
     monthlyUsed,
     earnedPoints: mine.earned,
-    heldPoints: mine.held,
     spentPoints: mine.spent,
     balance: mine.available,
+    totalPoints: mine.total,
+    pendingPoints: mine.total - mine.available,
     thisMonthScore,
     isStaff,
     userMonthUsed,

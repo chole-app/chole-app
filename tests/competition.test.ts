@@ -164,6 +164,7 @@ describe("scoreYear and evaluatePrize", () => {
       userMonthUsed: 0,
       userYearUsed: 0,
       userLifetimeUsed: 0,
+      pending: 0,
       balance: 150,
       isStaff: false,
       loggedIn: true,
@@ -189,6 +190,9 @@ describe("scoreYear and evaluatePrize", () => {
       reason: "insufficient_points",
       pointsNeeded: 40,
     });
+    // Pending points count towards the progress, but can't be spent yet.
+    expect(evaluatePrize(basePrize, { ...baseCtx, balance: 60, pending: 10 })).toMatchObject({ reason: "insufficient_points", pointsNeeded: 30 });
+    expect(evaluatePrize(basePrize, { ...baseCtx, balance: 60, pending: 50 })).toMatchObject({ available: false, reason: "insufficient_points", pointsNeeded: 0 });
     expect(evaluatePrize(basePrize, { ...baseCtx, isStaff: true }).reason).toBe("staff");
     // Staff follow their progress like everyone until they have the points.
     expect(evaluatePrize(basePrize, { ...baseCtx, isStaff: true, balance: 60 })).toMatchObject({ reason: "insufficient_points", pointsNeeded: 40 });
@@ -202,12 +206,12 @@ describe("pointBalance", () => {
 
   it("is what was earned, minus points on hold and prizes that weren't cancelled", () => {
     const redeemed = [redemption("me", 40, "delivered"), redemption("me", 10, "pending"), redemption("me", 20, "cancelled"), redemption("a", 5, "delivered")];
-    expect(pointBalance("me", total(96), total(88), redeemed)).toEqual({ earned: 96, held: 8, spent: 50, available: 38 });
+    expect(pointBalance("me", total(96), total(88), redeemed)).toEqual({ earned: 96, held: 8, spent: 50, available: 38, total: 46 });
   });
 
   it("is never below 0, and all zeros for someone without points", () => {
-    expect(pointBalance("me", total(30), total(30), [redemption("me", 40, "delivered")])).toEqual({ earned: 30, held: 0, spent: 40, available: 0 });
-    expect(pointBalance("a", total(30), total(30), [])).toEqual({ earned: 0, held: 0, spent: 0, available: 0 });
+    expect(pointBalance("me", total(30), total(30), [redemption("me", 40, "delivered")])).toEqual({ earned: 30, held: 0, spent: 40, available: 0, total: 0 });
+    expect(pointBalance("a", total(30), total(30), [])).toEqual({ earned: 0, held: 0, spent: 0, available: 0, total: 0 });
   });
 });
 

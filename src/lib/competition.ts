@@ -286,6 +286,8 @@ export interface PointBalance {
   spent: number;
   /** What can be spent now. */
   available: number;
+  /** Everything not spent yet, points on hold included: what the player sees as their points. */
+  total: number;
 }
 
 /** A player's points: everything earned, minus what is on hold and what their prizes cost (cancelled ones are refunded). */
@@ -298,7 +300,7 @@ export function pointBalance(
   const earned = all[playerId]?.points ?? 0;
   const spendable = spendablePoints(playerId, all, settled);
   const spent = redemptions.reduce((sum, x) => (x.playerId === playerId && x.status !== "cancelled" ? sum + x.pointsCost : sum), 0);
-  return { earned, held: earned - spendable, spent, available: Math.max(0, spendable - spent) };
+  return { earned, held: earned - spendable, spent, available: Math.max(0, spendable - spent), total: Math.max(0, earned - spent) };
 }
 
 /** Yearly leaderboard, excluding players with 0 points. */
@@ -381,6 +383,7 @@ export interface PrizeEvaluation {
   available: boolean;
   reason: PrizeBlockReason | null;
   remainingStock: number | null;
+  /** Still to earn, pending points counted: 0 with "insufficient_points" means only pending points are missing. */
   pointsNeeded: number;
 }
 
@@ -406,13 +409,16 @@ export function evaluatePrize(
     userMonthUsed: number;
     userYearUsed: number;
     userLifetimeUsed: number;
+    /** What can be spent now. */
     balance: number;
+    /** Points on hold, which will be added to `balance`. */
+    pending: number;
     isStaff: boolean;
     loggedIn: boolean;
   },
 ): PrizeEvaluation {
   const remainingStock = prize.monthlyLimit !== null ? Math.max(0, prize.monthlyLimit - ctx.monthlyUsed) : null;
-  const pointsNeeded = ctx.loggedIn ? Math.max(0, prize.pointsCost - ctx.balance) : prize.pointsCost;
+  const pointsNeeded = ctx.loggedIn ? Math.max(0, prize.pointsCost - ctx.balance - ctx.pending) : prize.pointsCost;
 
   if (prize.archived || prize.pausedMonth === ctx.month) {
     return { available: false, reason: "paused", remainingStock, pointsNeeded };

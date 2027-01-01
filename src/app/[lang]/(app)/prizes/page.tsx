@@ -67,6 +67,7 @@ async function Competition() {
       userYearUsed: data.userYearUsed[p.id] ?? 0,
       userLifetimeUsed: data.userLifetimeUsed[p.id] ?? 0,
       balance: data.balance,
+      pending: data.pendingPoints,
       isStaff,
       loggedIn: !!me,
     }),
@@ -123,8 +124,8 @@ async function Competition() {
         <section className="space-y-3 rounded-2xl bg-primary p-4 text-primary-foreground">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <div>
-              <p className="text-sm opacity-75">{c.availablePoints}</p>
-              <p className="text-4xl leading-none font-bold tabular-nums">{data.balance}</p>
+              <p className="text-sm opacity-75">{c.yourPoints}</p>
+              <p className="text-4xl leading-none font-bold tabular-nums">{data.totalPoints}</p>
             </div>
             <dl className="flex gap-5 text-sm">
               <div>
@@ -142,13 +143,13 @@ async function Competition() {
             </dl>
           </div>
           <div className="space-y-1.5 border-t border-primary-foreground/15 pt-3 text-sm">
+            {data.pendingPoints > 0 && <p>{c.pendingPoints(data.pendingPoints)}</p>}
             <p className="flex items-center gap-2 [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-accent">
               <CircleCheck aria-hidden />
               {data.earnedPoints === 0
                 ? c.notPlayed
                 : c.thisWeek(new Set(thisWeek?.matches.map((m) => m.opponentId)).size)}
             </p>
-            {data.heldPoints > 0 && <p className="text-xs opacity-75">{c.heldPoints(data.heldPoints)}</p>}
             <p className="text-xs opacity-75">{c.neverExpire}</p>
             {isStaff && <p className="text-xs opacity-75">{c.youAreStaff}</p>}
           </div>
@@ -178,7 +179,7 @@ async function Competition() {
 
       <section className="space-y-2.5">
         <h2 className="font-semibold">{c.store.heading}</h2>
-        <PrizeStoreClient prizes={storePrizes} balance={data.balance} />
+        <PrizeStoreClient prizes={storePrizes} points={data.totalPoints} />
       </section>
 
       {!waiting && redemptions}

@@ -15,7 +15,7 @@ import { errorText } from "@/lib/error-text";
 import { cn } from "@/lib/utils";
 import { redeemPrize } from "@/server/actions/competition";
 
-export function PrizeStoreClient({ prizes, balance }: { prizes: StorePrize[]; balance: number }) {
+export function PrizeStoreClient({ prizes, points }: { prizes: StorePrize[]; /** Pending ones included. */ points: number }) {
   const { t, locale } = useT();
   const router = useRouter();
   const [selected, setSelected] = useState<StorePrize | null>(null);
@@ -53,7 +53,7 @@ export function PrizeStoreClient({ prizes, balance }: { prizes: StorePrize[]; ba
           const { ev } = p;
           const title = nameOf(p);
           const desc = descOf(p);
-          const pct = p.pointsCost > 0 ? Math.min(100, Math.round((balance / p.pointsCost) * 100)) : 0;
+          const pct = p.pointsCost > 0 ? Math.min(100, Math.round((points / p.pointsCost) * 100)) : 0;
 
           return (
             <article key={p.id} className="flex flex-col overflow-hidden rounded-xl border bg-card">
@@ -104,9 +104,9 @@ export function PrizeStoreClient({ prizes, balance }: { prizes: StorePrize[]; ba
                 ) : ev.reason === "insufficient_points" ? (
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{s.pointsToGo(ev.pointsNeeded)}</span>
+                      <span>{ev.pointsNeeded > 0 ? s.pointsToGo(ev.pointsNeeded) : s.pointsPending}</span>
                       <span className="tabular-nums">
-                        <Num>{`${balance}/${p.pointsCost}`}</Num>
+                        <Num>{`${points}/${p.pointsCost}`}</Num>
                       </span>
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-secondary">

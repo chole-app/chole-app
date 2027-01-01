@@ -603,7 +603,11 @@ export const en = {
     earnedPoints: "Earned",
     spentPoints: "Spent",
     thisMonthPoints: "This month",
-    heldPoints: (n: number) => `${n} more ${n === 1 ? "point" : "points"} from recent matches can be used once the matches can no longer be disputed.`,
+    yourPoints: "Your points",
+    pendingPoints: (n: number) =>
+      n === 1
+        ? "1 point is still pending: you can spend it once the match can no longer be disputed."
+        : `${n} points are still pending: you can spend them once the matches can no longer be disputed.`,
     neverExpire: "Points never expire.",
     thisWeek: (n: number) =>
       n === 0 ? "You haven't played this week yet" : `You played ${n} ${n === 1 ? "opponent" : "different opponents"} this week`,
@@ -632,6 +636,7 @@ export const en = {
       acceptTerms: "By redeeming you accept the",
       redeemed: "Prize redeemed! Show this at the club to collect it.",
       pointsToGo: (n: number) => `${n} pts to go`,
+      pointsPending: "Enough points, some still pending",
       loginToRedeem: "Sign in to redeem",
       status: {
         paused: "Unavailable this month",
