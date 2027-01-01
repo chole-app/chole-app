@@ -616,7 +616,6 @@ export const en = {
     myPoints: "My points",
     howItWorks: "How it works",
     terms: "Terms and conditions",
-    staff: "Club staff earn points but don't redeem prizes.",
     preview: (month: string) => `Preview for admins: the monthly prizes start in ${month}.`,
     startsIn: (month: string) => `The prizes start in ${month}`,
     store: {

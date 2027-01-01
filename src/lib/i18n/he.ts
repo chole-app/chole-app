@@ -616,7 +616,6 @@ export const he: Dict = {
     myPoints: "הנקודות שלי",
     howItWorks: "איך זה עובד?",
     terms: "תקנון",
-    staff: "צוות המועדון צובר נקודות אבל לא מממש פרסים.",
     preview: (month: string) => `תצוגה מקדימה למנהלים: הפרסים מתחילים ב${month}.`,
     startsIn: (month: string) => `הפרסים מתחילים ב${month}`,
     store: {

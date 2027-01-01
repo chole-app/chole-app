@@ -9,19 +9,21 @@ export const PRIZE_TERMS_UPDATED = "2027-01-01";
 
 /**
  * `disputeHours`: how long a match can be disputed (0 = points can be used right away).
+ * `staff`: the reader is club staff. Only they are told that staff can't redeem prizes.
  */
-export function prizeTerms(locale: Locale, disputeHours: number, club: ClubDetails): LegalDoc {
-  return locale === "he" ? hebrew(disputeHours, club) : english(disputeHours, club);
+export function prizeTerms(locale: Locale, disputeHours: number, club: ClubDetails, staff = false): LegalDoc {
+  return locale === "he" ? hebrew(disputeHours, club, staff) : english(disputeHours, club, staff);
 }
 
-const english = (h: number, club: ClubDetails): LegalDoc => ({
+const english = (h: number, club: ClubDetails, staff: boolean): LegalDoc => ({
   title: "Prize terms and conditions",
   sections: [
     {
       heading: "Who can take part",
       items: [
         operatorLine("en", "The prizes are run by", club),
-        "Every player with an active profile in the app takes part. Club staff can't redeem prizes.",
+        "Every player with an active profile in the app takes part.",
+        ...(staff ? ["Club staff can't redeem prizes."] : []),
       ],
     },
     {
@@ -80,14 +82,15 @@ const english = (h: number, club: ClubDetails): LegalDoc => ({
   ],
 });
 
-const hebrew = (h: number, club: ClubDetails): LegalDoc => ({
+const hebrew = (h: number, club: ClubDetails, staff: boolean): LegalDoc => ({
   title: "תקנון הפרסים",
   sections: [
     {
       heading: "מי משתתף",
       items: [
         operatorLine("he", "הפרסים מופעלים על ידי", club),
-        "כל מי שיש להם פרופיל פעיל באפליקציה משתתפים. צוות המועדון לא מממש פרסים.",
+        "כל מי שיש להם פרופיל פעיל באפליקציה משתתפים.",
+        ...(staff ? ["צוות המועדון לא מממש פרסים."] : []),
       ],
     },
     {

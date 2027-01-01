@@ -482,7 +482,7 @@ A points-redeemable Prize Store, separate from the rating. Its goal: more matche
 - **Voucher:** `/prizes/voucher/[id]`, opened from "My redemptions" while a prize waits for pickup. Only its player can open it. It has a running clock (a screenshot stands still) and turns to "Delivered" by itself after staff mark it in Admin → Prizes.
 - **Terms and conditions:** `/prizes/terms`, Hebrew and English in `src/lib/prize-terms.ts`, linked from the store, the rules and the redeem dialog.
 - **Fulfillment:** redemptions start as `pending` in `prize_redemptions`. Admins mark them `delivered` or `cancelled` (which refunds the points, monthly stock, and monthly budget).
-- **Club staff** earn points and see everything like other players, but can't redeem prizes (checked in `redeem_prize` too). They are picked in Admin → Players (`players.club_staff`), never named in the code. `competition_settings.excluded_players` is the old list and is not read.
+- **Club staff** earn points and see everything like other players, but can't redeem prizes (checked in `redeem_prize` too). Only staff see the notes about this: on the Prizes page, the rules and the terms. They are picked in Admin → Players (`players.club_staff`), never named in the code. `competition_settings.excluded_players` is the old list and is not read.
 
 ---
 

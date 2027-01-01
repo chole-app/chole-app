@@ -78,6 +78,13 @@ const liveId = (byId: Record<string, PublicPlayer>, id: string): string => {
   return p?.id ?? id;
 };
 
+/** Whether I'm club staff. Notes about staff are shown only to them. */
+export async function isClubStaff(me: Me | null): Promise<boolean> {
+  if (!me) return false;
+  const { byId } = await getRatings();
+  return !!byId[liveId(byId, me.id)]?.clubStaff;
+}
+
 /** One month's points breakdown for all players, computed from rated matches. */
 export async function getMonthPoints(month: string, config: CompetitionConfig) {
   const r = await getRatings();

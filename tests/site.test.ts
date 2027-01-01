@@ -66,4 +66,12 @@ describe("club details on the legal pages", () => {
         expect(JSON.stringify(doc(l, { club: empty, prizes: true }))).toMatch(/prize|פרסים/i);
       }
   });
+
+  it("tells only club staff that staff can't redeem prizes", () => {
+    for (const l of ["he", "en"] as const) {
+      const note = /Club staff can't redeem|צוות המועדון לא מממש/;
+      expect(JSON.stringify(prizeTerms(l, 48, empty))).not.toMatch(note);
+      expect(JSON.stringify(prizeTerms(l, 48, empty, true))).toMatch(note);
+    }
+  });
 });

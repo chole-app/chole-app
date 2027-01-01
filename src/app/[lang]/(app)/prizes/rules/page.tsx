@@ -7,7 +7,7 @@ import { Num } from "@/components/num";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { activeMonth, type CompetitionRules, rulesFor } from "@/lib/competition";
 import { clubToday, nextMonth } from "@/lib/dates";
-import { competitionPage } from "@/server/competition";
+import { competitionPage, isClubStaff } from "@/server/competition";
 import { getT } from "@/server/i18n";
 import { getClubRules } from "@/server/queries";
 
@@ -23,7 +23,8 @@ export default function CompetitionRulesPage() {
 }
 
 async function Rules() {
-  const [{ t }, { config }, { disputeHours }] = await Promise.all([getT(), competitionPage(), getClubRules()]);
+  const [{ t }, { me, config }, { disputeHours }] = await Promise.all([getT(), competitionPage(), getClubRules()]);
+  const staff = await isClubStaff(me);
   const c = t.competition;
   const r = c.rules;
   const today = clubToday();
@@ -53,7 +54,7 @@ async function Rules() {
         r.reset,
         ...(disputeHours > 0 ? [r.hold(disputeHours)] : []),
         r.monthlyCap,
-        c.staff,
+        ...(staff ? [c.youAreStaff] : []),
         ...(higher ? [r.ratings] : []),
         r.separate,
       ],

@@ -182,7 +182,6 @@ async function Competition() {
 
       {!waiting && redemptions}
 
-      <p className="text-sm text-muted-foreground">{c.staff}</p>
       <Link href="/prizes/terms" className="inline-block text-sm text-muted-foreground underline underline-offset-2">
         {c.terms}
       </Link>

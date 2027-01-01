@@ -4,7 +4,7 @@ import { LegalPage } from "@/components/legal-page";
 import { PageLoader } from "@/components/ping-pong-loader";
 import { PRIZE_TERMS_UPDATED, prizeTerms } from "@/lib/prize-terms";
 import { getClubDetails } from "@/server/club-details";
-import { competitionPage } from "@/server/competition";
+import { competitionPage, isClubStaff } from "@/server/competition";
 import { getLocale } from "@/server/i18n";
 import { getClubRules } from "@/server/queries";
 
@@ -19,6 +19,7 @@ export default function PrizeTermsPage() {
 }
 
 async function Terms() {
-  const [locale, { disputeHours }, club] = await Promise.all([getLocale(), getClubRules(), getClubDetails(), competitionPage()]);
-  return <LegalPage doc={prizeTerms(locale, disputeHours, club)} updated={PRIZE_TERMS_UPDATED} back="/prizes" />;
+  const [locale, { disputeHours }, club, { me }] = await Promise.all([getLocale(), getClubRules(), getClubDetails(), competitionPage()]);
+  const staff = await isClubStaff(me);
+  return <LegalPage doc={prizeTerms(locale, disputeHours, club, staff)} updated={PRIZE_TERMS_UPDATED} back="/prizes" />;
 }
